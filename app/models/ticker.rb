@@ -3,7 +3,7 @@
 class Ticker < ApplicationRecord
   belongs_to :market
 
-  COLUMNS = %i[bid bid_size ask ask_size last volume_24h].freeze
+  COLUMNS = %i[bid bid_size ask ask_size last volume_24h change_24h].freeze
 
   # Saves Ticks as each market's ticker, one statement. `ids` maps a Tick's key to its market's id;
   # a Tick for a market we do not know is left out.
