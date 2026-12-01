@@ -1,0 +1,6 @@
+/* The Desk page around the layout: the 1920 × 1080 Desk is drawn at its own size and zoomed to fit the
+   window (desk_controller.js sets --desk-zoom), centred on the app background. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg-app); }
+#desk { display: flex; justify-content: center; zoom: var(--desk-zoom, 1); }
+.ob-ticker-item, .ob-watchlist-row, .ob-link-dot, .ob-tab { cursor: pointer; }
+.ob-panel .ob-empty { padding: var(--space-md, 12px); }

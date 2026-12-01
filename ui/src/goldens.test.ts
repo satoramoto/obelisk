@@ -31,27 +31,29 @@ import { book, compare, sampleCandles, strip, trades, watchlist } from './fixtur
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-const CASES: Record<string, Node> = {
-  'PanelHeader:linked': panelHeaderView({ title: 'Order Book', symbol: 'BTC-USD', link: 'amber' }),
-  'PanelHeader:unlinked': panelHeaderView({ title: 'Positions & Balances' }),
-  'ChangeBadge:up': changeBadgeView({ change: 2.41 }),
-  'ChangeBadge:down': changeBadgeView({ change: -3.12 }),
-  'Tabs:interval': tabsView({ tabs: ['1m', '1H', '1D'], active: '1H', label: 'Interval' }),
-  'VenueTag:CDC': venueTagView({ venue: 'CDC' }),
-  'TickerItem:down': tickerItemView({ symbol: 'SOL-USD', last: 212.84, change: -3.12 }),
-  'Sparkline:up': sparklineView({ points: [1, 3, 2, 5, 4, 6] }),
-  'WatchlistRow:selected': watchlistRowView({ ...watchlist[0], selected: true }),
-  'BookRow:ask': bookRowView({ side: 'ask', price: 97413, size: 0.05, total: 0.05, depth: 0.0056 }),
-  'TradeRow:large-buy': tradeRowView({ side: 'buy', price: 97412, size: 2.5022, venue: 'CDC', time: '15:30:27', large: true }),
-  'PriceChart:BTC-USD-1H': priceChartView({ symbol: 'BTC-USD', candles: sampleCandles() }),
-  'OrderBook:aggregated': orderBookView(book),
-  'Watchlist:favorites': watchlistView({ rows: watchlist, selected: 'BTC-USD' }),
-  'RecentTrades:all': recentTradesView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', trades }),
-  'MarketStrip:live': marketStripView({ markets: strip }),
-  'MarketCompare:24H': marketCompareView({ series: compare }),
-  'PositionsBalances:read-only': positionsBalancesView({}),
-  'OrderTicket:reserved': orderTicketView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', last: 97412.5 }),
-  'AppBar:live': appBarView({ layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }),
+// Each case is a view and the props it is drawn with. Rails's test (test/helpers/parts_helper_test.rb)
+// draws the same props, read from goldens/props.json, and compares its markup with parts.json.
+const CASES: Record<string, [(props: any) => Node, object]> = {
+  'PanelHeader:linked': [panelHeaderView, { title: 'Order Book', symbol: 'BTC-USD', link: 'amber' }],
+  'PanelHeader:unlinked': [panelHeaderView, { title: 'Positions & Balances' }],
+  'ChangeBadge:up': [changeBadgeView, { change: 2.41 }],
+  'ChangeBadge:down': [changeBadgeView, { change: -3.12 }],
+  'Tabs:interval': [tabsView, { tabs: ['1m', '1H', '1D'], active: '1H', label: 'Interval' }],
+  'VenueTag:CDC': [venueTagView, { venue: 'CDC' }],
+  'TickerItem:down': [tickerItemView, { symbol: 'SOL-USD', last: 212.84, change: -3.12 }],
+  'Sparkline:up': [sparklineView, { points: [1, 3, 2, 5, 4, 6] }],
+  'WatchlistRow:selected': [watchlistRowView, { ...watchlist[0], selected: true }],
+  'BookRow:ask': [bookRowView, { side: 'ask', price: 97413, size: 0.05, total: 0.05, depth: 0.0056 }],
+  'TradeRow:large-buy': [tradeRowView, { side: 'buy', price: 97412, size: 2.5022, venue: 'CDC', time: '15:30:27', large: true }],
+  'PriceChart:BTC-USD-1H': [priceChartView, { symbol: 'BTC-USD', candles: sampleCandles() }],
+  'OrderBook:aggregated': [orderBookView, book],
+  'Watchlist:favorites': [watchlistView, { rows: watchlist, selected: 'BTC-USD' }],
+  'RecentTrades:all': [recentTradesView, { symbol: 'BTC-USD', base: 'BTC', quote: 'USD', trades }],
+  'MarketStrip:live': [marketStripView, { markets: strip }],
+  'MarketCompare:24H': [marketCompareView, { series: compare }],
+  'PositionsBalances:read-only': [positionsBalancesView, {}],
+  'OrderTicket:reserved': [orderTicketView, { symbol: 'BTC-USD', base: 'BTC', quote: 'USD', last: 97412.5 }],
+  'AppBar:live': [appBarView, { layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }],
 };
 
 /** styles.css with every @import written in place: the one stylesheet Rails serves. tokens.css is
@@ -67,8 +69,13 @@ describe('goldens', () => {
   });
 
   it('every part and widget, as HTML', async () => {
-    const goldens = Object.fromEntries(Object.entries(CASES).map(([name, tree]) => [name, renderHtml(tree)]));
+    const goldens = Object.fromEntries(Object.entries(CASES).map(([name, [view, props]]) => [name, renderHtml(view(props))]));
     await expect(JSON.stringify(goldens, null, 2) + '\n').toMatchFileSnapshot('../goldens/parts.json');
+  });
+
+  it('the props each case is drawn with, for Rails', async () => {
+    const props = Object.fromEntries(Object.entries(CASES).map(([name, [, given]]) => [name, given]));
+    await expect(JSON.stringify(props, null, 2) + '\n').toMatchFileSnapshot('../goldens/props.json');
   });
 
   it('their CSS, as one file', async () => {

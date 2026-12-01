@@ -1,0 +1,39 @@
+# What the person has chosen on the Desk, read from the page's address so every refresh draws the same
+# Desk: each link group's market, each widget's link group (or its own market when it has none), and
+# each widget's tabs. Anything not understood falls back to the default.
+#
+#   group-amber=ETH-USD   chart-link=violet   chart-symbol=SOL-USD   chart-interval=5m
+class Desk::State
+  LINKS = Parts::PanelHeader::LINKS
+  GROUP_DEFAULTS = { "amber" => 0, "cyan" => 0, "violet" => 1, "lime" => 2 }.freeze
+  WIDGET_LINKS = { "watchlist" => "amber", "chart" => "amber", "book" => "amber", "trades" => "amber",
+                   "compare" => "cyan" }.freeze
+
+  def initialize(params, symbols)
+    @params = params.to_h.transform_keys(&:to_s)
+    @symbols = symbols
+  end
+
+  # The widget's link group: none, amber, cyan, violet or lime.
+  def link(widget) = choice("#{widget}-link", LINKS, WIDGET_LINKS.fetch(widget))
+
+  # The market a widget shows: its group's, or its own when it is in none.
+  def symbol(widget)
+    group = link(widget)
+    return choice("#{widget}-symbol", @symbols, @symbols.first) if group == "none"
+
+    choice("group-#{group}", @symbols, @symbols[GROUP_DEFAULTS.fetch(group)] || @symbols.first)
+  end
+
+  # A tab's value, if it is one of `tabs`; else `default`.
+  def tab(key, tabs, default = tabs.first) = choice(key, tabs, default)
+
+  def query = @params["watchlist-q"].to_s.first(40)
+
+  private
+
+  def choice(key, allowed, default)
+    value = @params[key]
+    allowed.include?(value) ? value : default
+  end
+end

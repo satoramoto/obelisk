@@ -25,6 +25,10 @@ first, a trading interface later. It follows the rules opal settled in its best-
 The query API is `POST /graphql` (`app/graphql`): markets with tickers, a pair across exchanges with
 its best bid and ask and the aggregated book, candles, and each feed's state.
 
+The Desk is `/` (http://127.0.0.1:3000 under `bin/dev`): every widget on what the feeds saved, kept
+live by a morph each second (`docs/desk.md`). Its parts are the Storybook's twins in `app/ui`, held to
+`ui/goldens` by `test/ui/goldens_test.rb`.
+
 ## Deploys
 
 The target is edge-1, beside opal's plane. **Nothing is deployed without Satoshi saying so in the
