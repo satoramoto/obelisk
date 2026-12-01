@@ -18,18 +18,22 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "10.6.1",
-    "@storybook/addon-docs": "10.6.1",
-    "@storybook/react-vite": "10.6.1",
+    "@storybook/addon-a11y": "10.6.10",
+    "@storybook/addon-docs": "10.6.10",
+    "@storybook/react-vite": "10.6.10",
     "@types/node": "26.4.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
     "jsdom": "30.1.2",
-    "storybook": "10.6.1",
+    "storybook": "10.6.10",
     "typescript": "7.0.2",
     "vite": "8.3.4",
     "vitest": "4.1.12"
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.10"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
