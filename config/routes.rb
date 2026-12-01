@@ -4,4 +4,7 @@ Rails.application.routes.draw do
 
   # Load balancers and uptime monitors: 200 when the app boots with no exceptions, else 500.
   get "up" => "rails/health#show", as: :rails_health_check
+
+  # The Desk: every widget on the markets the feeds watch, live (DesksController).
+  root "desks#show"
 end

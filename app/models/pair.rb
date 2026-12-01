@@ -6,10 +6,16 @@ class Pair
 
   attr_reader :base, :quote
 
+  # Every pair we watch on at least one exchange, by base then quote; one statement.
+  def self.watched = Market.distinct.order(:base, :quote).pluck(:base, :quote).map { |base, quote| new(base, quote) }
+
   def initialize(base, quote)
     @base = base.upcase
     @quote = quote.upcase
   end
+
+  # The pair as the market view spells it: BTC-USD.
+  def symbol = "#{base}-#{quote}"
 
   def markets = Market.trading(base, quote)
 
@@ -20,17 +26,22 @@ class Pair
   def best_bid = tickers.select(&:bid).max_by(&:bid)&.then { |ticker| [ ticker.bid, ticker.market.exchange ] }
   def best_ask = tickers.select(&:ask).min_by(&:ask)&.then { |ticker| [ ticker.ask, ticker.market.exchange ] }
 
-  # Every exchange's book for this pair, merged level by level, best first: { bids: [Level], asks: [Level] }.
-  def book(levels: 20)
-    { bids: merge(:bids, levels, descending: true), asks: merge(:asks, levels, descending: false) }
+  # The last trade price the exchanges' tickers said most recently; nil before any has.
+  def last = tickers.select(&:last).max_by(&:observed_at)&.last
+
+  # Every exchange's book for this pair, or only `exchanges`' (by name), merged level by level, best
+  # first: { bids: [Level], asks: [Level] }.
+  def book(levels: 20, exchanges: nil)
+    chosen = exchanges ? snapshots.select { |snapshot| exchanges.include?(snapshot.market.exchange) } : snapshots
+    { bids: merge(chosen, :bids, levels, descending: true), asks: merge(chosen, :asks, levels, descending: false) }
   end
 
   private
 
   def snapshots = @snapshots ||= BookSnapshot.joins(:market).merge(markets).includes(:market).to_a
 
-  def merge(side, levels, descending:)
-    by_price = venues_by_price(side)
+  def merge(snapshots, side, levels, descending:)
+    by_price = venues_by_price(snapshots, side)
     prices = by_price.keys.sort
     prices.reverse! if descending
     prices.first(levels).map do |price|
@@ -38,8 +49,8 @@ class Pair
     end
   end
 
-  # { price => { exchange => size } } for one side of every exchange's book.
-  def venues_by_price(side)
+  # { price => { exchange => size } } for one side of each exchange's book.
+  def venues_by_price(snapshots, side)
     snapshots.each_with_object(Hash.new { |hash, price| hash[price] = {} }) do |snapshot, by_price|
       snapshot.public_send(side).each { |price, size| by_price[price][snapshot.market.exchange] = size }
     end

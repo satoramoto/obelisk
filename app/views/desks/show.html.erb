@@ -1,0 +1,24 @@
+<% content_for :title, "Obelisk · Desk" %>
+<div id="desk" data-controller="refresh desk" data-refresh-seconds-value="1"
+     data-action="click->desk#click input->desk#search">
+  <div class="ob-desk">
+    <%= Widgets::AppBar.html(@desk.app_bar) %>
+    <div class="ob-desk__body">
+      <%= Widgets::MarketStrip.html(@desk.strip) %>
+      <div class="ob-desk__main">
+        <%= Widgets::Watchlist.html(@desk.watchlist) %>
+        <div class="ob-desk__column">
+          <%= Widgets::PriceChart.html(@desk.chart) %>
+          <div class="ob-desk__row">
+            <%= Widgets::MarketCompare.html(@desk.compare) %>
+            <%= Widgets::PositionsBalances.html(@desk.positions) %>
+          </div>
+        </div>
+        <div class="ob-desk__column">
+          <%= Widgets::OrderBook.html(@desk.book) %>
+          <%= Widgets::RecentTrades.html(@desk.trades) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

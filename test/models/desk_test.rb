@@ -1,0 +1,67 @@
+require "test_helper"
+
+class DeskTest < ActiveSupport::TestCase
+  setup do
+    @now = Time.utc(2026, 12, 1, 12, 0)
+    @ids = watch([ Exchange::Coinbase.new(%w[BTC-USD ETH-USD]), Exchange::Kraken.new(%w[BTC/USD]) ])
+    Ticker.record!([ Tick.new(key: %w[coinbase BTC-USD], at: @now, bid: 109.0, ask: 111.0, last: 110.0),
+                     Tick.new(key: %w[kraken BTC/USD], at: @now - 1, bid: 108.0, ask: 112.0, last: 109.0) ], ids: @ids)
+    Candle.create!([ minute(%w[coinbase BTC-USD], 90, 100.0), minute(%w[coinbase BTC-USD], 30, 105.0),
+                     minute(%w[coinbase ETH-USD], 30, 50.0) ])
+    book(%w[coinbase BTC-USD], bids: [ [ 109.0, 3.0 ] ], asks: [ [ 111.0, 1.0 ] ])
+    book(%w[kraken BTC/USD], bids: [ [ 108.0, 1.0 ] ], asks: [ [ 112.0, 3.0 ] ])
+  end
+
+  def minute(key, ago, close)
+    { market_id: @ids.fetch(key), interval: 60, opened_at: @now - ago.minutes, open: close, high: close, low: close,
+      close: close, volume: 1.0, trades: 1 }
+  end
+
+  def book(key, bids:, asks:)
+    change = BookChange.new(key: key, at: @now, snapshot: true, bids:, asks:)
+    BookSnapshot.record!([ [ key, OrderBook.new.apply(change) ] ], ids: @ids)
+  end
+
+  def desk(params = {}) = Desk.new(params, now: @now)
+
+  test "the strip and watchlist quote each pair's latest last and its change since its first candle of the day" do
+    btc = desk.watchlist[:rows].first
+
+    assert_equal [ "BTC-USD", "Bitcoin", 110.0 ], btc.values_at(:symbol, :name, :last)
+    assert_in_delta 10.0, btc[:change]
+    assert_equal [ 100.0, 105.0 ], btc[:spark]
+    assert_equal %w[BTC-USD ETH-USD], desk.strip[:markets].pluck(:symbol)
+  end
+
+  test "the book merges every venue's levels, with each venue's share of the size shown" do
+    book = desk.book
+
+    assert_equal [ [ 112.0, 3.0 ], [ 111.0, 1.0 ] ], book[:asks]
+    assert_equal [ [ 109.0, 3.0 ], [ 108.0, 1.0 ] ], book[:bids]
+    assert_equal({ CB: 50, KR: 50, CDC: 0 }, book[:mix])
+    assert_equal [ [ 112.0, 3.0 ] ], desk("book-venue" => "KR").book[:asks]
+  end
+
+  test "the chart follows the amber group to the market picked" do
+    chart = desk("group-amber" => "ETH-USD", "chart-interval" => "1H").chart
+
+    assert_equal %w[ETH-USD 1H], chart.values_at(:symbol, :interval)
+    assert_equal [ 50.0 ], chart[:candles].pluck(:close)
+  end
+
+  test "the app bar says which venues' feeds are connected and heard lately" do
+    heard = ->(ago) { Tape::FeedNews.new(state: "connected", last_message_at: @now - ago, messages: 1, reconnects: 0, gaps: 0) }
+    Feed.record!({ "coinbase" => heard.call(5), "kraken" => heard.call(60) })
+
+    assert_equal %w[CB], desk.app_bar[:connected]
+  end
+
+  test "every widget draws from what the desk reads" do
+    d = desk
+    { AppBar: d.app_bar, MarketStrip: d.strip, Watchlist: d.watchlist, PriceChart: d.chart, MarketCompare: d.compare,
+      PositionsBalances: d.positions, OrderBook: d.book, RecentTrades: d.trades }.each do |name, props|
+      widget = "Widgets::#{name}".constantize
+      assert_predicate widget.html(props), :present?
+    end
+  end
+end
