@@ -49,7 +49,7 @@ class Exchange::Coinbase
 
   # A ticker's fields, by the Tick's name for each.
   TICKER = { bid: "best_bid", bid_size: "best_bid_quantity", ask: "best_ask", ask_size: "best_ask_quantity",
-             last: "price", volume_24h: "volume_24_h" }.freeze
+             last: "price", volume_24h: "volume_24_h", change_24h: "price_percent_chg_24_h" }.freeze
 
   def ticks(event, timestamp)
     (event["tickers"] || []).map do |ticker|

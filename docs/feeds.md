@@ -36,6 +36,7 @@ connection stays open. Market data channels need no key.
 | `Tick#ask`, `ask_size` | `best_ask`, `best_ask_quantity` |
 | `Tick#last` | `price` |
 | `Tick#volume_24h` | `volume_24_h` |
+| `Tick#change_24h` | `price_percent_chg_24_h` (percent) |
 | `Tick#at` | the message's `timestamp` |
 | `BookChange` | `l2_data` events: `type` snapshot or update, `updates[]` of `side` (`bid`, `offer`), `price_level`, `new_quantity` |
 | `Print` | `market_trades` events' `trades[]`: `trade_id`, `price`, `size`, `side`, `time` |
@@ -55,6 +56,7 @@ numbers, not strings.
 | --- | --- |
 | `Tick#bid`, `bid_size`, `ask`, `ask_size` | `ticker` data's `bid`, `bid_qty`, `ask`, `ask_qty` |
 | `Tick#last`, `volume_24h` | `last`, `volume` |
+| `Tick#change_24h` | `change_pct` (percent) |
 | `Tick#at` | `timestamp` (**ours**, when we read it, if a message has none) |
 | `BookChange` | `book` data: `bids[]`, `asks[]` of `price`, `qty`; `timestamp` (**ours**, when we read it, if absent) |
 | `Print` | `trade` data: `trade_id`, `price`, `qty`, `side`, `timestamp` |
@@ -76,6 +78,7 @@ connection.
 | --- | --- |
 | `Tick#bid`, `bid_size`, `ask`, `ask_size` | `ticker` data's `b`, `bs`, `k`, `ks` |
 | `Tick#last`, `volume_24h` | `a`, `v` |
+| `Tick#change_24h` | `c`, a fraction (**ours**: times 100, for percent) |
 | `Tick#at` | `t` (milliseconds) |
 | `BookChange` | `book` (snapshot) and `book.update` data: `bids`, `asks` as `[price, size, orders]`, `t`, `u`, `pu` |
 | `Print` | `trade` data: `d` (id), `p`, `q`, `s`, `t` |

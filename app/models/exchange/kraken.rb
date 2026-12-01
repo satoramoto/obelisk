@@ -41,11 +41,13 @@ class Exchange::Kraken
 
   private
 
+  # A ticker's fields, by the Tick's name for each.
+  TICKER = { bid: "bid", bid_size: "bid_qty", ask: "ask", ask_size: "ask_qty", last: "last", volume_24h: "volume",
+             change_24h: "change_pct" }.freeze
+
   def tick(ticker, _snapshot)
-    Tick.new(key: key(ticker["symbol"]), at: time(ticker),
-             bid: Exchange.number(ticker["bid"]), bid_size: Exchange.number(ticker["bid_qty"]),
-             ask: Exchange.number(ticker["ask"]), ask_size: Exchange.number(ticker["ask_qty"]),
-             last: Exchange.number(ticker["last"]), volume_24h: Exchange.number(ticker["volume"]))
+    figures = TICKER.transform_values { |field| Exchange.number(ticker[field]) }
+    Tick.new(key: key(ticker["symbol"]), at: time(ticker), **figures)
   end
 
   def book(book, snapshot)

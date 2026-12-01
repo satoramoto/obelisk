@@ -9,11 +9,12 @@ module Graph
       field :ask_size, Float, "Size at the best ask, in the base currency."
       field :last, Float, "The last trade's price, in the quote currency."
       field :volume_24h, Float, "Traded in the last 24 hours, in the base currency, as the exchange counts it."
+      field :change_24h, Float, "The price's change over the last 24 hours, in percent, as the exchange counts it."
       field :mid, Float,
             "Halfway between the best bid and ask, in the quote currency; the last price when a side is missing."
       field :spread_bps, Float, "The ask less the bid, in basis points of the mid."
-      field :observed_at, GraphQL::Types::ISO8601DateTime, "When the exchange said it (Kraken: when we read it).",
-            null: false
+      field :observed_at, GraphQL::Types::ISO8601DateTime,
+            "When the exchange said it (when we read it, if it did not say).", null: false
     end
   end
 end

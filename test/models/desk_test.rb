@@ -33,6 +33,12 @@ class DeskTest < ActiveSupport::TestCase
     assert_equal %w[BTC-USD ETH-USD], desk.strip[:markets].pluck(:symbol)
   end
 
+  test "the strip and watchlist show the exchange's own 24h change once its ticker has one" do
+    Ticker.record!([ Tick.new(key: %w[coinbase BTC-USD], at: @now, last: 110.0, change_24h: 4.2) ], ids: @ids)
+
+    assert_in_delta 4.2, desk.watchlist[:rows].first[:change]
+  end
+
   test "the book merges every venue's levels, with each venue's share of the size shown" do
     book = desk.book
 

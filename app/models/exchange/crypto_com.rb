@@ -45,12 +45,16 @@ class Exchange::CryptoCom
 
   private
 
+  # A ticker's fields, by the Tick's name for each.
+  TICKER = { bid: "b", bid_size: "bs", ask: "k", ask_size: "ks", last: "a", volume_24h: "v" }.freeze
+
   def tick(_symbol, ticker)
-    Tick.new(key: key(ticker["i"]), at: Exchange.time(ticker["t"]),
-             bid: Exchange.number(ticker["b"]), bid_size: Exchange.number(ticker["bs"]),
-             ask: Exchange.number(ticker["k"]), ask_size: Exchange.number(ticker["ks"]),
-             last: Exchange.number(ticker["a"]), volume_24h: Exchange.number(ticker["v"]))
+    figures = TICKER.transform_values { |field| Exchange.number(ticker[field]) }
+    Tick.new(key: key(ticker["i"]), at: Exchange.time(ticker["t"]), change_24h: percent(ticker["c"]), **figures)
   end
+
+  # Crypto.com gives the 24h change as a fraction; a Tick's is in percent.
+  def percent(fraction) = Exchange.number(fraction)&.*(100)
 
   def snapshot(symbol, book)
     @updates[symbol] = book["u"]

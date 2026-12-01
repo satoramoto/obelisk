@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_190400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_203000) do
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false
@@ -77,6 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_190400) do
     t.datetime "observed_at", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.float "change_24h"
     t.index ["market_id"], name: "index_tickers_on_market_id", unique: true
   end
 

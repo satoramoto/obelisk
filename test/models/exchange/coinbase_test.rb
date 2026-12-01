@@ -24,6 +24,7 @@ class Exchange::CoinbaseTest < ActiveSupport::TestCase
     assert_in_delta 0.02, tick.ask_size, 0
     assert_in_delta 96_512.34, tick.last, 0
     assert_in_delta 8012.45218734, tick.volume_24h, 0
+    assert_in_delta 1.2345, tick.change_24h, 0
   end
 
   test "reads a level2 snapshot and update into book changes, offers as asks" do

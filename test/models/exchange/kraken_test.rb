@@ -17,7 +17,7 @@ class Exchange::KrakenTest < ActiveSupport::TestCase
   test "reads a ticker's figures exactly, at its timestamp" do
     expected = Tick.new(key: [ "kraken", "BTC/USD" ], at: Time.utc(2026, 12, 1, 18, 30, Rational("39.306835")),
                         bid: 96_501.1, bid_size: 0.8, ask: 96_501.2, ask_size: 1.25, last: 96_501.2,
-                        volume_24h: 1532.0115)
+                        volume_24h: 1532.0115, change_24h: 1.26)
 
     assert_equal expected, @kraken.read(saved("kraken/ticker")).sole
   end
