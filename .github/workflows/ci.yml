@@ -1,0 +1,59 @@
+# CI: the Rails app's checks and tests (bin/ci's steps), and the Storybook in ui/. Actions are pinned
+# to commits, as in opal. A pull request merges itself once these pass (AGENTS.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rails:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          bundler-cache: true
+      - name: Style
+        run: bin/rubocop
+      - name: Security
+        run: bin/brakeman --quiet --no-pager --ensure-ignore-notes --exit-on-warn --exit-on-error
+      - name: JavaScript dependencies
+        run: bin/importmap audit
+      - name: The app loads
+        env:
+          RAILS_ENV: test
+        run: bin/rails zeitwerk:check
+      - name: Tests
+        env:
+          RAILS_ENV: test
+        run: bin/rails db:test:prepare test
+
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+      # npm 10 fails on Storybook's peer dependencies; npm 11 installs them.
+      - run: npx -y npm@11 ci
+      - run: npm test
+      - run: npm run typecheck

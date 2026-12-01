@@ -1,0 +1,85 @@
+# Crypto.com Exchange's public market WebSocket, version 1 (docs/feeds.md, "Crypto.com"). It asks for
+# a pause of a second after connecting before the first request (`settle`), and sends a heartbeat that
+# must be answered with the same id, or it closes the connection. Each book update names the update
+# before it (`pu`); one that does not follow the last is a gap.
+class Exchange::CryptoCom
+  URL = "wss://stream.crypto.com/exchange/v1/market".freeze
+  DEPTH = 10
+
+  attr_reader :symbols
+
+  def initialize(symbols, clock: -> { (Time.current.to_f * 1000).to_i })
+    @symbols = symbols
+    @clock = clock
+    @updates = {}
+  end
+
+  def name = "cryptocom"
+  def url = URL
+  def settle = 1
+  def depth = DEPTH
+
+  def pair(symbol) = symbol.split("_", 2)
+
+  def subscriptions
+    channels = symbols.flat_map { |symbol| [ "ticker.#{symbol}", "book.#{symbol}.#{DEPTH}", "trade.#{symbol}" ] }
+    [ { id: 1, method: "subscribe", params: { channels: channels }, nonce: @clock.call } ]
+  end
+
+  def answer(message)
+    { id: message["id"], method: "public/respond-heartbeat" } if message["method"] == "public/heartbeat"
+  end
+
+  def reset! = @updates.clear
+
+  # What each channel's data becomes: a method taking the instrument and one item of data.
+  READERS = { "ticker" => :tick, "book" => :snapshot, "book.update" => :update, "trade" => :to_print }.freeze
+
+  def read(message)
+    result = message["result"]
+    reader = READERS[result["channel"]] if message["method"] == "subscribe" && result
+    return [] unless reader
+
+    (result["data"] || []).map { |item| send(reader, result["instrument_name"], item) }
+  end
+
+  private
+
+  def tick(_symbol, ticker)
+    Tick.new(key: key(ticker["i"]), at: Exchange.time(ticker["t"]),
+             bid: Exchange.number(ticker["b"]), bid_size: Exchange.number(ticker["bs"]),
+             ask: Exchange.number(ticker["k"]), ask_size: Exchange.number(ticker["ks"]),
+             last: Exchange.number(ticker["a"]), volume_24h: Exchange.number(ticker["v"]))
+  end
+
+  def snapshot(symbol, book)
+    @updates[symbol] = book["u"]
+    BookChange.new(key: key(symbol), at: Exchange.time(book["t"]), snapshot: true, bids: levels(book["bids"]),
+                   asks: levels(book["asks"]))
+  end
+
+  def update(symbol, book)
+    last = @updates[symbol]
+    if last && book["pu"] != last
+      raise Exchange::Gap,
+            "cryptocom #{symbol} update #{book["u"]} follows #{book["pu"]}, not #{last}"
+    end
+
+    @updates[symbol] = book["u"]
+    change = book["update"] || {}
+    BookChange.new(key: key(symbol), at: Exchange.time(book["t"]), snapshot: false, bids: levels(change["bids"]),
+                   asks: levels(change["asks"]))
+  end
+
+  # Each level is [price, size, number of orders].
+  def levels(levels)
+    (levels || []).map { |price, size| [ Exchange.number(price), Exchange.number(size) ] }
+  end
+
+  def to_print(_symbol, trade)
+    Print.new(key: key(trade["i"]), at: Exchange.time(trade["t"]), price: Exchange.number(trade["p"]),
+              size: Exchange.number(trade["q"]), side: trade["s"].to_s.downcase, trade_id: trade["d"].to_s)
+  end
+
+  def key(symbol) = [ name, symbol ]
+end

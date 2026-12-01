@@ -1,0 +1,14 @@
+# The markets the feeds process watches, in each exchange's own symbols (docs/feeds.md). The pair each
+# one trades is read from the symbol by the exchange's model (Exchange::Coinbase#pair and so on).
+coinbase:
+  - BTC-USD
+  - ETH-USD
+  - SOL-USD
+kraken:
+  - BTC/USD
+  - ETH/USD
+  - SOL/USD
+cryptocom:
+  - BTC_USD
+  - ETH_USD
+  - SOL_USD

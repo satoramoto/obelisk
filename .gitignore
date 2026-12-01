@@ -1,0 +1,13 @@
+/.bundle
+/log/*
+/tmp/*
+/storage/*
+!/log/.keep
+!/tmp/.keep
+!/storage/.keep
+/public/assets
+/config/*.key
+/config/credentials.yml.enc
+.env*
+
+# The Storybook in ui/ keeps its own ignores (ui/.gitignore).

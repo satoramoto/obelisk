@@ -1,0 +1,1 @@
+{"channel":"l2_data","client_id":"","timestamp":"2026-12-01T18:30:38.000000Z","sequence_num":2,"events":[{"type":"update","product_id":"BTC-USD","updates":[{"side":"bid","event_time":"2026-12-01T18:30:37.990000Z","price_level":"96510.00","new_quantity":"0"},{"side":"offer","event_time":"2026-12-01T18:30:37.990000Z","price_level":"96513.00","new_quantity":"0.5"}]}]}

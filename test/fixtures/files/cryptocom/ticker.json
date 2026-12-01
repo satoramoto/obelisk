@@ -1,0 +1,1 @@
+{"id":-1,"method":"subscribe","code":0,"result":{"instrument_name":"BTC_USD","subscription":"ticker.BTC_USD","channel":"ticker","data":[{"h":"97190.00","l":"94120.50","a":"96498.50","i":"BTC_USD","v":"2301.5024","vv":"221300000.12","oi":"0","c":"0.0125","b":"96498.10","bs":"0.3100","k":"96499.00","ks":"0.2000","t":1796149837100}]}}

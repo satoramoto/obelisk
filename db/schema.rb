@@ -1,0 +1,86 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_190400) do
+  create_table "book_snapshots", force: :cascade do |t|
+    t.integer "market_id", null: false
+    t.json "bids", default: [], null: false
+    t.json "asks", default: [], null: false
+    t.datetime "observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["market_id"], name: "index_book_snapshots_on_market_id", unique: true
+  end
+
+  create_table "candles", force: :cascade do |t|
+    t.integer "market_id", null: false
+    t.integer "interval", null: false
+    t.datetime "opened_at", null: false
+    t.float "open", null: false
+    t.float "high", null: false
+    t.float "low", null: false
+    t.float "close", null: false
+    t.float "volume", default: 0.0, null: false
+    t.integer "trades", default: 0, null: false
+    t.float "bid_close"
+    t.float "ask_close"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["interval", "opened_at"], name: "index_candles_on_interval_and_opened_at"
+    t.index ["market_id", "interval", "opened_at"], name: "index_candles_on_market_id_and_interval_and_opened_at", unique: true
+  end
+
+  create_table "feeds", force: :cascade do |t|
+    t.string "exchange", null: false
+    t.string "state", default: "idle", null: false
+    t.datetime "connected_at"
+    t.datetime "last_message_at"
+    t.integer "messages", default: 0, null: false
+    t.integer "reconnects", default: 0, null: false
+    t.integer "gaps", default: 0, null: false
+    t.string "last_error"
+    t.datetime "failed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["exchange"], name: "index_feeds_on_exchange", unique: true
+  end
+
+  create_table "markets", force: :cascade do |t|
+    t.string "exchange", null: false
+    t.string "symbol", null: false
+    t.string "base", null: false
+    t.string "quote", null: false
+    t.string "asset_class", default: "crypto", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["base", "quote"], name: "index_markets_on_base_and_quote"
+    t.index ["exchange", "symbol"], name: "index_markets_on_exchange_and_symbol", unique: true
+  end
+
+  create_table "tickers", force: :cascade do |t|
+    t.integer "market_id", null: false
+    t.float "bid"
+    t.float "bid_size"
+    t.float "ask"
+    t.float "ask_size"
+    t.float "last"
+    t.float "volume_24h"
+    t.datetime "observed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["market_id"], name: "index_tickers_on_market_id", unique: true
+  end
+
+  add_foreign_key "book_snapshots", "markets"
+  add_foreign_key "candles", "markets"
+  add_foreign_key "tickers", "markets"
+end

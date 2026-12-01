@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# The feeds process: every exchange in config/markets.yml read over its WebSocket, as fibers in one
+# reactor, into quotes, books and candles (Feeds, docs/feeds.md). SIGTERM or ^C writes what is in hand
+# and ends it.
+require_relative "../config/environment"
+
+$stdout.sync = true
+feeds = Feeds.configured
+%w[TERM INT].each { |signal| trap(signal) { feeds.stop! } }
+Rails.logger.info("Feeds: #{feeds.exchanges.map(&:name).join(', ')}")
+feeds.run
+Rails.logger.info("Feeds: stopped")
