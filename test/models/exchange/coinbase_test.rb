@@ -1,0 +1,66 @@
+require "test_helper"
+
+class Exchange::CoinbaseTest < ActiveSupport::TestCase
+  setup { @coinbase = Exchange::Coinbase.new(%w[BTC-USD ETH-USD]) }
+
+  test "subscribes to the ticker, level2 and trades of every symbol, and to heartbeats" do
+    assert_equal [
+      { type: "subscribe", product_ids: %w[BTC-USD ETH-USD], channel: "ticker" },
+      { type: "subscribe", product_ids: %w[BTC-USD ETH-USD], channel: "level2" },
+      { type: "subscribe", product_ids: %w[BTC-USD ETH-USD], channel: "market_trades" },
+      { type: "subscribe", channel: "heartbeats" }
+    ], @coinbase.subscriptions
+    assert_equal "wss://advanced-trade-ws.coinbase.com", @coinbase.url
+  end
+
+  test "reads a ticker's figures exactly" do
+    tick = @coinbase.read(saved("coinbase/ticker")).sole
+
+    assert_equal %w[coinbase BTC-USD], tick.key
+    assert_equal Time.utc(2026, 12, 1, 18, 30, Rational("37.167359596")), tick.at
+    assert_in_delta 96_512.33, tick.bid, 0
+    assert_in_delta 0.4125, tick.bid_size, 0
+    assert_in_delta 96_512.34, tick.ask, 0
+    assert_in_delta 0.02, tick.ask_size, 0
+    assert_in_delta 96_512.34, tick.last, 0
+    assert_in_delta 8012.45218734, tick.volume_24h, 0
+  end
+
+  test "reads a level2 snapshot and update into book changes, offers as asks" do
+    @coinbase.read(saved("coinbase/ticker"))
+    snapshot = @coinbase.read(saved("coinbase/l2_snapshot")).sole
+    update = @coinbase.read(saved("coinbase/l2_update")).sole
+
+    assert_predicate snapshot, :snapshot?
+    assert_equal [ [ 96_512.33, 0.4125 ], [ 96_510.0, 1.5 ] ], snapshot.bids
+    assert_equal [ [ 96_512.34, 0.02 ], [ 96_515.1, 0.75 ] ], snapshot.asks
+    assert_not update.snapshot?
+    assert_equal [ [ 96_510.0, 0.0 ] ], update.bids
+    assert_equal [ [ 96_513.0, 0.5 ] ], update.asks
+  end
+
+  test "reads market trades, sides as Coinbase reports them" do
+    @coinbase.read(saved("coinbase/ticker")) && @coinbase.read(saved("coinbase/l2_snapshot"))
+    @coinbase.read(saved("coinbase/l2_update"))
+    first, second = @coinbase.read(saved("coinbase/market_trades"))
+
+    assert_equal Print.new(key: %w[coinbase BTC-USD], at: Time.utc(2026, 12, 1, 18, 30, Rational("38.912")),
+                           price: 96_512.34, size: 0.015, side: "buy", trade_id: "712345678"), first
+    assert_equal "sell", second.side
+  end
+
+  test "heartbeats carry nothing" do
+    assert_empty Exchange::Coinbase.new([]).read(saved("coinbase/heartbeats"))
+  end
+
+  test "a skipped sequence number is a gap" do
+    @coinbase.read(saved("coinbase/ticker"))
+
+    error = assert_raises(Exchange::Gap) { @coinbase.read(saved("coinbase/l2_update")) }
+    assert_match "sequence 0 then 2", error.message
+  end
+
+  test "reads the pair from the symbol" do
+    assert_equal %w[BTC USD], @coinbase.pair("BTC-USD")
+  end
+end

@@ -1,0 +1,17 @@
+#!/usr/bin/env ruby
+# The app on this machine: the web server and the feeds process (bin/feeds) side by side, with their
+# logs in this terminal. ^C stops both. `bin/dev --no-feeds` starts the web server alone.
+# No Procfile runner: two processes need nothing more than this (AGENTS.md, "Dependencies").
+Dir.chdir(File.expand_path("..", __dir__))
+
+feeds = !ARGV.delete("--no-feeds")
+pids = [ spawn("bin/rails", "server", *ARGV) ]
+pids << spawn("bin/feeds") if feeds
+
+stop = ->(_) { pids.each { |pid| Process.kill("TERM", pid) rescue nil } }
+%w[INT TERM].each { |signal| trap(signal, &stop) }
+
+# When either ends, end the other.
+Process.wait
+stop.call(nil)
+Process.waitall

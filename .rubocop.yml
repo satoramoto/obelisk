@@ -1,0 +1,84 @@
+# The community Ruby and Rails style guides, as RuboCop enforces them (AGENTS.md, "Where the rules
+# come from"): RuboCop's own defaults, not rubocop-rails-omakase. Copied from opal's plane/.rubocop.yml.
+# Obelisk starts clean, so there is no baseline: an offence fails bin/ci.
+
+
+plugins:
+  - rubocop-rails
+  - rubocop-minitest
+
+AllCops:
+  TargetRubyVersion: 4.0
+  # A RuboCop upgrade adds no cops by itself; a new cop is turned on here, on purpose.
+  NewCops: disable
+  SuggestExtensions: false
+  Exclude:
+    - "db/schema.rb"
+    - "db/*_schema.rb"
+    - "node_modules/**/*"
+    - "ui/**/*"
+    - "bin/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+    - "log/**/*"
+
+# Where the style guide leaves a choice to the team, the choice is what the code already does, so
+# the check enforces the house style instead of rewriting it.
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes
+Layout/SpaceInsideArrayLiteralBrackets:
+  EnforcedStyle: space
+# The guide's 80 columns, widened to the 120 it allows a team to agree on.
+Layout/LineLength:
+  Max: 120
+# Ruby 4 strings are frozen-by-default in spirit (chilled); the magic comment adds nothing.
+Style/FrozenStringLiteralComment:
+  Enabled: false
+# A class's comment is welcome, not required.
+Style/Documentation:
+  Enabled: false
+
+# Sandi Metz's limits, loosened where hers would be noise (5-line methods are tracked, not checked).
+Metrics/ClassLength:
+  Max: 100
+  CountAsOne: [array, hash, heredoc]
+Metrics/ModuleLength:
+  Max: 100
+  CountAsOne: [array, hash, heredoc]
+Metrics/MethodLength:
+  Max: 10
+  CountAsOne: [array, hash, heredoc]
+  # A migration's change is as long as its table.
+  Exclude:
+    - "db/migrate/*"
+Metrics/AbcSize:
+  Max: 17
+Metrics/CyclomaticComplexity:
+  Max: 7
+Metrics/PerceivedComplexity:
+  Max: 8
+Metrics/ParameterLists:
+  Max: 4
+  CountKeywordArgs: true
+  # A GraphQL resolver takes the field's arguments.
+  Exclude:
+    - "app/graphql/**/*"
+Metrics/BlockLength:
+  Exclude:
+    - "config/**/*"
+    - "test/**/*"
+    - "lib/tasks/**/*"
+
+# Namespaced classes are written compactly (`class Exchange::Kraken`), as opal's are.
+Style/ClassAndModuleChildren:
+  EnforcedStyle: compact
+  Exclude:
+    - "app/graphql/**/*"
+    - "config/**/*"
+    - "test/test_helper.rb"
+
+# The feeds save in bulk, one statement a table a second, and their rows have no validations to skip.
+Rails/SkipsModelValidations:
+  AllowedMethods: [upsert_all]

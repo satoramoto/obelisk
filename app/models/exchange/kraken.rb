@@ -1,0 +1,67 @@
+# Kraken's public WebSocket, version 2 (docs/feeds.md, "Kraken"). Its numbers are JSON numbers, not
+# strings. Its ticker carries no time, so a Tick's time is when we read it. Its book keeps only the
+# depth subscribed to: a level pushed below it is not sent as removed, so OrderBook trims to DEPTH.
+class Exchange::Kraken
+  URL = "wss://ws.kraken.com/v2".freeze
+  DEPTH = 25
+  # What each channel's data becomes: a method taking one item and whether the message is a snapshot.
+  READERS = { "ticker" => :tick, "book" => :book, "trade" => :to_print }.freeze
+
+  attr_reader :symbols
+
+  def initialize(symbols, clock: -> { Time.current })
+    @symbols = symbols
+    @clock = clock
+  end
+
+  def name = "kraken"
+  def url = URL
+  def settle = 0
+  def depth = DEPTH
+
+  def pair(symbol) = symbol.split("/", 2)
+
+  def subscriptions
+    [
+      { method: "subscribe", params: { channel: "ticker", symbol: symbols } },
+      { method: "subscribe", params: { channel: "book", symbol: symbols, depth: DEPTH } },
+      { method: "subscribe", params: { channel: "trade", symbol: symbols, snapshot: false } }
+    ]
+  end
+
+  def answer(_message) = nil
+  def reset! = nil
+
+  def read(message)
+    reader = READERS[message["channel"]]
+    return [] unless reader
+
+    (message["data"] || []).map { |item| send(reader, item, message["type"] == "snapshot") }
+  end
+
+  private
+
+  def tick(ticker, _snapshot)
+    Tick.new(key: key(ticker["symbol"]), at: @clock.call,
+             bid: Exchange.number(ticker["bid"]), bid_size: Exchange.number(ticker["bid_qty"]),
+             ask: Exchange.number(ticker["ask"]), ask_size: Exchange.number(ticker["ask_qty"]),
+             last: Exchange.number(ticker["last"]), volume_24h: Exchange.number(ticker["volume"]))
+  end
+
+  # A snapshot has no timestamp; an update has one.
+  def book(book, snapshot)
+    BookChange.new(key: key(book["symbol"]), at: Exchange.time(book["timestamp"]) || @clock.call, snapshot: snapshot,
+                   bids: levels(book["bids"]), asks: levels(book["asks"]))
+  end
+
+  def levels(levels)
+    (levels || []).map { |level| [ Exchange.number(level["price"]), Exchange.number(level["qty"]) ] }
+  end
+
+  def to_print(trade, _snapshot)
+    Print.new(key: key(trade["symbol"]), at: Exchange.time(trade["timestamp"]), price: Exchange.number(trade["price"]),
+              size: Exchange.number(trade["qty"]), side: trade["side"], trade_id: trade["trade_id"].to_s)
+  end
+
+  def key(symbol) = [ name, symbol ]
+end

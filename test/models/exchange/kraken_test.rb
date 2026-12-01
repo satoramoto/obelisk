@@ -1,0 +1,47 @@
+require "test_helper"
+
+class Exchange::KrakenTest < ActiveSupport::TestCase
+  setup do
+    @now = Time.utc(2026, 12, 1, 18, 30, 40)
+    @kraken = Exchange::Kraken.new(%w[BTC/USD], clock: -> { @now })
+  end
+
+  test "subscribes to ticker, the book at its depth, and trades without a snapshot" do
+    assert_equal [
+      { method: "subscribe", params: { channel: "ticker", symbol: %w[BTC/USD] } },
+      { method: "subscribe", params: { channel: "book", symbol: %w[BTC/USD], depth: 25 } },
+      { method: "subscribe", params: { channel: "trade", symbol: %w[BTC/USD], snapshot: false } }
+    ], @kraken.subscriptions
+  end
+
+  test "reads a ticker's figures exactly, timed when read" do
+    expected = Tick.new(key: [ "kraken", "BTC/USD" ], at: @now, bid: 96_501.1, bid_size: 0.8,
+                        ask: 96_501.2, ask_size: 1.25, last: 96_501.2, volume_24h: 1532.0115)
+
+    assert_equal expected, @kraken.read(saved("kraken/ticker")).sole
+  end
+
+  test "reads a book snapshot and an update" do
+    snapshot = @kraken.read(saved("kraken/book_snapshot")).sole
+    update = @kraken.read(saved("kraken/book_update")).sole
+
+    assert_predicate snapshot, :snapshot?
+    assert_equal @now, snapshot.at
+    assert_equal [ [ 96_501.1, 0.8 ], [ 96_500.0, 2.0 ] ], snapshot.bids
+    assert_equal [ [ 96_500.0, 0.0 ] ], update.bids
+    assert_equal [ [ 96_503.0, 0.6 ] ], update.asks
+    assert_equal Time.utc(2026, 12, 1, 18, 30, Rational("38.123456")), update.at
+  end
+
+  test "reads a trade" do
+    expected = Print.new(key: [ "kraken", "BTC/USD" ], at: Time.utc(2026, 12, 1, 18, 30, Rational("38.708706")),
+                         price: 96_501.2, size: 0.05, side: "buy", trade_id: "81234567")
+
+    assert_equal expected, @kraken.read(saved("kraken/trade")).sole
+  end
+
+  test "heartbeats carry nothing and need no answer" do
+    assert_empty @kraken.read(saved("kraken/heartbeat"))
+    assert_nil @kraken.answer(saved("kraken/heartbeat"))
+  end
+end

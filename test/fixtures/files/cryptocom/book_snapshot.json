@@ -1,0 +1,1 @@
+{"id":-1,"method":"subscribe","code":0,"result":{"instrument_name":"BTC_USD","subscription":"book.BTC_USD.10","channel":"book","depth":10,"data":[{"asks":[["96499.00","0.2000","2"],["96502.50","1.1000","4"]],"bids":[["96498.10","0.3100","1"],["96490.00","0.9000","3"]],"t":1796149837200,"tt":1796149837190,"u":5000001}]}}
