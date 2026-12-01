@@ -1,0 +1,8 @@
+.ob-v2-badge { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 2px 6px; border-radius: var(--radius-sm); background: var(--accent-subtle); color: var(--accent-default); font-size: 10px; font-weight: 500; }
+.ob-locked { position: relative; flex: 1 0 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.ob-skeleton { position: absolute; inset: 6px 0 0; display: flex; flex-direction: column; gap: 20px; padding: 6px var(--space-md); }
+.ob-skeleton__row { display: flex; gap: var(--space-xl); }
+.ob-skeleton__bar { height: 8px; border-radius: var(--radius-sm); background: var(--bg-raised); }
+.ob-locked__message { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--space-md) var(--space-lg); background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-secondary); text-align: center; }
+.ob-locked__title { font-size: 12px; font-weight: 500; color: var(--text-primary); }
+.ob-locked__body { font-size: 11px; }

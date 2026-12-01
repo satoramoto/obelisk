@@ -1,0 +1,11 @@
+.ob-select { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 2px 4px 2px 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: 11px var(--font-mono); cursor: pointer; }
+.ob-order-book__side { display: flex; flex-direction: column; flex: none; }
+.ob-order-book__spread { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); background: var(--bg-raised); flex: none; }
+.ob-order-book__last { font-size: 15px; font-weight: 500; }
+.ob-order-book__spread-size { font-size: 10px; color: var(--text-secondary); }
+.ob-venue-mix { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; flex: 1 0 0; min-height: 0; padding: 10px var(--space-md); border-top: 1px solid var(--border-default); }
+.ob-venue-mix__bar { display: flex; gap: var(--space-2xs); }
+.ob-venue-mix__part { height: 4px; border-radius: 2px; flex-basis: 0; background: var(--ob-link); }
+.ob-venue-mix__legend { display: flex; align-items: center; gap: var(--space-md); font-size: 10px; color: var(--text-secondary); white-space: nowrap; }
+.ob-venue-mix__item { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.ob-venue-mix__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ob-link); }

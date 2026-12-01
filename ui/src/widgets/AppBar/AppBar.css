@@ -1,0 +1,17 @@
+.ob-app-bar { display: flex; align-items: center; gap: var(--space-lg); height: 48px; padding: 0 var(--space-lg); background: var(--bg-app); border-bottom: 1px solid var(--border-default); }
+.ob-app-bar__logo { display: flex; align-items: center; gap: var(--space-sm); color: var(--accent-default); }
+.ob-app-bar__name { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.ob-app-bar__layouts { display: flex; align-items: center; gap: var(--space-2xs); }
+.ob-app-bar__layouts .ob-tabs { gap: var(--space-2xs); }
+.ob-icon-button { display: flex; padding: 0; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.ob-icon-button:hover { color: var(--text-primary); }
+.ob-app-bar__status { display: flex; align-items: center; gap: 6px; font-size: 11px; white-space: nowrap; }
+.ob-app-bar__status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--market-up); }
+.ob-app-bar__status-word { font-weight: 500; color: var(--market-up); }
+.ob-app-bar__status[data-live="false"] .ob-app-bar__status-dot { background: var(--accent-default); }
+.ob-app-bar__status[data-live="false"] .ob-app-bar__status-word { color: var(--accent-default); }
+.ob-app-bar__badge { padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 10px; font-weight: 500; }
+.ob-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font: 500 12px var(--font-sans); cursor: pointer; }
+.ob-button:hover { background: var(--bg-raised); }
+.ob-button[aria-pressed="true"] { background: var(--accent-subtle); border-color: var(--accent-default); color: var(--accent-default); }
+.ob-app-bar__avatar { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px; background: var(--accent-subtle); color: var(--accent-default); font-size: 12px; font-weight: 600; }

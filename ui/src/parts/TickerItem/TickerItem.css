@@ -1,0 +1,5 @@
+.ob-ticker-item { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-sm) var(--space-lg); background: var(--bg-panel); border-right: 1px solid var(--border-default); flex: none; cursor: pointer; }
+.ob-ticker-item:hover { background: var(--bg-raised); }
+.ob-ticker-item__top { display: flex; align-items: center; gap: 6px; font-size: 11px; white-space: nowrap; }
+.ob-ticker-item__symbol { font-weight: 500; color: var(--text-secondary); }
+.ob-ticker-item__last { font-size: 14px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }

@@ -1,0 +1,7 @@
+.ob-trade-row { display: flex; align-items: center; height: 20px; padding: 0 var(--space-md); font-size: 11px; flex: none; }
+.ob-trade-row[data-large="true"][data-side="buy"] { background: var(--market-up-subtle); }
+.ob-trade-row[data-large="true"][data-side="sell"] { background: var(--market-down-subtle); }
+.ob-trade-row__price { width: 100px; flex: none; color: var(--market-up); }
+.ob-trade-row[data-side="sell"] .ob-trade-row__price { color: var(--market-down); }
+.ob-trade-row__size { width: 80px; flex: none; text-align: right; color: var(--text-primary); }
+.ob-trade-row__time { width: 60px; margin-left: 10px; flex: none; text-align: right; color: var(--text-muted); }
