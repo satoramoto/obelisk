@@ -14,11 +14,19 @@ class Exchange::KrakenTest < ActiveSupport::TestCase
     ], @kraken.subscriptions
   end
 
-  test "reads a ticker's figures exactly, timed when read" do
-    expected = Tick.new(key: [ "kraken", "BTC/USD" ], at: @now, bid: 96_501.1, bid_size: 0.8,
-                        ask: 96_501.2, ask_size: 1.25, last: 96_501.2, volume_24h: 1532.0115)
+  test "reads a ticker's figures exactly, at its timestamp" do
+    expected = Tick.new(key: [ "kraken", "BTC/USD" ], at: Time.utc(2026, 12, 1, 18, 30, Rational("39.306835")),
+                        bid: 96_501.1, bid_size: 0.8, ask: 96_501.2, ask_size: 1.25, last: 96_501.2,
+                        volume_24h: 1532.0115)
 
     assert_equal expected, @kraken.read(saved("kraken/ticker")).sole
+  end
+
+  test "times a message without a timestamp when it is read" do
+    ticker = saved("kraken/ticker")
+    ticker["data"].each { |data| data.delete("timestamp") }
+
+    assert_equal @now, @kraken.read(ticker).sole.at
   end
 
   test "reads a book snapshot and an update" do
@@ -26,7 +34,7 @@ class Exchange::KrakenTest < ActiveSupport::TestCase
     update = @kraken.read(saved("kraken/book_update")).sole
 
     assert_predicate snapshot, :snapshot?
-    assert_equal @now, snapshot.at
+    assert_equal Time.utc(2026, 12, 1, 18, 30, Rational("37.512345")), snapshot.at
     assert_equal [ [ 96_501.1, 0.8 ], [ 96_500.0, 2.0 ] ], snapshot.bids
     assert_equal [ [ 96_500.0, 0.0 ] ], update.bids
     assert_equal [ [ 96_503.0, 0.6 ] ], update.asks

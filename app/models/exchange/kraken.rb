@@ -1,5 +1,5 @@
 # Kraken's public WebSocket, version 2 (docs/feeds.md, "Kraken"). Its numbers are JSON numbers, not
-# strings. Its ticker carries no time, so a Tick's time is when we read it. Its book keeps only the
+# strings. Its ticker and book carry a time; a message without one is timed when we read it. Its book keeps only the
 # depth subscribed to: a level pushed below it is not sent as removed, so OrderBook trims to DEPTH.
 class Exchange::Kraken
   URL = "wss://ws.kraken.com/v2".freeze
@@ -42,17 +42,18 @@ class Exchange::Kraken
   private
 
   def tick(ticker, _snapshot)
-    Tick.new(key: key(ticker["symbol"]), at: @clock.call,
+    Tick.new(key: key(ticker["symbol"]), at: time(ticker),
              bid: Exchange.number(ticker["bid"]), bid_size: Exchange.number(ticker["bid_qty"]),
              ask: Exchange.number(ticker["ask"]), ask_size: Exchange.number(ticker["ask_qty"]),
              last: Exchange.number(ticker["last"]), volume_24h: Exchange.number(ticker["volume"]))
   end
 
-  # A snapshot has no timestamp; an update has one.
   def book(book, snapshot)
-    BookChange.new(key: key(book["symbol"]), at: Exchange.time(book["timestamp"]) || @clock.call, snapshot: snapshot,
+    BookChange.new(key: key(book["symbol"]), at: time(book), snapshot: snapshot,
                    bids: levels(book["bids"]), asks: levels(book["asks"]))
   end
+
+  def time(item) = Exchange.time(item["timestamp"]) || @clock.call
 
   def levels(levels)
     (levels || []).map { |level| [ Exchange.number(level["price"]), Exchange.number(level["qty"]) ] }

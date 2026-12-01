@@ -55,8 +55,8 @@ numbers, not strings.
 | --- | --- |
 | `Tick#bid`, `bid_size`, `ask`, `ask_size` | `ticker` data's `bid`, `bid_qty`, `ask`, `ask_qty` |
 | `Tick#last`, `volume_24h` | `last`, `volume` |
-| `Tick#at` | **ours**: when we read it. Kraken's ticker carries no time. |
-| `BookChange` | `book` data: `bids[]`, `asks[]` of `price`, `qty`; `timestamp` on updates (**ours** for a snapshot, which has none) |
+| `Tick#at` | `timestamp` (**ours**, when we read it, if a message has none) |
+| `BookChange` | `book` data: `bids[]`, `asks[]` of `price`, `qty`; `timestamp` (**ours**, when we read it, if absent) |
 | `Print` | `trade` data: `trade_id`, `price`, `qty`, `side`, `timestamp` |
 
 Kraken keeps only the subscribed depth and does not say when a level falls below it, so our book
@@ -80,7 +80,9 @@ connection.
 | `BookChange` | `book` (snapshot) and `book.update` data: `bids`, `asks` as `[price, size, orders]`, `t`, `u`, `pu` |
 | `Print` | `trade` data: `d` (id), `p`, `q`, `s`, `t` |
 
-Each `book.update` names the update before it (`pu`). One that does not follow the last is a gap.
+On the live feed a `book.{symbol}.10` subscription sends a full `book` snapshot each time (seen
+2026-12-01: no `book.update` in a 25 s capture), so each one replaces the book. If `book.update`
+deltas do arrive, each names the update before it (`pu`); one that does not follow the last is a gap.
 
 ## Candles
 
@@ -107,9 +109,9 @@ written here: add each with its citation when the feeds run against the live exc
 
 ## Not yet proved
 
-- The saved messages in `test/fixtures/files` were written from the references above, not captured
-  from a live connection (the cloud sandbox these were built in cannot reach the exchanges). The
-  first run against the live feeds should capture one of each and compare.
+- Crypto.com's `book.update` shape: the live feed sent only snapshots, so `cryptocom/book_update.json`
+  is still the reference's shape. Every other saved message was compared with a live capture on
+  2026-12-01.
 - Whether Coinbase's `market_trades` `side` is the taker's or the maker's side.
 - Kraken's book checksum.
 - No drift gauge yet: the feeds have no second source to compare against. When there is a REST read of
