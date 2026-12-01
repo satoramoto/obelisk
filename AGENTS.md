@@ -6,7 +6,7 @@ first, a trading interface later. It follows the rules opal settled in its best-
 
 ## The stack
 
-- **Rails 8.1 on Ruby 4.0.9** (`mise.toml`, `.ruby-version`), SQLite, Solid Queue, Cache and Cable:
+- **Rails 8.1 on Ruby 4.0.9** (`mise.toml`, `.ruby-version`), SQLite (PostgreSQL with TimescaleDB behind `OBELISK_DATABASE=postgres`, `docs/adr/0001-database.md`), Solid Queue, Cache and Cable:
   opal's plane's stack.
 - **No Python, anywhere** (Satoshi, 2026-12-01). The analytics are Ruby too (`docs/analytics.md`).
 - **Fibers for I/O.** A process that talks to the network runs one Async reactor and does its I/O in

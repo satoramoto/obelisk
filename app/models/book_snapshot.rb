@@ -11,6 +11,10 @@ class BookSnapshot < ApplicationRecord
       { market_id: market_id, bids: book.bids(levels), asks: book.asks(levels), observed_at: book.at || now,
         created_at: now, updated_at: now }
     end
-    upsert_all(rows, unique_by: :market_id, update_only: %i[bids asks observed_at]) if rows.any?
+    # updated_at is set here, not compared: PostgreSQL has no equality for json, so Rails' usual
+    # "touch only if changed" upsert fails there (docs/adr/0001-database.md).
+    return if rows.empty?
+
+    upsert_all(rows, unique_by: :market_id, update_only: %i[bids asks observed_at updated_at], record_timestamps: false)
   end
 end

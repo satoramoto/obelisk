@@ -1,0 +1,26 @@
+# PostgreSQL with TimescaleDB for development, on localhost:5432 (docs/adr/0001-database.md).
+#
+#   docker compose up -d postgres
+#   bundle config set --local with postgres && bundle install
+#   OBELISK_DATABASE=postgres bin/setup
+#
+# The image is the one edge-1's database box will run, so what works here works there. The plain
+# (Apache-licensed) "-oss" image lacks compression, continuous aggregates and retention policies; this
+# one carries them under the Timescale License, which allows running them on our own servers.
+services:
+  postgres:
+    image: timescale/timescaledb:2.32.1-pg17
+    environment:
+      POSTGRES_USER: obelisk
+      POSTGRES_PASSWORD: obelisk
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "obelisk"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres:
