@@ -54,8 +54,10 @@ const CASES: Record<string, Node> = {
   'AppBar:live': appBarView({ layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }),
 };
 
-/** styles.css with every @import written in place: the one stylesheet Rails serves. */
+/** styles.css with every @import written in place: the one stylesheet Rails serves. tokens.css is
+ * taken from tokensCss() rather than the disk, so one `npm run goldens` writes both in step. */
 function inlineCss(file: string): string {
+  if (file.endsWith('/tokens/tokens.css')) return tokensCss();
   return readFileSync(file, 'utf8').replace(/^@import '([^']+)';$/gm, (_, path: string) => inlineCss(resolve(dirname(file), path)).trim());
 }
 
