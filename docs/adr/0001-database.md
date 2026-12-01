@@ -1,12 +1,14 @@
 # ADR 0001: Where Obelisk keeps market data
 
-Status: proposed, 2026-12-01. Satoshi decides; nothing is provisioned until they say so.
+Status: proposed, 2026-12-01; revised the same day for one shared instance, holocron-1. Satoshi decides; nothing is provisioned until they say so.
 
 ## Decision
 
-1. **Hot set: PostgreSQL 17 with TimescaleDB, self-hosted on Hetzner.** One dedicated database box
-   with a detachable volume, provisioned by OpenTofu in `satoramoto/infra` (`obelisk-production/`)
-   the way `cassiopeia-production/` provisions its Postgres box. Candles, trades and book snapshots
+1. **Hot set: PostgreSQL 17 with TimescaleDB on holocron-1, a Postgres instance shared with opal
+   and substrate** (Satoshi, 2026-12-01: "one postgres instance with a few dbs for now"). Obelisk is
+   one tenant, with its own role and databases, provisioned by OpenTofu in `satoramoto/infra`
+   (`holocron-1/`); `obelisk-production/` there holds only what is Obelisk's alone, the archive
+   bucket. See "One shared instance" below. Candles, trades and book snapshots
    become hypertables: compressed after a week, rolled up by continuous aggregates (1 minute to
    1 hour to 1 day), and raw ticks dropped by a retention policy once they are archived.
 2. **Archive (system of record): every exchange message, as it arrived, gzipped NDJSON in Cloudflare
@@ -106,17 +108,48 @@ as an optional sandbox whenever Satoshi wants it, ClickHouse when the app needs 
 R2: free egress matters because BigQuery and ClickHouse will both read the archive in bulk, and the
 infra repo already creates R2 buckets with a bucket-scoped token. **Chosen: R2.**
 
+## One shared instance
+
+Satoshi chose one Postgres instance with a database per app for now, called holocron-1. Today only
+Obelisk would use it: opal's plane is SQLite on edge-1 (moving it is its own project), and substrate
+has no code yet. The instance is built so each tenant could move off later with a `pg_dump` of its
+own databases.
+
+| | holocron-1 |
+| --- | --- |
+| Server | Hetzner Cloud CCX13, edge-1's type: 2 dedicated vCPU, 8 GB RAM, 80 GB local disk, Ashburn |
+| Data | A 100 GB Hetzner volume at `/mnt/pgdata`, delete-protected, grows in place |
+| Cost | About $51 a month for the server (Hetzner's US price since 15 June 2026), plus the volume and IPv4; confirm in the console before ordering. A CCX23 (4 vCPU, 16 GB) is about $103 |
+| Software | PostgreSQL 17 + TimescaleDB 2.32 in Docker Compose on the box, the image `compose.yaml` and CI run |
+| Network | Private `10.2.0.0/16`, Postgres at `10.2.1.100`. No public Postgres port; SSH key-only, as edge-1 |
+| Tenants | A role each, owning `<app>_production` and its Rails cache, queue and cable databases; no tenant can connect to another's |
+| Limits | Connections: Obelisk 50, opal 100, substrate 30, of 200. Per-role statement timeout and `work_mem` |
+| Backups | Nightly `pg_dump` of each database on its own, plus the roles; 7 days on the volume, 30 in R2 |
+
+Why it does not starve opal: Obelisk writes once a second, one batched transaction from
+`Tape::Writer` of a few hundred rows. Raw order-book traffic goes to the R2 archive, not to Postgres.
+The heavy work is Timescale's background jobs (compression, aggregates), capped at 8 workers, and
+research queries, which Obelisk's 5-minute statement timeout and connection cap bound. What one
+tenant can still take from another is disk I/O and WAL; the Datadog Agent on the box shows it first.
+
+Why not a dedicated (AX) server: Hetzner sells dedicated servers only in Germany and Finland, not
+Ashburn. One would be cheaper per core and per GB of RAM, but about 90 ms from edge-1 and off its
+private network. Cloud CCX in Ashburn is the choice while the apps run on edge-1.
+
+When to split a tenant off: when its load needs a bigger box than the others want to pay for, or when
+it needs a different upgrade or maintenance window from the rest (opal's control plane may).
+
 ## Consequences
 
-- **A second database box on Hetzner,** in Ashburn beside edge-1, on its own private network
-  (`10.2.0.0/16`, clear of cassiopeia's `10.1` and scruple's `10.0`). SSH by Cloudflare tunnel, no
-  public Postgres port. Edge-1 joins the network to reach it; that is one more attachment on edge-1,
+- **A shared database box on Hetzner, holocron-1,** in Ashburn beside edge-1, on its own private
+  network (`10.2.0.0/16`, clear of cassiopeia's `10.1` and scruple's `10.0`). SSH key-only, as on
+  edge-1; no public Postgres port. Edge-1 joins the network to reach it; that is one more attachment on edge-1,
   made only with Satoshi's OK.
 - **Postgres is not on edge-1.** Edge-1 carries opal's mining ingress; a growing database there would
   compete with it for disk and memory.
 - **Postgres runs in Docker on the box** from the same TimescaleDB image as `compose.yaml` and CI, so
-  development, CI and production run one version. How it is started there (a Compose file shipped by
-  a release, as opal's plane is) is a deploy decision for later.
+  development, CI and production run one version. The box starts it itself (`holocron-1/postgres/`
+  in the infra repo): no one app's deploy owns a shared database.
 - **The schema must work on both databases** while SQLite is the default. Found already: PostgreSQL
   has no equality operator for `json`, so `BookSnapshot.record!` now sets `updated_at` itself instead
   of letting Rails compare the columns. CI runs every test on both.
@@ -131,8 +164,8 @@ infra repo already creates R2 buckets with a bucket-scoped token. **Chosen: R2.*
 ## Order of work
 
 1. This pull request: the ADR, the `OBELISK_DATABASE=postgres` switch, `compose.yaml`, CI on both.
-2. `satoramoto/infra`: the `obelisk-production` stack (database box, volume, network, tunnel, R2
-   archive bucket). Reviewed, **not applied** until Satoshi says so.
+2. `satoramoto/infra`: the `holocron-1` stack (the shared box, volume, network, Postgres, backups)
+   and `obelisk-production` (the archive bucket). Reviewed, **not applied** until Satoshi says so.
 3. The raw-message archive writer in `bin/feeds` (a third consumer beside the Tape), to local disk
    first, then R2.
 4. Postgres the default; hypertables, compression, aggregates, retention.
