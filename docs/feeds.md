@@ -16,7 +16,7 @@ pipelines").
 | --- | --- | --- |
 | `Tick` | top of book and last price of one market | `tickers`: one row a market, replaced |
 | `BookChange` | a book snapshot, or levels set (size 0 removes) | `book_snapshots`: the top 25 levels a side, one row a market, replaced about once a second |
-| `Print` | one trade | `candles`: one-minute bars built from the trades |
+| `Print` | one trade | `candles`: one-minute bars built from the trades; `trades`: each one as sent, the last 15 minutes kept (`Trade::KEEP`) |
 
 A market is `[exchange, symbol]` in the exchange's own symbol (`BTC-USD`, `BTC/USD`, `BTC_USD`), and
 the `markets` row says the pair in our names (`BTC`, `USD`). The markets watched are in

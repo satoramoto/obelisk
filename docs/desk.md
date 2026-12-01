@@ -50,9 +50,11 @@ These are worked out here, not read from an exchange (AGENTS.md, "Data pipelines
   since it started. The exchanges' own 24h change is not saved yet.
 - **Venue mix** under the book: each exchange's share of the size shown, rounded.
 
+Recent Trades are the exchanges' own trades as sent (`trades`, the last 15 minutes), merged newest
+first; the ≥ $50k tab keeps those whose price × size is at least $50,000 (that product is ours).
+
 ## Left open
 
-- Recent Trades is empty: trades are counted into candles but not saved one by one yet.
 - The price grouping shows 0.01 and groups nothing; the Indicators tab does nothing.
 - Times are UTC, as the app keeps them.
 - Drag and resize in Edit layout, and saved layouts beyond the Desk.

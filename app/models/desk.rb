@@ -66,8 +66,10 @@ class Desk
   end
 
   def trades
-    { **market("trades"), trades: [], width: RIGHT_W, height: MAIN_H - BOOK_H - GAP,
-                          empty: "Trades are not saved yet." }
+    large = Widgets::RecentTrades.large_label(50_000)
+    { **market("trades"), trades: Desk::Trades.new(pair("trades")).rows,
+                          large_only: state.tab("trades-filter", [ "All", large ]) == large,
+                          width: RIGHT_W, height: MAIN_H - BOOK_H - GAP, empty: "No trades in the last 15 minutes." }
   end
 
   private

@@ -10,8 +10,8 @@ class Tape
   GRACE = 2
   BOOK_LEVELS = 25
 
-  Batch = Data.define(:ticks, :books, :bars, :feeds) do
-    def empty? = ticks.empty? && books.empty? && bars.empty? && feeds.empty?
+  Batch = Data.define(:ticks, :books, :bars, :prints, :feeds) do
+    def empty? = ticks.empty? && books.empty? && bars.empty? && prints.empty? && feeds.empty?
   end
   # What one exchange's feed did since the last drain. `state` and the times are the latest; the
   # counts are what happened in between.
@@ -74,7 +74,7 @@ class Tape
     @bars.delete_if { |_, bar| bar.closes_at <= @sealed }
     batch = Batch.new(ticks: @dirty_ticks.map do |key|
       @ticks.fetch(key)
-    end, books: books_changed, bars: bars, feeds: @news)
+    end, books: books_changed, bars: bars, prints: @prints, feeds: @news)
     clear
     batch
   end
@@ -85,6 +85,7 @@ class Tape
     @dirty_ticks = Set.new
     @dirty_books = Set.new
     @dirty_bars = Set.new
+    @prints = []
     @news = {}
   end
 
@@ -105,7 +106,9 @@ class Tape
     @dirty_books << change.key
   end
 
+  # Every trade is handed on as heard (Trade), late ones too; only a bar still open counts it.
   def on_print(print)
+    @prints << print
     opened_at = Bar.opening(print.at, INTERVAL)
     bar_key = [ print.key, opened_at ]
     if @sealed && opened_at + INTERVAL <= @sealed
