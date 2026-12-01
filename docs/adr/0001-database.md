@@ -1,10 +1,10 @@
 # ADR 0001: Where Obelisk keeps market data
 
-Status: proposed, 2026-12-01; revised the same day for one shared instance, holocron-1. Satoshi decides; nothing is provisioned until they say so.
+Status: proposed, 2026-12-01; revised the same day for one shared instance, holocron-1, on Vultr, with PostgreSQL 18. Satoshi decides; nothing is provisioned until they say so.
 
 ## Decision
 
-1. **Hot set: PostgreSQL 17 with TimescaleDB on holocron-1, a Postgres instance shared with opal
+1. **Hot set: PostgreSQL 18 with TimescaleDB on holocron-1, a Postgres instance shared with opal
    and substrate** (Satoshi, 2026-12-01: "one postgres instance with a few dbs for now"). Obelisk is
    one tenant, with its own role and databases, provisioned by OpenTofu in `satoramoto/infra`
    (`holocron-1/`); `obelisk-production/` there holds only what is Obelisk's alone, the archive
@@ -17,7 +17,7 @@ Status: proposed, 2026-12-01; revised the same day for one shared instance, holo
    through the real feed code. Ruby's standard library writes it; no new gem.
 3. **Warehouse: none yet.** TimescaleDB holds years of candles and months of compressed trades on one
    box. When research needs fast scans over raw history that Postgres cannot serve, add
-   **ClickHouse**, self-hosted on a second Hetzner box, reading the R2 archive directly.
+   **ClickHouse**, self-hosted on a second box beside holocron-1, reading the R2 archive directly.
 4. **BigQuery: a research sandbox, optional, any time.** It loads the same R2 archive (NDJSON is a
    native load format) with no change to Obelisk. It is the cheapest way to learn BigQuery and GCP,
    and it never sits on the app's path.
@@ -83,7 +83,7 @@ Parquet library in Ruby.
 
 ### ClickHouse versus BigQuery for the warehouse
 
-| | ClickHouse on Hetzner | BigQuery |
+| | ClickHouse, self-hosted | BigQuery |
 | --- | --- | --- |
 | Cost at our size | A box (a dedicated-vCPU server plus volume), whether used or not | Storage about $0.02 per GB-month; the first 1 TB of queries a month is free, then per TB scanned |
 | Operations | Ours: upgrades, backups, disk | None |
@@ -117,14 +117,35 @@ own databases.
 
 | | holocron-1 |
 | --- | --- |
-| Server | Hetzner Cloud CCX13, edge-1's type: 2 dedicated vCPU, 8 GB RAM, 80 GB local disk, Ashburn |
-| Data | A 100 GB Hetzner volume at `/mnt/pgdata`, delete-protected, grows in place |
-| Cost | About $51 a month for the server (Hetzner's US price since 15 June 2026), plus the volume and IPv4; confirm in the console before ordering. A CCX23 (4 vCPU, 16 GB) is about $103 |
-| Software | PostgreSQL 17 + TimescaleDB 2.32 in Docker Compose on the box, the image `compose.yaml` and CI run |
-| Network | Private `10.2.0.0/16`, Postgres at `10.2.1.100`. No public Postgres port; SSH key-only, as edge-1 |
+| Provider | **Vultr**, region `ewr` (New Jersey), the Vultr region nearest edge-1 in Ashburn. Satoshi is moving off Hetzner after its 2026 price rises |
+| Server | Optimized Cloud Compute, General Purpose: 2 dedicated vCPU, 8 GB RAM, 50 GB NVMe (edge-1's shape) |
+| Data | A 100 GB NVMe block storage volume at `/mnt/pgdata`, protected from `destroy`, grows in place |
+| Cost | About $60 a month for the instance and $10 for the volume, so about $70 a month; confirm in Vultr's console before ordering |
+| Software | PostgreSQL 18 + TimescaleDB 2.32 in Docker Compose on the box, the image `compose.yaml` and CI run |
+| Network | WireGuard `10.60.0.0/24` for tenants off Vultr (edge-1); Vultr VPC `10.2.0.0/24` for tenants on it. No public Postgres port; SSH key-only, as edge-1 |
 | Tenants | A role each, owning `<app>_production` and its Rails cache, queue and cable databases; no tenant can connect to another's |
 | Limits | Connections: Obelisk 50, opal 100, substrate 30, of 200. Per-role statement timeout and `work_mem` |
 | Backups | Nightly `pg_dump` of each database on its own, plus the roles; 7 days on the volume, 30 in R2 |
+
+Against the Hetzner draft (a CCX13 in Ashburn, about $51 a month plus about $6 for the volume) Vultr
+costs roughly $13 a month more, buys distance from Hetzner's pricing, and puts the database in a
+different provider from edge-1 until edge-1 moves too.
+
+Why PostgreSQL 18 and not 19: 19.0 was released on 19 November 2026, but TimescaleDB has no build for
+it yet (its images stop at `-pg18`). 18 is the newest major TimescaleDB supports. Move to 19 when a
+TimescaleDB release supports it, with `pg_upgrade` or a dump and restore per database.
+
+How edge-1 reaches it: edge-1 stays on Hetzner for now, and Hetzner's private networks do not reach
+Vultr. The link is WireGuard, which edge-1 already runs for its operators: a second interface on
+edge-1 (10.60.0.10) peers with holocron-1 (10.60.0.1), and holocron-1's firewall admits WireGuard
+only from edge-1's address. Postgres then sees edge-1 as a private address, with passwords (SCRAM)
+inside an encrypted tunnel; no certificates to manage. Ashburn to New Jersey is roughly 5 to 8 ms
+round trip, against well under 1 ms on one provider's private network. That is harmless for
+Obelisk, which writes one batch a second and reads in a few statements a page (AGENTS.md, "Reads
+live in the models"); a chatty workload, such as opal's per-request queries, would feel it, which is
+one more reason opal moves next to its database before it moves onto it. The alternatives were
+Postgres on a public port with TLS and an address allow-list (simpler, but the database is on the
+internet) or Tailscale (easier to add devices, but a third-party control plane in the path).
 
 Why it does not starve opal: Obelisk writes once a second, one batched transaction from
 `Tape::Writer` of a few hundred rows. Raw order-book traffic goes to the R2 archive, not to Postgres.
@@ -132,19 +153,16 @@ The heavy work is Timescale's background jobs (compression, aggregates), capped 
 research queries, which Obelisk's 5-minute statement timeout and connection cap bound. What one
 tenant can still take from another is disk I/O and WAL; the Datadog Agent on the box shows it first.
 
-Why not a dedicated (AX) server: Hetzner sells dedicated servers only in Germany and Finland, not
-Ashburn. One would be cheaper per core and per GB of RAM, but about 90 ms from edge-1 and off its
-private network. Cloud CCX in Ashburn is the choice while the apps run on edge-1.
+When to split a tenant off: when its load needs a bigger box than the others want to pay for, or when
+it needs a different upgrade or maintenance window from the rest (opal's control plane may).
 
 When to split a tenant off: when its load needs a bigger box than the others want to pay for, or when
 it needs a different upgrade or maintenance window from the rest (opal's control plane may).
 
 ## Consequences
 
-- **A shared database box on Hetzner, holocron-1,** in Ashburn beside edge-1, on its own private
-  network (`10.2.0.0/16`, clear of cassiopeia's `10.1` and scruple's `10.0`). SSH key-only, as on
-  edge-1; no public Postgres port. Edge-1 joins the network to reach it; that is one more attachment on edge-1,
-  made only with Satoshi's OK.
+- **A shared database box on Vultr, holocron-1,** in New Jersey, reached from edge-1 over WireGuard
+  and from Vultr boxes over its VPC. SSH key-only, as on edge-1; no public Postgres port.
 - **Postgres is not on edge-1.** Edge-1 carries opal's mining ingress; a growing database there would
   compete with it for disk and memory.
 - **Postgres runs in Docker on the box** from the same TimescaleDB image as `compose.yaml` and CI, so
