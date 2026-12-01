@@ -1,9 +1,49 @@
-# SQLite. Versions 3.8.0 and up are supported.
-#   gem install sqlite3
+# Two databases, chosen by OBELISK_DATABASE (docs/adr/0001-database.md):
 #
-#   Ensure the SQLite 3 gem is defined in your Gemfile
-#   gem "sqlite3"
-#
+# - unset or "sqlite": SQLite in storage/, as it has been. Nothing to install; the default while the
+#   app runs on a laptop.
+# - "postgres": PostgreSQL with TimescaleDB, the long-term store. Needs the optional :postgres gems
+#   (`bundle config set --local with postgres`) and a server: `docker compose up -d postgres` gives
+#   one on localhost:5432 (compose.yaml). Host, port, user and password come from the standard PG*
+#   variables (PGHOST, PGPORT, PGUSER, PGPASSWORD), so nothing secret is in this file.
+<% if ENV.fetch("OBELISK_DATABASE", "sqlite") == "postgres" %>
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("PGHOST", "localhost") %>
+  port: <%= ENV.fetch("PGPORT", 5432) %>
+  username: <%= ENV.fetch("PGUSER", "obelisk") %>
+  password: <%= ENV.fetch("PGPASSWORD", "obelisk") %>
+  # Puma's threads, or the feeds process's writer thread and its reactor's own reads.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: obelisk_development
+
+test:
+  <<: *default
+  database: obelisk_test
+
+# One server, four databases, as SQLite has four files. Solid Cache, Queue and Cable stay apart from
+# the market data so a vacuum or a restore of one never touches the others.
+production:
+  primary:
+    <<: *default
+    database: obelisk_production
+  cache:
+    <<: *default
+    database: obelisk_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: obelisk_production_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: obelisk_production_cable
+    migrations_paths: db/cable_migrate
+<% else %>
 default: &default
   adapter: sqlite3
   # Puma's threads, or the feeds process's writer thread and its reactor's own reads.
@@ -22,10 +62,7 @@ test:
   database: storage/test.sqlite3
 
 # SQLite3 write its data on the local filesystem, as such it requires
-# persistent disks. If you are deploying to a managed service, you should
-# make sure it provides disk persistence, as many don't.
-#
-# Similarly, if you deploy your application as a Docker container, you must
+# persistent disks. If you deploy your application as a Docker container, you must
 # ensure the database is located in a persisted volume.
 production:
   primary:
@@ -43,3 +80,4 @@ production:
     <<: *default
     database: storage/production_cable.sqlite3
     migrations_paths: db/cable_migrate
+<% end %>

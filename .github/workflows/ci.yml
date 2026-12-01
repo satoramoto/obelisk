@@ -40,6 +40,38 @@ jobs:
           RAILS_ENV: test
         run: bin/rails db:test:prepare test
 
+  # The same tests on PostgreSQL with TimescaleDB (OBELISK_DATABASE=postgres, docs/adr/0001-database.md),
+  # the image compose.yaml runs, so the store Obelisk is moving to stays green while SQLite is the default.
+  rails-postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: timescale/timescaledb:2.32.1-pg17
+        env:
+          POSTGRES_USER: obelisk
+          POSTGRES_PASSWORD: obelisk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U obelisk"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      BUNDLE_WITH: postgres
+      OBELISK_DATABASE: postgres
+      PGHOST: 127.0.0.1
+      RAILS_ENV: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          bundler-cache: true
+      - name: Tests
+        run: bin/rails db:test:prepare test
+
   ui:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
