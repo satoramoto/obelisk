@@ -19,6 +19,8 @@ class Trade < ApplicationRecord
       { market_id: market_id, trade_id: print.trade_id.to_s, side: print.side, price: print.price, size: print.size,
         traded_at: print.at, created_at: now }
     end
+    # Postgres refuses one statement that upserts a row twice, so a trade sent twice in one second is kept as last sent.
+    rows = rows.index_by { |row| row.values_at(:market_id, :trade_id) }.values
     upsert_all(rows, unique_by: %i[market_id trade_id], update_only: %i[price size]) if rows.any?
   end
 
