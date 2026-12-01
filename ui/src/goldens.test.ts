@@ -1,0 +1,75 @@
+// The goldens: each part and widget written as HTML from its model on fixed sample data, and the
+// CSS they need as one file. When Rails draws these parts (app/helpers), its tests compare its
+// markup with goldens/parts.json, as opal's plane does with its own. `npm run goldens` rewrites
+// them; this test fails when they are stale.
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { renderHtml } from './view/html';
+import type { Node } from './view';
+import { tokensCss } from './tokens/tokens';
+import { panelHeaderView } from './parts/PanelHeader/PanelHeader.model';
+import { changeBadgeView } from './parts/ChangeBadge/ChangeBadge.model';
+import { tabsView } from './parts/Tabs/Tabs.model';
+import { venueTagView } from './parts/VenueTag/VenueTag.model';
+import { tickerItemView } from './parts/TickerItem/TickerItem.model';
+import { sparklineView } from './parts/Sparkline/Sparkline.model';
+import { watchlistRowView } from './parts/WatchlistRow/WatchlistRow.model';
+import { bookRowView } from './parts/BookRow/BookRow.model';
+import { tradeRowView } from './parts/TradeRow/TradeRow.model';
+import { priceChartView } from './widgets/PriceChart/PriceChart.model';
+import { orderBookView } from './widgets/OrderBook/OrderBook.model';
+import { watchlistView } from './widgets/Watchlist/Watchlist.model';
+import { recentTradesView } from './widgets/RecentTrades/RecentTrades.model';
+import { marketStripView } from './widgets/MarketStrip/MarketStrip.model';
+import { marketCompareView } from './widgets/MarketCompare/MarketCompare.model';
+import { positionsBalancesView } from './widgets/PositionsBalances/PositionsBalances.model';
+import { orderTicketView } from './widgets/OrderTicket/OrderTicket.model';
+import { appBarView } from './widgets/AppBar/AppBar.model';
+import { book, compare, sampleCandles, strip, trades, watchlist } from './fixtures/sample';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+const CASES: Record<string, Node> = {
+  'PanelHeader:linked': panelHeaderView({ title: 'Order Book', symbol: 'BTC-USD', link: 'amber' }),
+  'PanelHeader:unlinked': panelHeaderView({ title: 'Positions & Balances' }),
+  'ChangeBadge:up': changeBadgeView({ change: 2.41 }),
+  'ChangeBadge:down': changeBadgeView({ change: -3.12 }),
+  'Tabs:interval': tabsView({ tabs: ['1m', '1H', '1D'], active: '1H', label: 'Interval' }),
+  'VenueTag:CDC': venueTagView({ venue: 'CDC' }),
+  'TickerItem:down': tickerItemView({ symbol: 'SOL-USD', last: 212.84, change: -3.12 }),
+  'Sparkline:up': sparklineView({ points: [1, 3, 2, 5, 4, 6] }),
+  'WatchlistRow:selected': watchlistRowView({ ...watchlist[0], selected: true }),
+  'BookRow:ask': bookRowView({ side: 'ask', price: 97413, size: 0.05, total: 0.05, depth: 0.0056 }),
+  'TradeRow:large-buy': tradeRowView({ side: 'buy', price: 97412, size: 2.5022, venue: 'CDC', time: '15:30:27', large: true }),
+  'PriceChart:BTC-USD-1H': priceChartView({ symbol: 'BTC-USD', candles: sampleCandles() }),
+  'OrderBook:aggregated': orderBookView(book),
+  'Watchlist:favorites': watchlistView({ rows: watchlist, selected: 'BTC-USD' }),
+  'RecentTrades:all': recentTradesView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', trades }),
+  'MarketStrip:live': marketStripView({ markets: strip }),
+  'MarketCompare:24H': marketCompareView({ series: compare }),
+  'PositionsBalances:read-only': positionsBalancesView({}),
+  'OrderTicket:reserved': orderTicketView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', last: 97412.5 }),
+  'AppBar:live': appBarView({ layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }),
+};
+
+/** styles.css with every @import written in place: the one stylesheet Rails serves. */
+function inlineCss(file: string): string {
+  return readFileSync(file, 'utf8').replace(/^@import '([^']+)';$/gm, (_, path: string) => inlineCss(resolve(dirname(file), path)).trim());
+}
+
+describe('goldens', () => {
+  it('tokens.css is written from tokens.json', async () => {
+    await expect(tokensCss()).toMatchFileSnapshot('./tokens/tokens.css');
+  });
+
+  it('every part and widget, as HTML', async () => {
+    const goldens = Object.fromEntries(Object.entries(CASES).map(([name, tree]) => [name, renderHtml(tree)]));
+    await expect(JSON.stringify(goldens, null, 2) + '\n').toMatchFileSnapshot('../goldens/parts.json');
+  });
+
+  it('their CSS, as one file', async () => {
+    await expect(inlineCss(resolve(here, 'styles.css'))).toMatchFileSnapshot('../goldens/obelisk.css');
+  });
+});

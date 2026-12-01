@@ -1,0 +1,58 @@
+/* Written by src/tokens/tokens.ts from tokens.json (the Figma variables). Do not edit; run npm run goldens. */
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: #08090b;
+  --bg-panel: #0f1114;
+  --bg-raised: #161a1f;
+  --bg-hover: #1d222a;
+  --border-default: #20252d;
+  --border-strong: #2e3540;
+  --text-primary: #e8eaed;
+  --text-secondary: #959daa;
+  --text-muted: #5c6472;
+  --accent-default: #d9a441;
+  --accent-subtle: #2a2215;
+  --market-up: #25c08a;
+  --market-down: #f0506e;
+  --market-up-subtle: #0f2a21;
+  --market-down-subtle: #2e1219;
+  --link-amber: #d9a441;
+  --link-cyan: #3bc4e0;
+  --link-violet: #9b7bf7;
+  --link-lime: #9fd356;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-app: #eef0f3;
+  --bg-panel: #ffffff;
+  --bg-raised: #f5f6f8;
+  --bg-hover: #eceef2;
+  --border-default: #e1e4e9;
+  --border-strong: #c9ced6;
+  --text-primary: #12151a;
+  --text-secondary: #5b6472;
+  --text-muted: #8e96a3;
+  --accent-default: #b5822a;
+  --accent-subtle: #f6ebd6;
+  --market-up: #0e9f6e;
+  --market-down: #d7334f;
+  --market-up-subtle: #ddf5eb;
+  --market-down-subtle: #fce3e8;
+  --link-amber: #b5822a;
+  --link-cyan: #1589a3;
+  --link-violet: #6e4fd8;
+  --link-lime: #5e9a18;
+}
+:root {
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --font-sans: 'Geist', 'Geist Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}

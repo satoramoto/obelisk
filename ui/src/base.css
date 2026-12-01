@@ -1,0 +1,27 @@
+/* What every Obelisk surface stands on: the app background, Geist for words, Geist Mono for numbers. */
+@import './tokens/tokens.css';
+
+.ob-app {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.ob-app *, .ob-app *::before, .ob-app *::after { box-sizing: border-box; }
+.ob-app p { margin: 0; }
+.ob-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.ob-icon, .ob-mark { display: block; flex: none; }
+.ob-spacer { flex: 1 0 0; min-width: 0; }
+.ob-up { color: var(--market-up); }
+.ob-down { color: var(--market-down); }
+.ob-muted { color: var(--text-muted); }
+.ob-secondary { color: var(--text-secondary); }
+
+/* A link group's colour, for anything that carries one (header dot, venue mix, compare lines). */
+[data-link="amber"] { --ob-link: var(--link-amber); }
+[data-link="cyan"] { --ob-link: var(--link-cyan); }
+[data-link="violet"] { --ob-link: var(--link-violet); }
+[data-link="lime"] { --ob-link: var(--link-lime); }
+[data-link="neutral"] { --ob-link: var(--text-secondary); }

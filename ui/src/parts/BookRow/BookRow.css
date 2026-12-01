@@ -1,0 +1,8 @@
+.ob-book-row { position: relative; display: flex; align-items: center; height: 20px; padding: 0 var(--space-md); font-size: 11px; isolation: isolate; }
+.ob-book-row::before { content: ''; position: absolute; top: 0; right: 0; height: 19px; width: var(--depth, 0%); background: var(--market-down-subtle); z-index: -1; }
+.ob-book-row[data-side="bid"]::before { background: var(--market-up-subtle); }
+.ob-book-row:hover { background: var(--bg-raised); }
+.ob-book-row__price { width: 100px; flex: none; color: var(--market-down); }
+.ob-book-row[data-side="bid"] .ob-book-row__price { color: var(--market-up); }
+.ob-book-row__size { width: 90px; flex: none; text-align: right; color: var(--text-primary); }
+.ob-book-row__total { width: 90px; flex: none; text-align: right; color: var(--text-secondary); }
