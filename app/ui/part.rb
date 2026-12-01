@@ -10,7 +10,7 @@ class Part
   end
 
   def self.defaults = @defaults || {}
-  def self.html(props = {}, ...) = new(props).html(...)
+  def self.html(props = {}, *body) = new(props).html(*body)
 
   def self.normalize(props)
     case props
