@@ -1,0 +1,8 @@
+.ob-compare__legend { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0; padding: var(--space-sm) var(--space-md) var(--space-xs); list-style: none; flex: none; font-size: 11px; }
+.ob-compare__key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.ob-compare__swatch { width: 10px; height: 2px; background: var(--ob-link); }
+.ob-compare__label { color: var(--text-secondary); font-weight: 500; }
+.ob-compare__plot { display: block; flex: none; }
+.ob-compare__zero { stroke: var(--border-strong); stroke-dasharray: 2 3; stroke-width: 1; }
+.ob-compare__series path { fill: none; stroke: var(--ob-link); stroke-width: 1.5; stroke-linejoin: round; }
+.ob-compare__series circle { fill: var(--ob-link); }

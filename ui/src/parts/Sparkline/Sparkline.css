@@ -1,0 +1,2 @@
+.ob-sparkline { display: block; flex: none; color: var(--market-up); }
+.ob-sparkline[data-direction="down"] { color: var(--market-down); }

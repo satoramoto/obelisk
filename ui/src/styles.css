@@ -1,0 +1,23 @@
+/* Every part's and widget's CSS, in order. Storybook loads this; the goldens test writes it out
+   as one file (goldens/obelisk.css) for Rails to serve beside the helpers that draw the parts. */
+@import './base.css';
+@import './parts/Panel/Panel.css';
+@import './parts/PanelHeader/PanelHeader.css';
+@import './parts/ChangeBadge/ChangeBadge.css';
+@import './parts/Tabs/Tabs.css';
+@import './parts/VenueTag/VenueTag.css';
+@import './parts/TickerItem/TickerItem.css';
+@import './parts/Sparkline/Sparkline.css';
+@import './parts/WatchlistRow/WatchlistRow.css';
+@import './parts/BookRow/BookRow.css';
+@import './parts/TradeRow/TradeRow.css';
+@import './widgets/PriceChart/PriceChart.css';
+@import './widgets/OrderBook/OrderBook.css';
+@import './widgets/Watchlist/Watchlist.css';
+@import './widgets/RecentTrades/RecentTrades.css';
+@import './widgets/MarketStrip/MarketStrip.css';
+@import './widgets/MarketCompare/MarketCompare.css';
+@import './widgets/PositionsBalances/PositionsBalances.css';
+@import './widgets/OrderTicket/OrderTicket.css';
+@import './widgets/AppBar/AppBar.css';
+@import './layouts/Desk.css';

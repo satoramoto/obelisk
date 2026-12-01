@@ -1,0 +1,12 @@
+.ob-ticket { display: flex; flex-direction: column; flex: 1 0 0; min-height: 0; padding: var(--space-md); gap: var(--space-md); }
+.ob-ticket__form { display: flex; flex-direction: column; gap: var(--space-md); flex: 1 0 0; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0.5; }
+.ob-ticket__side { display: flex; gap: var(--space-xs); padding: 3px; border-radius: var(--radius-md); background: var(--bg-raised); }
+.ob-ticket__side-option { flex: 1; padding: 6px 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: 500 12px var(--font-sans); }
+.ob-ticket__side-option[aria-checked="true"][data-side="buy"] { background: var(--market-up-subtle); color: var(--market-up); }
+.ob-ticket__side-option[aria-checked="true"][data-side="sell"] { background: var(--market-down-subtle); color: var(--market-down); }
+.ob-field { display: flex; flex-direction: column; gap: var(--space-xs); }
+.ob-field__label { font-size: 11px; color: var(--text-secondary); }
+.ob-field__box { display: flex; align-items: center; gap: 6px; padding: var(--space-sm) 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.ob-field__input { flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; color: var(--text-primary); font-size: 12px; }
+.ob-field__unit { font-size: 11px; color: var(--text-muted); }
+.ob-ticket__submit { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; border: 0; border-radius: var(--radius-md); background: var(--bg-hover); color: var(--text-secondary); font: 500 12px var(--font-sans); opacity: 0.5; cursor: not-allowed; }
