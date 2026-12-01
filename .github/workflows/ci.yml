@@ -47,7 +47,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: timescale/timescaledb:2.32.1-pg17
+        image: timescale/timescaledb:2.32.1-pg18
         env:
           POSTGRES_USER: obelisk
           POSTGRES_PASSWORD: obelisk
