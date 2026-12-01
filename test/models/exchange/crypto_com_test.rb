@@ -18,7 +18,7 @@ class Exchange::CryptoComTest < ActiveSupport::TestCase
   test "reads a ticker's figures exactly" do
     expected = Tick.new(key: %w[cryptocom BTC_USD], at: Time.utc(2026, 12, 1, 18, 30, Rational("37.1")),
                         bid: 96_498.1, bid_size: 0.31, ask: 96_499.0, ask_size: 0.2,
-                        last: 96_498.5, volume_24h: 2301.5024)
+                        last: 96_498.5, volume_24h: 2301.5024, change_24h: 1.25)
 
     assert_equal expected, @crypto.read(saved("cryptocom/ticker")).sole
   end

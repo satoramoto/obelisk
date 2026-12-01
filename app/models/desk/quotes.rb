@@ -1,9 +1,9 @@
 # Every watched pair's last price, its change over the last 24 hours and a line of its recent closes,
 # for the strip and the watchlist. Three statements, however many pairs.
 #
-# The change is **ours**: the last price against the pair's first candle in the last 24 hours, so a
-# feed that has run for less than a day shows the change since it started. The exchanges' own 24h
-# change is not saved yet.
+# The last price and the 24h change are the exchanges' own, from the pair's most recent ticker. Only
+# when no ticker has a 24h change is it **ours**: the last price against the pair's first candle in the
+# last 24 hours, which for a feed that has run less than a day is the change since it started.
 class Desk::Quotes
   Quote = Data.define(:symbol, :name, :last, :change, :spark)
 
@@ -23,23 +23,30 @@ class Desk::Quotes
 
   private
 
-  # Every pair's tickers, one statement.
-  def lasts
-    @lasts ||= Ticker.joins(:market).merge(Market.where(base: @pairs.map(&:base))).includes(:market)
-                     .where.not(last: nil).order(:observed_at).to_a
-                     .to_h { |ticker| [ ticker.market.pair.symbol, ticker.last ] }
+  # Every pair's most recent ticker, one statement.
+  def tickers
+    @tickers ||= Ticker.joins(:market).merge(Market.where(base: @pairs.map(&:base))).includes(:market)
+                       .where.not(last: nil).order(:observed_at).to_a
+                       .index_by { |ticker| ticker.market.pair.symbol }
   end
 
   def quote(pair)
     hours = @hours[pair.symbol]
-    last = lasts[pair.symbol] || hours.last&.close
+    ticker = tickers[pair.symbol]
+    last = ticker&.last || hours.last&.close
     return unless last
 
     Quote.new(symbol: pair.symbol, name: NAMES.fetch(pair.base, pair.base), last: last,
-              change: change(last, hours.first&.open || last), spark: spark(pair, hours))
+              change: change(ticker, last, hours), spark: spark(pair, hours))
   end
 
-  def change(last, opened) = (last - opened) / opened * 100
+  # The exchange's own, or ours: the last price against the first hour's open.
+  def change(ticker, last, hours)
+    return ticker.change_24h if ticker&.change_24h
+
+    opened = hours.first&.open || last
+    (last - opened) / opened * 100
+  end
 
   def spark(pair, hours)
     closes = hours.map(&:close)
