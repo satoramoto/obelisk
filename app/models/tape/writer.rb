@@ -45,6 +45,8 @@ class Tape::Writer
     Ticker.record!(batch.ticks, ids: @ids, now: now)
     BookSnapshot.record!(batch.books, ids: @ids, now: now)
     Candle.record!(batch.bars, ids: @ids, now: now)
+    Trade.record!(batch.prints, ids: @ids, now: now)
+    Trade.prune!(now)
     Feed.record!(batch.feeds, now: now)
   end
 end

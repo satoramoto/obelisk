@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_203000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_204000) do
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false
@@ -81,7 +81,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_203000) do
     t.index ["market_id"], name: "index_tickers_on_market_id", unique: true
   end
 
+  create_table "trades", force: :cascade do |t|
+    t.integer "market_id", null: false
+    t.string "trade_id", null: false
+    t.string "side", null: false
+    t.float "price", null: false
+    t.float "size", null: false
+    t.datetime "traded_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["market_id", "trade_id"], name: "index_trades_on_market_id_and_trade_id", unique: true
+    t.index ["market_id", "traded_at"], name: "index_trades_on_market_id_and_traded_at"
+    t.index ["traded_at"], name: "index_trades_on_traded_at"
+  end
+
   add_foreign_key "book_snapshots", "markets"
   add_foreign_key "candles", "markets"
   add_foreign_key "tickers", "markets"
+  add_foreign_key "trades", "markets"
 end

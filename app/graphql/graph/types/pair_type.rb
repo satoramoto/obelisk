@@ -15,9 +15,14 @@ module Graph
         argument :levels, Integer, required: false, default_value: 20
       end
 
+      field :trades, [ TradeType ], "Its recent trades across exchanges, newest first.", null: false do
+        argument :limit, Integer, required: false, default_value: 50
+      end
+
       def markets = object.tickers.map(&:market).presence || object.markets.with_ticker.order(:exchange).to_a
       def bids(levels:) = object.book(levels: levels.clamp(1, 100))[:bids]
       def asks(levels:) = object.book(levels: levels.clamp(1, 100))[:asks]
+      def trades(limit:) = Trade.recent(object.markets, limit.clamp(1, MAX)).to_a
     end
   end
 end

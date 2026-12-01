@@ -55,6 +55,16 @@ class DeskTest < ActiveSupport::TestCase
     assert_equal [ 50.0 ], chart[:candles].pluck(:close)
   end
 
+  test "recent trades merge the pair's exchanges, newest first, with each venue's code" do
+    trade = ->(key, ago, side, id) { Print.new(key:, at: @now - ago, price: 110.0, size: 1.0, side:, trade_id: id) }
+    Trade.record!([ trade.call(%w[coinbase BTC-USD], 2, "sell", "a"), trade.call(%w[kraken BTC/USD], 1, "buy", "b") ],
+                  ids: @ids)
+    rows = desk.trades[:trades]
+
+    assert_equal([ %w[KR 11:59:59 buy], %w[CB 11:59:58 sell] ], rows.map { |t| t.values_at(:venue, :time, :side) })
+    assert desk("trades-filter" => "≥ $50k").trades[:large_only]
+  end
+
   test "the app bar says which venues' feeds are connected and heard lately" do
     heard = ->(ago) { Tape::FeedNews.new(state: "connected", last_message_at: @now - ago, messages: 1, reconnects: 0, gaps: 0) }
     Feed.record!({ "coinbase" => heard.call(5), "kraken" => heard.call(60) })
