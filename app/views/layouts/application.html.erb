@@ -11,12 +11,15 @@
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <%# Installable (docs/pwa.md): the manifest, and the colour the window chrome takes. %>
+    <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <meta name="theme-color" content="#08090b">
+    <meta name="apple-mobile-web-app-title" content="Obelisk">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     <%# obelisk.css is the Storybook's, written by its goldens test (ui/goldens); then app/assets/stylesheets. %>
     <%= stylesheet_link_tag "obelisk", "data-turbo-track": "reload" %>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#08090b">
+  <title>Obelisk is offline</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: dark; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: grid; place-items: center; background: #08090b; color: #e8eaed;
+      font: 14px/1.5 Geist, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    main { max-width: 360px; padding: 0 16px; text-align: center; }
+    img { width: 56px; height: 56px; }
+    h1 { margin: 16px 0 8px; font-size: 16px; font-weight: 600; }
+    p { margin: 0 0 16px; color: #959daa; }
+    button {
+      padding: 6px 14px; border: 1px solid #2a2215; border-radius: 6px; background: #161a1f;
+      color: #d9a441; font: inherit; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icon.svg" alt="">
+    <h1>Obelisk can't reach its server</h1>
+    <p>The Desk is live, so nothing is kept offline. Start the app with <code>bin/dev</code>, then try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+  <script>addEventListener("online", () => location.reload())</script>
+</body>
+</html>

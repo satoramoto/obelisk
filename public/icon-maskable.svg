@@ -1,0 +1,5 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Full-bleed for masked icons (Android, iOS, Safari): the mark sits inside the 80% safe zone. -->
+  <rect width="512" height="512" fill="#08090b"/>
+  <path transform="translate(175.5 129.5) scale(11.5)" d="M7 0.5L10.5 4.5L9.6 21.5H4.4L3.5 4.5L7 0.5Z" fill="#d9a441"/>
+</svg>

@@ -5,6 +5,10 @@ Rails.application.routes.draw do
   # Load balancers and uptime monitors: 200 when the app boots with no exceptions, else 500.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # The installable app (docs/pwa.md): its manifest and a service worker that keeps only the shell.
+  get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
+  get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
+
   # The Desk: every widget on the markets the feeds watch, live (DesksController).
   root "desks#show"
 
