@@ -36,6 +36,31 @@ class QueryStatementsTest < ActiveSupport::TestCase
     assert_equal 2, used.size
   end
 
+  test "a pair's signals, bars and spreads are a few statements on PostgreSQL, and none on SQLite" do
+    ids = watch([ Exchange::Coinbase.new(%w[BTC-USD]), Exchange::Kraken.new(%w[BTC/USD]) ])
+    now = Time.current.change(usec: 0)
+    Trade.record!((1..20).map do |n|
+      Print.new(key: n.even? ? %w[coinbase BTC-USD] : %w[kraken BTC/USD], at: now - n, price: 100.0 + n, size: 1.0,
+                side: "buy", trade_id: n.to_s)
+    end, ids: ids)
+    from = (now - 1.hour).iso8601
+    query = "{ pair(base: \"BTC\", quote: \"USD\") { signals(window: 60) { vwap venues { exchange premiumBps } " \
+            "cross { edgeBps } } bars(size: \"1s\", from: \"#{from}\") { exchange vwap } " \
+            "spreads(from: \"#{from}\") { crossedSeconds } } }"
+    result = nil
+    used = statements { result = Graph::Schema.execute(query).to_h }
+
+    pair = result.dig("data", "pair")
+    if Timescale.enabled?
+      assert_equal 5, used.size # signals: bars, cross; bars: bars, markets; spreads
+      assert_equal %w[coinbase kraken], pair.dig("signals", "venues").map { |venue| venue["exchange"] }.sort
+      assert_equal 20, pair["bars"].size
+    else
+      assert_empty used
+      assert_equal({ "signals" => nil, "bars" => [], "spreads" => [] }, pair)
+    end
+  end
+
   test "the schema documents every field it gives" do
     objects = Graph::Schema.types.values.select { |type| type.kind.object? && !type.introspection? }
     undocumented = objects.flat_map do |type|

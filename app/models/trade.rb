@@ -1,7 +1,11 @@
-# One trade on a market, as its exchange sent it (a Print, docs/feeds.md): the recent tape the Desk's
-# Recent Trades shows. Only the last KEEP of them are kept; the price history is the candles.
+# One trade on a market, as its exchange sent it (a Print, docs/feeds.md): the tape the Desk's Recent
+# Trades shows and the signals are built from. On SQLite only the last KEEP of them are kept; on
+# PostgreSQL trades is a hypertable that keeps Timescale::RAW_RETENTION of them (docs/timescale.md).
 class Trade < ApplicationRecord
   KEEP = 15.minutes
+
+  # On PostgreSQL the table has no primary key (a hypertable's must name traded_at); id still counts up.
+  self.primary_key = :id
 
   belongs_to :market
 
@@ -20,10 +24,12 @@ class Trade < ApplicationRecord
         traded_at: print.at, created_at: now }
     end
     # Postgres refuses one statement that upserts a row twice, so a trade sent twice in one second is kept as last sent.
-    rows = rows.index_by { |row| row.values_at(:market_id, :trade_id) }.values
-    upsert_all(rows, unique_by: %i[market_id trade_id], update_only: %i[price size]) if rows.any?
+    rows = rows.index_by { |row| row.values_at(:market_id, :trade_id, :traded_at) }.values
+    upsert_all(rows, unique_by: %i[market_id trade_id traded_at], update_only: %i[price size]) if rows.any?
   end
 
-  # Forgets trades older than KEEP.
-  def self.prune!(now = Time.current) = where(traded_at: ...(now - KEEP)).delete_all
+  # Forgets trades older than KEEP, on SQLite; Timescale's retention policy drops them on PostgreSQL.
+  def self.prune!(now = Time.current)
+    where(traded_at: ...(now - KEEP)).delete_all unless Timescale.enabled?
+  end
 end

@@ -1,7 +1,8 @@
 module Graph
   module Types
     class TradeType < BaseObject
-      description "One trade on a market, as its exchange sent it. Only the last 15 minutes are kept."
+      description "One trade on a market, as its exchange sent it. SQLite keeps the last 15 minutes; PostgreSQL, " \
+                  "OBELISK_RAW_RETENTION (7 days unless set)."
 
       field :exchange, String, "coinbase, kraken or cryptocom.", null: false
       field :trade_id, String, "The exchange's id for the trade.", null: false

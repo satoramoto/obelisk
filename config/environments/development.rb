@@ -34,6 +34,10 @@ Rails.application.configure do
   # Raise an error on page load if there are pending migrations.
   config.active_record.migration_error = :page_load
 
+  # db/schema.rb is the one both stores load, written from SQLite. On PostgreSQL Timescale has changed trades and
+  # quotes (no primary key: docs/timescale.md), so a migration run there leaves the file alone.
+  config.active_record.dump_schema_after_migration = ENV.fetch("OBELISK_DATABASE", "sqlite") != "postgres"
+
   # Highlight code that triggered database queries in logs.
   config.active_record.verbose_query_logs = true
 

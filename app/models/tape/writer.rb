@@ -76,6 +76,8 @@ class Tape::Writer
     Candle.record!(batch.bars, ids: @ids, now: now)
     Trade.record!(batch.prints, ids: @ids, now: now)
     Trade.prune!(now)
+    Quote.record!(batch.quotes, sampled_at: batch.at || now, ids: @ids)
+    Quote.prune!(now)
     Feed.record!(batch.feeds, now: now)
   end
 end

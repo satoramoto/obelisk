@@ -5,6 +5,7 @@ class Market < ApplicationRecord
   has_one :book_snapshot, dependent: :destroy
   has_many :candles, dependent: :delete_all
   has_many :trades, dependent: :delete_all
+  has_many :quotes, dependent: :delete_all
 
   validates :exchange, :symbol, :base, :quote, presence: true
 

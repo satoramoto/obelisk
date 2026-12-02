@@ -10,7 +10,7 @@ class Tape::WriterTest < ActiveSupport::TestCase
 
   def batch(tape, at) = tape.drain(at)
 
-  test "saves a drain's tickers, books, bars, trades and feed counts" do
+  test "saves a drain's tickers, books, bars, trades, quotes and feed counts" do
     tape = Tape.new
     tape.connected("coinbase", at: MINUTE)
     tape.heard("coinbase", [
@@ -30,6 +30,7 @@ class Tape::WriterTest < ActiveSupport::TestCase
     candle = market.candles.sole
     assert_equal [ 60, MINUTE, 100.0, 0.5, 1, 99.0 ],
                  [ candle.interval, candle.opened_at, candle.close, candle.volume, candle.trades, candle.bid_close ]
+    assert_equal [ [ MINUTE + 2, 99.0, 101.0 ] ], market.quotes.pluck(:sampled_at, :bid, :ask)
     assert_equal([ "connected", 1, MINUTE + 1 ], Feed.find_by!(exchange: "coinbase").then do |feed|
       [ feed.state, feed.messages, feed.last_message_at ]
     end)

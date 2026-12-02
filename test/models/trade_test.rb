@@ -19,10 +19,16 @@ class TradeTest < ActiveSupport::TestCase
                  Trade.recent(Market.all, 10).map { |t| [ t.market.exchange, t.trade_id, t.price, t.traded_at ] })
   end
 
-  test "keeps only the last fifteen minutes" do
+  test "keeps only the last fifteen minutes on SQLite; on PostgreSQL Timescale's retention policy drops them" do
     Trade.record!([ print(%w[coinbase BTC-USD], "old", 16.minutes), print(%w[coinbase BTC-USD], "new", 1) ], ids: @ids)
     Trade.prune!(NOW)
 
-    assert_equal %w[new], Trade.pluck(:trade_id)
+    assert_equal Timescale.enabled? ? %w[old new] : %w[new], Trade.order(:traded_at).pluck(:trade_id)
+  end
+
+  test "the same trade id at another time is another trade" do
+    Trade.record!([ print(%w[coinbase BTC-USD], "1", 2), print(%w[coinbase BTC-USD], "1", 1, price: 101.0) ], ids: @ids)
+
+    assert_equal [ 100.0, 101.0 ], Trade.order(:traded_at).pluck(:price)
   end
 end

@@ -61,7 +61,7 @@ These are worked out here, not read from an exchange (AGENTS.md, "Data pipelines
   since it started. The exchanges' own 24h change is not saved yet.
 - **Venue mix** under the book: each exchange's share of the size shown, rounded.
 
-Recent Trades are the exchanges' own trades as sent (`trades`, the last 15 minutes), merged newest
+Recent Trades are the exchanges' own trades as sent (`trades`), merged newest
 first; the ≥ $50k tab keeps those whose price × size is at least $50,000 (that product is ours).
 
 ## Left open
