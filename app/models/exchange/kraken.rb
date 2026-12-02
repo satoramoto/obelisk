@@ -4,10 +4,13 @@
 class Exchange::Kraken
   URL = "wss://ws.kraken.com/v2".freeze
   DEPTH = 25
+  # The catalog (docs/feeds.md, "Catalogs"): the instrument channel's snapshot, then the connection closes.
+  INSTRUMENTS = { method: "subscribe", params: { channel: "instrument", snapshot: true } }.freeze
+  CATALOG_WAIT = 20
   # What each channel's data becomes: a method taking one item and whether the message is a snapshot.
   READERS = { "ticker" => :tick, "book" => :book, "trade" => :to_print }.freeze
 
-  attr_reader :symbols
+  attr_accessor :symbols
 
   def initialize(symbols, clock: -> { Time.current })
     @symbols = symbols
@@ -21,12 +24,32 @@ class Exchange::Kraken
 
   def pair(symbol) = symbol.split("/", 2)
 
-  def subscriptions
-    [
-      { method: "subscribe", params: { channel: "ticker", symbol: symbols } },
-      { method: "subscribe", params: { channel: "book", symbol: symbols, depth: DEPTH } },
-      { method: "subscribe", params: { channel: "trade", symbol: symbols, snapshot: false } }
-    ]
+  def subscriptions = subscribe(symbols)
+
+  # What to send to start or stop hearing `list` on a connection already open. Unsubscribing names
+  # each channel's parameters as subscribing did.
+  def subscribe(list) = channels("subscribe", list)
+  def unsubscribe(list) = channels("unsubscribe", list)
+
+  # Every pair Kraken trades now, from its WebSocket's instrument channel: Kraken's REST catalog spells
+  # pairs the older way (XBT/USD), this one as the feed does (BTC/USD). { symbol:, base:, quote:, name: nil }.
+  def catalog(connect:, **)
+    socket = connect.call(URL)
+    socket.write_text(JSON.generate(INSTRUMENTS))
+    Timeout.timeout(CATALOG_WAIT, WebSocketConnection::Error, "no instrument snapshot in #{CATALOG_WAIT}s") do
+      loop do
+        message = JSON.parse(socket.read)
+        return listings(message) if message["channel"] == "instrument" && message["type"] == "snapshot"
+      end
+    end
+  ensure
+    socket&.close
+  end
+
+  def listings(message)
+    (message.dig("data", "pairs") || []).filter_map do |pair|
+      { symbol: pair["symbol"], base: pair["base"], quote: pair["quote"], name: nil } if pair["status"] == "online"
+    end
   end
 
   def answer(_message) = nil
@@ -40,6 +63,15 @@ class Exchange::Kraken
   end
 
   private
+
+  def channels(method, list)
+    return [] if list.empty?
+
+    [ { method: method, params: { channel: "ticker", symbol: list } },
+      { method: method, params: { channel: "book", symbol: list, depth: DEPTH } },
+      { method: method,
+        params: { channel: "trade", symbol: list, snapshot: (false if method == "subscribe") }.compact } ]
+  end
 
   # A ticker's fields, by the Tick's name for each.
   TICKER = { bid: "bid", bid_size: "bid_qty", ask: "ask", ask_size: "ask_qty", last: "last", volume_24h: "volume",

@@ -4,11 +4,13 @@
 class Exchange::Coinbase
   URL = "wss://advanced-trade-ws.coinbase.com".freeze
   CHANNELS = %w[ticker level2 market_trades].freeze
+  # Every product Coinbase lists, public and keyless (docs/feeds.md, "Catalogs").
+  CATALOG = "https://api.coinbase.com/api/v3/brokerage/market/products?product_type=SPOT".freeze
   # What each channel's events become: a method taking one event and the message's time. level2
   # arrives on the l2_data channel.
   READERS = { "ticker" => :ticks, "l2_data" => :book, "market_trades" => :prints }.freeze
 
-  attr_reader :symbols
+  attr_accessor :symbols
 
   def initialize(symbols)
     @symbols = symbols
@@ -22,9 +24,22 @@ class Exchange::Coinbase
   def pair(symbol) = symbol.split("-", 2)
 
   # The heartbeats channel keeps a quiet connection open; it carries no market data.
-  def subscriptions
-    CHANNELS.map { |channel| { type: "subscribe", product_ids: symbols, channel: channel } } +
-      [ { type: "subscribe", channel: "heartbeats" } ]
+  def subscriptions = subscribe(symbols) + [ { type: "subscribe", channel: "heartbeats" } ]
+
+  # What to send to start or stop hearing `list` on a connection already open.
+  def subscribe(list) = channels("subscribe", list)
+  def unsubscribe(list) = channels("unsubscribe", list)
+
+  # Every spot product Coinbase trades now, from its catalog: { symbol:, base:, quote:, name: }.
+  def catalog(get:, **) = listings(JSON.parse(get.call(CATALOG)))
+
+  def listings(body)
+    (body["products"] || []).filter_map do |product|
+      next unless tradable?(product)
+
+      { symbol: product["product_id"], base: product["base_currency_id"], quote: product["quote_currency_id"],
+        name: product["base_name"].presence }
+    end
   end
 
   def answer(_message) = nil
@@ -39,6 +54,15 @@ class Exchange::Coinbase
   end
 
   private
+
+  def channels(type, list)
+    list.empty? ? [] : CHANNELS.map { |channel| { type: type, product_ids: list, channel: channel } }
+  end
+
+  def tradable?(product)
+    product["product_type"] == "SPOT" && product["status"] == "online" && !product["trading_disabled"] &&
+      !product["is_disabled"]
+  end
 
   def follow(sequence)
     return if sequence.nil?

@@ -1,5 +1,6 @@
-# The markets the feeds process watches, in each exchange's own symbols (docs/feeds.md). The pair each
-# one trades is read from the symbol by the exchange's model (Exchange::Coinbase#pair and so on).
+# The markets a new database starts watching (db/seeds.rb), in each exchange's own symbols. After that
+# the watchlist is the Watch table, changed from the Desk's pair browser; the feeds follow it without a
+# restart (docs/feeds.md). The pair each one trades is read from the symbol by the exchange's model.
 coinbase:
   - BTC-USD
   - ETH-USD

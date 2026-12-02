@@ -47,8 +47,22 @@ module ActiveSupport
       def rest(seconds) = @rests << seconds
     end
 
+    # Sets a constant for the block, as a test needs a shorter wait than the process uses.
+    def stub_const(owner, name, value)
+      old = owner.const_get(name)
+      owner.send(:remove_const, name)
+      owner.const_set(name, value)
+      yield
+    ensure
+      owner.send(:remove_const, name)
+      owner.const_set(name, old)
+    end
+
+    # Watches each exchange's markets, as the feeds and the pair browser do: a market row each, and
+    # their pairs on the watchlist. The markets' ids, as the Tape keys them.
     def watch(exchanges)
       Market.watch!(exchanges)
+      exchanges.each { |exchange| exchange.symbols.each { |symbol| Watch.start!(*exchange.pair(symbol)) } }
       Market.ids_by_key
     end
   end

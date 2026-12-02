@@ -2,6 +2,7 @@
 // venues, times as drawn on 2026-12-01) and filled out with seeded series where Figma draws
 // a shape rather than numbers (candles, sparklines, the compare lines). Not live data.
 import { bridge, seeded } from './random';
+import type { PairBrowserRow } from '../widgets/PairBrowser/PairBrowser.model';
 import type { Venue } from '../parts/VenueTag/VenueTag.model';
 
 export interface Market {
@@ -122,3 +123,11 @@ export const compare = [
   color: 'amber' | 'violet' | 'cyan' | 'lime' | 'neutral';
   points: number[];
 }[];
+
+// Pair Browser, searching "sol" in USD (Widget/Pair Browser). Which venues list each pair is
+// illustrative, not read from the exchanges.
+export const pairs: PairBrowserRow[] = [
+  { symbol: 'SOL-USD', name: 'Solana', venues: ['CB', 'KR', 'CDC'], watched: true },
+  { symbol: 'SOLV-USD', name: 'Solv Protocol', venues: ['CB'], watched: false },
+  { symbol: 'SOLO-USD', name: 'Sologenic', venues: ['KR', 'CDC'], watched: false },
+];

@@ -30,6 +30,7 @@ export function watchlistView({
         icon('search', 14),
         h('input', { type: 'search', class: 'ob-search__input', placeholder: 'Search markets', value: query || undefined, 'aria-label': 'Search markets' }),
       ),
+      h('button', { type: 'button', class: 'ob-icon-button ob-watchlist__add', title: 'Add markets', 'aria-label': 'Add markets' }, icon('plus', 14)),
     ),
     toolbarView(tabsView({ tabs: lists, active: list, label: 'List' })),
     columnsView([{ label: 'Market', width: 120 }, { label: '' }, { label: 'Last · 24h', width: 100, align: 'end' }]),

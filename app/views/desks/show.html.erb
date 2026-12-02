@@ -20,5 +20,8 @@
         </div>
       </div>
     </div>
+    <% if (browser = @desk.browser) %>
+      <div class="ob-desk__overlay"><%= Widgets::PairBrowser.html(browser) %></div>
+    <% end %>
   </div>
 </div>

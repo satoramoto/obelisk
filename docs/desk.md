@@ -23,6 +23,17 @@ A push from the feeds (Action Cable) is the step after, if it pays: the feeds an
 separate processes and development's cable adapter is in-process only, so a push needs Solid Cable's
 table or Postgres' NOTIFY first.
 
+## The pair browser
+
+The `+` beside the Watchlist's search opens the pair browser over the Desk (`browse=open`;
+`Widgets::PairBrowser`, the Storybook's Pair Browser): every pair Coinbase, Kraken and Crypto.com list
+(`PairCatalog`, read from `listings`, docs/feeds.md "Catalogs"), searched by code or name
+(`browse-q`) and by quote (`browse-quote`: USD, USDC, USDT, EUR, BTC, All), at most 60 rows, watched
+first. Each row names the venues that list the pair. Its Watch button is the Desk's one write:
+`POST /watches?pair=SOL-USD` or `DELETE /watches/SOL-USD` (`WatchesController`), then a redraw. The
+feeds subscribe within a few seconds, and the pair joins the Watchlist with its first ticker. Done
+closes the browser.
+
 ## What the person picks
 
 Everything picked lives in the page's address, so a refresh, a reload or a shared link draws the same

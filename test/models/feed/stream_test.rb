@@ -56,21 +56,45 @@ class Feed::StreamTest < ActiveSupport::TestCase
     def silent.read = sleep(1)
     def silent.close = nil
     stub_const(Feed::Stream, :STALE, 0.05) do
-      stream(Exchange::Kraken.new([]), [ silent ]).run(sessions: 1)
+      stream(Exchange::Kraken.new(%w[BTC/USD]), [ silent ]).run(sessions: 1)
     end
 
     assert_match "no message in", @tape.drain(@now).feeds.fetch("kraken").last_error
   end
 
-  private
+  test "a watch added or removed is subscribed or unsubscribed on the open connection, without reconnecting" do
+    socket = FakeSocket.new([])
+    kraken = stream(Exchange::Kraken.new(%w[BTC/USD ETH/USD], clock: -> { @now }), [])
+    kraken.instance_variable_set(:@socket, socket)
+    @tape.record(Tick.new(key: %w[kraken ETH/USD], at: @now, bid: 1.0))
+    kraken.retune(%w[BTC/USD SOL/USD])
 
-  def stub_const(owner, name, value)
-    old = owner.const_get(name)
-    owner.send(:remove_const, name)
-    owner.const_set(name, value)
-    yield
-  ensure
-    owner.send(:remove_const, name)
-    owner.const_set(name, old)
+    assert_equal(%w[unsubscribe unsubscribe unsubscribe subscribe subscribe subscribe], socket.written.pluck("method"))
+    assert_equal([ %w[ETH/USD] ] * 3 + [ %w[SOL/USD] ] * 3, socket.written.map { |sent| sent.dig("params", "symbol") })
+    assert_equal %w[BTC/USD SOL/USD], kraken.exchange.symbols
+    assert_nil @tape.tick(%w[kraken ETH/USD])
+    assert_not socket.closed?
+  end
+
+  test "a feed with nothing left to hear closes its connection, and that is not a failure" do
+    socket = FakeSocket.new([ saved_text("coinbase/heartbeats") ], ending: IOError.new("closed stream"))
+    coinbase = stream(Exchange::Coinbase.new(%w[BTC-USD]), [ socket ])
+    def socket.read = super.tap { @on_read&.call }
+    socket.define_singleton_method(:on_read=) { |hook| @on_read = hook }
+    socket.on_read = -> { coinbase.retune([]) }
+    coinbase.run(sessions: 1)
+
+    assert_predicate socket, :closed?
+    assert_equal 0, @tape.drain(@now).feeds.fetch("coinbase").reconnects
+    assert_empty @clock.rests
+  end
+
+  test "a feed with no market to hear waits instead of connecting" do
+    never = ->(_url) { flunk "connected with nothing to hear" }
+    idle = Feed::Stream.new(Exchange::Kraken.new([]), tape: @tape, connect: never, clock: @clock)
+    def @clock.rest(seconds) = (rests << seconds).size >= 3 && throw(:enough)
+    catch(:enough) { idle.run(sessions: 1) }
+
+    assert_equal [ Feed::Stream::IDLE ] * 3, @clock.rests
   end
 end

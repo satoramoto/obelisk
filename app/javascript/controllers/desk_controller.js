@@ -10,6 +10,11 @@ const LINKS = ["none", "amber", "cyan", "violet", "lime"]
 //   a link dot         <widget>-link=<next group>          cycles none, amber, cyan, violet, lime
 //   a watchlist row    group-<its link>=<symbol>           or watchlist-symbol when it is in none
 //   a strip market     group-amber=<symbol>
+//   a search box       <widget>-q=<text>                   watchlist-q=sol, browse-q=sol
+//   the + on Watchlist browse=open                          opens the pair browser; Done closes it
+//
+// The pair browser's Watch toggle is the one click that writes: it asks /watches to watch or stop
+// watching the pair, then redraws. The feeds follow the watchlist on their own.
 export default class extends Controller {
   connect() {
     this.fit = () => {
@@ -31,7 +36,11 @@ export default class extends Controller {
     const tab = target.closest(".ob-tab")
     if (tab && widget) return this.choose({ [`${widget}-${this.tablist(tab)}`]: tab.textContent })
     const dot = target.closest(".ob-link-dot")
-    if (dot && widget) return this.relink(widget, dot)
+    if (dot && widget && widget !== "browse") return this.relink(widget, dot)
+    if (target.closest(".ob-watchlist__add")) return this.choose({ browse: "open" })
+    if (target.closest(".ob-pair-browser__done")) return this.choose({ browse: null, "browse-q": null })
+    const toggle = target.closest(".ob-pair-row__watch")
+    if (toggle) return this.watch(toggle.closest(".ob-pair-row").dataset.pair, toggle.getAttribute("aria-pressed") !== "true")
     const row = target.closest(".ob-watchlist-row")
     if (row && widget) return this.pick(widget, row.querySelector(".ob-watchlist-row__symbol").textContent)
     const item = target.closest(".ob-ticker-item")
@@ -41,7 +50,17 @@ export default class extends Controller {
   search(event) {
     if (!event.target.matches(".ob-search__input")) return
     clearTimeout(this.typing)
-    this.typing = setTimeout(() => this.choose({ "watchlist-q": event.target.value }), 200)
+    const widget = event.target.closest("[data-widget]")?.dataset.widget
+    if (!widget) return
+    const value = event.target.value
+    this.typing = setTimeout(() => this.choose({ [`${widget}-q`]: value }), 200)
+  }
+
+  async watch(pair, on) {
+    const token = document.querySelector("meta[name=csrf-token]")?.content
+    const url = on ? `/watches?pair=${encodeURIComponent(pair)}` : `/watches/${encodeURIComponent(pair)}`
+    await fetch(url, { method: on ? "POST" : "DELETE", headers: { "X-CSRF-Token": token } })
+    this.element.dispatchEvent(new CustomEvent("refresh:now"))
   }
 
   tablist(tab) {

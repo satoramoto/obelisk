@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { AppBar, MarketCompare, MarketStrip, OrderBook, OrderTicket, PositionsBalances, PriceChart, RecentTrades, Watchlist } from '../components';
-import { book, compare, markets, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
+import { AppBar, MarketCompare, MarketStrip, OrderBook, OrderTicket, PositionsBalances, PriceChart, RecentTrades, Watchlist, PairBrowser } from '../components';
+import { book, compare, markets, pairs, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
 // The nine widgets of the Figma file's Components page, at their Figma sizes, on sample data.
 const meta: Meta = { title: 'Widgets' };
@@ -104,4 +104,16 @@ export const AppBarPartial: StoryObj<typeof AppBar> = {
   parameters: { layout: 'fullscreen' },
   render: (args) => <AppBar {...args} />,
   args: { layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk', connected: ['CB', 'CDC'], editing: true, initial: 'S' },
+};
+
+export const PairBrowserSearching: StoryObj<typeof PairBrowser> = {
+  name: 'Pair Browser · searching',
+  render: (args) => <PairBrowser {...args} />,
+  args: { rows: pairs, query: 'sol', note: '3 of 2,431 pairs' },
+};
+
+export const PairBrowserEmpty: StoryObj<typeof PairBrowser> = {
+  name: 'Pair Browser · no match',
+  render: (args) => <PairBrowser {...args} />,
+  args: { rows: [], query: 'zzz', quote: 'All' },
 };

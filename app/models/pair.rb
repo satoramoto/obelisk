@@ -6,8 +6,8 @@ class Pair
 
   attr_reader :base, :quote
 
-  # Every pair we watch on at least one exchange, by base then quote; one statement.
-  def self.watched = Market.distinct.order(:base, :quote).pluck(:base, :quote).map { |base, quote| new(base, quote) }
+  # Every pair the person watches (Watch), in the order they were added; one statement.
+  def self.watched = Watch.ordered.pluck(:base, :quote).map { |base, quote| new(base, quote) }
 
   def initialize(base, quote)
     @base = base.upcase

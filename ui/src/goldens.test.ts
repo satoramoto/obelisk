@@ -27,7 +27,8 @@ import { marketCompareView } from './widgets/MarketCompare/MarketCompare.model';
 import { positionsBalancesView } from './widgets/PositionsBalances/PositionsBalances.model';
 import { orderTicketView } from './widgets/OrderTicket/OrderTicket.model';
 import { appBarView } from './widgets/AppBar/AppBar.model';
-import { book, compare, sampleCandles, strip, trades, watchlist } from './fixtures/sample';
+import { pairBrowserView } from './widgets/PairBrowser/PairBrowser.model';
+import { book, compare, pairs, sampleCandles, strip, trades, watchlist } from './fixtures/sample';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -54,6 +55,7 @@ const CASES: Record<string, [(props: any) => Node, object]> = {
   'PositionsBalances:read-only': [positionsBalancesView, {}],
   'OrderTicket:reserved': [orderTicketView, { symbol: 'BTC-USD', base: 'BTC', quote: 'USD', last: 97412.5 }],
   'AppBar:live': [appBarView, { layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }],
+  'PairBrowser:searching': [pairBrowserView, { rows: pairs, query: 'sol', note: '3 of 2,431 pairs' }],
 };
 
 /** styles.css with every @import written in place: the one stylesheet Rails serves. tokens.css is

@@ -22,7 +22,9 @@ class Desk
   end
 
   # Changes whenever the feeds save anything: the page's ETag.
-  def version = [ Ticker, BookSnapshot, Candle, Feed ].map { |model| model.maximum(:updated_at)&.to_f }
+  def version
+    [ Ticker, BookSnapshot, Candle, Feed, Listing ].map { |model| model.maximum(:updated_at)&.to_f } + Watch.version
+  end
 
   def app_bar = { layouts: [ "Desk" ], layout: "Desk", connected: connected }
 
@@ -53,6 +55,18 @@ class Desk
       link: state.link("compare"), width: LOWER_W, height: LOWER_H, attrs: attrs("compare") }
   end
 
+  # The pair browser over the Desk, while it is open (`browse=open`): the catalog searched and
+  # trimmed (PairCatalog), with how many pairs match and when the catalog was read.
+  def browser
+    return unless state.browsing?
+
+    quote = state.tab("browse-quote", PairCatalog::QUOTES)
+    catalog = PairCatalog.new(query: state.browse_query, quote: quote, watched: @pairs.map(&:symbol))
+    rows = catalog.rows
+    { rows: rows.map(&:to_h), query: state.browse_query, quote: quote, quotes: PairCatalog::QUOTES,
+      note: browser_note(rows.size, catalog.size), attrs: { id: "desk-browse", "data-widget": "browse" } }
+  end
+
   def positions
     { tab: state.tab("account-account", Widgets::PositionsBalances::TABS), width: LOWER_W, height: LOWER_H,
       attrs: { id: "desk-account", "data-widget": "account" } }
@@ -75,6 +89,13 @@ class Desk
   private
 
   def quotes = @quotes ||= Desk::Quotes.new(@pairs, now: @now)
+
+  def browser_note(shown, size)
+    read_at = PairCatalog.read_at
+    count = shown < size ? "#{shown} of #{size.to_fs(:delimited)}" : size.to_fs(:delimited)
+    "#{count} pairs · #{read_at ? "catalog read #{read_at.utc.strftime("%H:%M")} UTC" : "no catalog read yet"}"
+  end
+
   def pair(widget) = @pairs.find { |p| p.symbol == state.symbol(widget) } || Pair.new("BTC", "USD")
 
   def last_of(widget)
