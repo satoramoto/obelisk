@@ -66,4 +66,17 @@ class TapeTest < ActiveSupport::TestCase
                    news.last_error ]
     assert_empty @tape.drain(MINUTE + 5).feeds
   end
+  test "samples every market's latest top of book at each drain, changed or not, but not an exchange that failed" do
+    kraken = %w[kraken BTC/USD]
+    @tape.record(Tick.new(key: KEY, at: MINUTE, bid: 99.0, ask: 101.0))
+    @tape.record(Tick.new(key: kraken, at: MINUTE, bid: 98.0, ask: 100.0))
+    assert_equal [ KEY, kraken ], @tape.drain(MINUTE + 1).quotes.map(&:key)
+
+    @tape.failed("kraken", RuntimeError.new("reset"), at: MINUTE + 2)
+    batch = @tape.drain(MINUTE + 3)
+    assert_equal([ [ KEY, MINUTE + 3 ] ], batch.quotes.map { |tick| [ tick.key, batch.at ] })
+
+    @tape.connected("kraken", at: MINUTE + 4)
+    assert_equal [ KEY, kraken ], @tape.drain(MINUTE + 5).quotes.map(&:key)
+  end
 end

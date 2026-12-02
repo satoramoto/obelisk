@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_010100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_013200) do
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false
@@ -78,6 +78,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_010100) do
     t.index ["exchange", "symbol"], name: "index_markets_on_exchange_and_symbol", unique: true
   end
 
+  create_table "quotes", id: false, force: :cascade do |t|
+    t.integer "market_id", null: false
+    t.datetime "sampled_at", null: false
+    t.datetime "observed_at", null: false
+    t.float "bid", null: false
+    t.float "bid_size"
+    t.float "ask", null: false
+    t.float "ask_size"
+    t.index ["market_id", "sampled_at"], name: "index_quotes_on_market_id_and_sampled_at", unique: true
+    t.index ["sampled_at"], name: "index_quotes_on_sampled_at"
+  end
+
   create_table "tickers", force: :cascade do |t|
     t.integer "market_id", null: false
     t.float "bid"
@@ -101,7 +113,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_010100) do
     t.float "size", null: false
     t.datetime "traded_at", null: false
     t.datetime "created_at", null: false
-    t.index ["market_id", "trade_id"], name: "index_trades_on_market_id_and_trade_id", unique: true
+    t.index ["market_id", "trade_id", "traded_at"], name: "index_trades_on_market_id_and_trade_id_and_traded_at", unique: true
     t.index ["market_id", "traded_at"], name: "index_trades_on_market_id_and_traded_at"
     t.index ["traded_at"], name: "index_trades_on_traded_at"
   end
@@ -116,6 +128,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_010100) do
 
   add_foreign_key "book_snapshots", "markets"
   add_foreign_key "candles", "markets"
+  add_foreign_key "quotes", "markets"
   add_foreign_key "tickers", "markets"
   add_foreign_key "trades", "markets"
 end

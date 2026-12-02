@@ -10,7 +10,9 @@ class Tape
   GRACE = 2
   BOOK_LEVELS = 25
 
-  Batch = Data.define(:ticks, :books, :bars, :prints, :feeds) do
+  # `quotes` are the latest Tick of every market whose feed is up, sampled at `at` (Quote), changed or not; a
+  # batch with only those is empty, as nothing changed.
+  Batch = Data.define(:ticks, :books, :bars, :prints, :feeds, :quotes, :at) do
     def empty? = ticks.empty? && books.empty? && bars.empty? && prints.empty? && feeds.empty?
   end
   # What one exchange's feed did since the last drain. `state` and the times are the latest; the
@@ -24,6 +26,7 @@ class Tape
     @bars = {}
     @late = 0
     @sealed = nil
+    @down = Set.new
     clear
   end
 
@@ -35,6 +38,7 @@ class Tape
   def connected(exchange, at:)
     news(exchange).tap do |news|
       news.state = "connected"
+      @down.delete(exchange)
       news.connected_at = at
     end
   end
@@ -42,6 +46,7 @@ class Tape
   def failed(exchange, error, at:)
     news(exchange).tap do |news|
       news.state = "reconnecting"
+      @down << exchange
       news.reconnects += 1
       news.gaps += 1 if error.is_a?(Exchange::Gap)
       news.last_error = "#{error.class}: #{error.message}".truncate(250)
@@ -76,11 +81,8 @@ class Tape
     bars.each { |bar| close_on(bar) }
     @sealed = now - GRACE
     @bars.delete_if { |_, bar| bar.closes_at <= @sealed }
-    batch = Batch.new(ticks: @dirty_ticks.map do |key|
-      @ticks.fetch(key)
-    end, books: books_changed, bars: bars, prints: @prints, feeds: @news)
-    clear
-    batch
+    Batch.new(ticks: @dirty_ticks.map { |key| @ticks.fetch(key) }, books: books_changed, bars: bars,
+              prints: @prints, feeds: @news, quotes: quotes, at: now).tap { clear }
   end
 
   private
@@ -131,6 +133,9 @@ class Tape
     bar.bid_close = tick.bid
     bar.ask_close = tick.ask
   end
+
+  # The latest Tick of every market whose exchange's feed has not failed since it last connected.
+  def quotes = @ticks.values.reject { |tick| @down.include?(tick.key.first) }
 
   def books_changed
     @dirty_books.map { |key| [ key, @books.fetch(key) ] }
