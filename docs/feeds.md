@@ -46,12 +46,17 @@ no longer lists is removed.
 
 | Exchange | Source | Kept |
 | --- | --- | --- |
-| Coinbase | `GET https://api.coinbase.com/api/v3/brokerage/market/products?product_type=SPOT` (public, no key; [reference](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/rest-api)) | `products[]` with `product_type` SPOT, `status` online, not `trading_disabled` or `is_disabled`: `product_id`, `base_currency_id`, `quote_currency_id`, `base_name` (the asset's name the browser shows) |
+| Coinbase | `GET https://api.coinbase.com/api/v3/brokerage/market/products?product_type=SPOT` (public, no key; [reference](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/rest-api)) | `products[]` with `product_type` SPOT, `status` online, not `trading_disabled` or `is_disabled`, and no `alias`: `product_id`, `base_currency_id`, `quote_currency_id`, `base_name` (the asset's name the browser shows) |
 | Kraken | WebSocket v2 `instrument` channel's snapshot, then the connection closes ([reference](https://docs.kraken.com/api/docs/websocket-v2/instrument)). Kraken's REST `AssetPairs` spells pairs the older way (`XBT/USD`); this one spells them as the feed does (`BTC/USD`). | `data.pairs[]` with `status` online: `symbol`, `base`, `quote` |
 | Crypto.com | `GET https://api.crypto.com/exchange/v1/public/get-instruments` (public; [reference](https://exchange-docs.crypto.com/exchange/v1/rest-ws/index.html#public-get-instruments)) | `result.data[]` with `inst_type` CCY_PAIR and `tradable`: `symbol`, `base_ccy`, `quote_ccy` |
 
 A pair is the same pair on every exchange when its base and quote codes are equal: `BTC-USD`, `BTC/USD`
 and `BTC_USD` are one row in the browser. USD, USDC and USDT stay different pairs.
+
+Coinbase lists most USDC products as an `alias` of the USD product (`BTC-USDC` is `BTC-USD`'s book;
+seen 2026-12-02, 401 of 903 spot products). Subscribing to the alias sends messages under the USD id,
+so a watched `PEARL-USDC` never got a price of its own. Those products are left out: on Coinbase the
+pair is its USD listing.
 
 ## Coinbase
 
