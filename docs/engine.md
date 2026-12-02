@@ -76,7 +76,10 @@ tool for nothing.
 
 - **One binary, `obelisk-engine`,** built for `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`
   (servers, Raspberry Pis, phones under Termux) and `aarch64-apple-darwin` (the Mac). TLS is rustls
-  with its own root certificates, so the binary needs no OpenSSL on the node.
+  with its own root certificates and the `ring` crypto provider, so the binary needs no OpenSSL on the
+  node. rustls needs exactly one provider turned on; with none, the first `wss://` handshake panics
+  (seen on the first live run, 2026-12-02), so `engine/tests/tls.rs` builds a client config to prove one
+  is there.
 - **Configured by environment only:**
 
   | Variable | Default | What |
