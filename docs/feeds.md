@@ -19,8 +19,39 @@ pipelines").
 | `Print` | one trade | `candles`: one-minute bars built from the trades; `trades`: each one as sent, the last 15 minutes kept (`Trade::KEEP`) |
 
 A market is `[exchange, symbol]` in the exchange's own symbol (`BTC-USD`, `BTC/USD`, `BTC_USD`), and
-the `markets` row says the pair in our names (`BTC`, `USD`). The markets watched are in
-`config/markets.yml`.
+the `markets` row says the pair in our names (`BTC`, `USD`).
+
+## What is watched
+
+Only what the person watches, never the whole market. The watchlist is the `watches` table, one row a
+pair (`Watch`), changed from the Desk's pair browser (`docs/desk.md`). Each exchange's feed hears
+every listing of a watched pair on that exchange (`Watch.symbols_by_exchange`, from `listings`), and
+nothing else. A new database starts watching BTC, ETH and SOL against USD on all three
+(`config/markets.yml`, `bin/rails db:seed`).
+
+The feeds follow the watchlist without a restart: every `Feeds::WATCH` (2) seconds a fiber asks the
+writer's thread for it, and when it changed, the markets a new watch needs are added (and the writer
+reads their ids) before each stream sends its exchange `subscribe` for what was added and
+`unsubscribe` for what was removed, on the connection already open (`Feed::Stream#retune`). A feed left
+with nothing to hear closes its connection and waits; it connects again when a pair it lists is
+watched. Saved history of a market no longer watched stays; the Desk shows only watched pairs.
+
+## Catalogs
+
+What the exchanges list, for the pair browser (`Listing`, `PairCatalog`): read by the feeds process
+when it starts and every six hours (`Catalog::EVERY`), in a fiber, and saved through the writer's
+thread. `bin/rails catalog:refresh` reads them now. Reading a catalog subscribes to nothing. A catalog
+that fails or comes back empty leaves the listings saved before as they were; a market the exchange
+no longer lists is removed.
+
+| Exchange | Source | Kept |
+| --- | --- | --- |
+| Coinbase | `GET https://api.coinbase.com/api/v3/brokerage/market/products?product_type=SPOT` (public, no key; [reference](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/rest-api)) | `products[]` with `product_type` SPOT, `status` online, not `trading_disabled` or `is_disabled`: `product_id`, `base_currency_id`, `quote_currency_id`, `base_name` (the asset's name the browser shows) |
+| Kraken | WebSocket v2 `instrument` channel's snapshot, then the connection closes ([reference](https://docs.kraken.com/api/docs/websocket-v2/instrument)). Kraken's REST `AssetPairs` spells pairs the older way (`XBT/USD`); this one spells them as the feed does (`BTC/USD`). | `data.pairs[]` with `status` online: `symbol`, `base`, `quote` |
+| Crypto.com | `GET https://api.crypto.com/exchange/v1/public/get-instruments` (public; [reference](https://exchange-docs.crypto.com/exchange/v1/rest-ws/index.html#public-get-instruments)) | `result.data[]` with `inst_type` CCY_PAIR and `tradable`: `symbol`, `base_ccy`, `quote_ccy` |
+
+A pair is the same pair on every exchange when its base and quote codes are equal: `BTC-USD`, `BTC/USD`
+and `BTC_USD` are one row in the browser. USD, USDC and USDT stay different pairs.
 
 ## Coinbase
 
@@ -105,13 +136,19 @@ sealed bar is counted (`Tape#late`) and left out. A minute with no trades has no
 ## Requests sent
 
 Market data streams are pushed, so the only requests are subscriptions: per connection, Coinbase 4
-messages, Kraken 3, Crypto.com 1 (plus each heartbeat answer, about one every 30 seconds). A failed
+messages, Kraken 3, Crypto.com 1 (plus each heartbeat answer, about one every 30 seconds). A
+watchlist change sends, on each exchange that lists the pair, Coinbase 3 messages, Kraken 3 and
+Crypto.com 1 for what was added, and as many for what was removed. The catalogs cost three requests
+(two GETs and one short WebSocket connection) when the feeds start and every six hours. A failed
 connection waits 1, 2, 4, 8, 15, then 30 seconds before the next, so a dead exchange costs at most two
 connections a minute. The exchanges' published connection and subscription limits are not yet
 written here: add each with its citation when the feeds run against the live exchanges.
 
 ## Not yet proved
 
+- The catalogs (`coinbase/products.json`, `kraken/instrument.json`, `cryptocom/get_instruments.json`)
+  are written from the references; none has been compared with a live read. Nor has subscribing and
+  unsubscribing on an open connection (each exchange's `unsubscribe`) been run against the exchanges.
 - Crypto.com's `book.update` shape: the live feed sent only snapshots, so `cryptocom/book_update.json`
   is still the reference's shape. Every other saved message was compared with a live capture on
   2026-12-01.

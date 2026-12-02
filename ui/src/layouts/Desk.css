@@ -1,5 +1,7 @@
-.ob-desk { width: 1920px; height: 1080px; overflow: hidden; background: var(--bg-app); }
+.ob-desk { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg-app); }
 .ob-desk__body { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-sm); }
 .ob-desk__main, .ob-desk__row { display: flex; gap: var(--space-sm); }
 .ob-desk__column { display: flex; flex-direction: column; gap: var(--space-sm); }
 .ob-desk[data-editing="true"] .ob-panel { outline: 1px dashed var(--accent-default); outline-offset: -1px; }
+.ob-desk__overlay { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 120px; background: color-mix(in srgb, var(--bg-app) 70%, transparent); z-index: 10; }
+.ob-desk__overlay .ob-panel { box-shadow: 0 16px 48px rgb(0 0 0 / 0.45); }

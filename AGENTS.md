@@ -23,7 +23,8 @@ first, a trading interface later. It follows the rules opal settled in its best-
     bin/ci             # what CI runs: style, security, tests
 
 The query API is `POST /graphql` (`app/graphql`): markets with tickers, a pair across exchanges with
-its best bid and ask and the aggregated book, candles, and each feed's state.
+its best bid and ask and the aggregated book, candles, each feed's state, the watchlist and the pair
+catalog.
 
 The Desk is `/` (http://127.0.0.1:3000 under `bin/dev`): every widget on what the feeds saved, kept
 live by a morph each second (`docs/desk.md`). Its parts are the Storybook's twins in `app/ui`, held to

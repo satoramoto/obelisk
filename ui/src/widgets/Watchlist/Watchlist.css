@@ -1,7 +1,9 @@
-.ob-watchlist__search { padding: var(--space-sm) 10px; flex: none; }
-.ob-search { display: flex; align-items: center; gap: 6px; padding: 6px var(--space-sm); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-secondary); }
+.ob-watchlist__search { display: flex; align-items: center; gap: 6px; padding: var(--space-sm) 10px; flex: none; }
+.ob-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px var(--space-sm); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-secondary); }
 .ob-search__input { flex: 1; min-width: 0; border: 0; padding: 0; background: transparent; color: var(--text-primary); font: 12px var(--font-sans); outline: none; }
 .ob-search__input::placeholder { color: var(--text-muted); }
 .ob-search:focus-within { outline: 1px solid var(--accent-default); }
 .ob-watchlist__rows { margin: 0; padding: 0; overflow-y: auto; flex: 1 0 0; min-height: 0; }
 .ob-empty { padding: var(--space-lg) var(--space-md); color: var(--text-muted); font-size: 11px; }
+.ob-icon-button { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-secondary); cursor: pointer; }
+.ob-icon-button:hover { color: var(--accent-default); background: var(--bg-hover); }

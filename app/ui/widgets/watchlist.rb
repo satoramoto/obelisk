@@ -17,7 +17,9 @@ class Widgets::Watchlist < Widget
     el("div", { class: "ob-watchlist__search" },
        el("label", { class: "ob-search" }, Icons.icon(:search, 14),
           el("input", { type: "search", class: "ob-search__input", placeholder: "Search markets", value: query.presence,
-                        "aria-label": "Search markets" })))
+                        "aria-label": "Search markets" })),
+       el("button", { type: "button", class: "ob-icon-button ob-watchlist__add", title: "Add markets",
+                      "aria-label": "Add markets" }, Icons.icon(:plus, 14)))
   end
 
   def shown

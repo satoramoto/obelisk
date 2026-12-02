@@ -30,6 +30,10 @@ class Desk::State
 
   def query = @params["watchlist-q"].to_s.first(40)
 
+  # Whether the pair browser is open, and what it is searching for.
+  def browsing? = @params["browse"] == "open"
+  def browse_query = @params["browse-q"].to_s.first(40)
+
   private
 
   def choice(key, allowed, default)

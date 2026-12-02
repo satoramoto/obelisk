@@ -9,6 +9,12 @@ class Exchange::CryptoComTest < ActiveSupport::TestCase
     assert_equal 1, @crypto.settle
   end
 
+  test "unsubscribes from a market's channels in one request" do
+    channels = %w[ticker.ETH_USD book.ETH_USD.10 trade.ETH_USD]
+    assert_equal [ { id: 1, method: "unsubscribe", params: { channels: channels },
+                     nonce: 1_796_149_837_000 } ], @crypto.unsubscribe(%w[ETH_USD])
+  end
+
   test "answers a heartbeat with its id" do
     assert_equal({ id: 1_796_149_840_000, method: "public/respond-heartbeat" },
                  @crypto.answer(saved("cryptocom/heartbeat")))

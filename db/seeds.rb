@@ -1,9 +1,12 @@
-# This file should ensure the existence of records required to run the application in every environment (production,
-# development, test). The code here should be idempotent so that it can be executed at any point in every environment.
-# The data can then be loaded with the bin/rails db:seed command (or created alongside the database with db:setup).
-#
-# Example:
-#
-#   ["Action", "Comedy", "Drama", "Horror"].each do |genre_name|
-#     MovieGenre.find_or_create_by!(name: genre_name)
-#   end
+# What a new database starts with, safe to run again (bin/rails db:seed): the markets in
+# config/markets.yml listed, and their pairs watched, so the feeds have something to hear before the
+# first catalog is read. Seeding adds; it never removes a watch or a listing.
+Market.configured.each do |name, symbols|
+  exchange = Exchange.named(name, symbols)
+  listings = symbols.map do |symbol|
+    base, quote = exchange.pair(symbol)
+    { symbol: symbol, base: base, quote: quote, name: nil }
+  end
+  Listing.list!(name, listings)
+  listings.each { |listing| Watch.start!(listing[:base], listing[:quote]) }
+end

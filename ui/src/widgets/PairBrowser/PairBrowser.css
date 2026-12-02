@@ -1,0 +1,9 @@
+.ob-pair-browser__rows { margin: 0; padding: 0; overflow-y: auto; flex: 1 0 0; min-height: 0; }
+.ob-pair-browser__done { flex: none; padding: 5px var(--space-md); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-primary); font: 500 12px var(--font-sans); cursor: pointer; }
+.ob-pair-browser__done:hover { background: var(--bg-hover); }
+.ob-pair-row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 var(--space-md); background: var(--bg-panel); border-bottom: 1px solid var(--border-default); list-style: none; }
+.ob-pair-row:hover { background: var(--bg-raised); }
+.ob-pair-row__venues { display: flex; gap: 4px; width: 110px; flex: none; }
+.ob-pair-row__watch { width: 84px; flex: none; padding: 4px 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: 500 11px var(--font-sans); cursor: pointer; }
+.ob-pair-row__watch:hover { color: var(--text-primary); border-color: var(--accent-default); }
+.ob-pair-row__watch[aria-pressed="true"] { background: var(--accent-default); border-color: var(--accent-default); color: var(--bg-app); }

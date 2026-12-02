@@ -2,6 +2,22 @@
 # on SQLite (opal found SQLite's write lock on the hot path cost more than the network:
 # openspec/changes/vast-feeds-off-active-job there). Batches queue in memory; each is one transaction.
 class Tape::Writer
+  # Work asked of the writer's thread, and the queue its answer comes back on.
+  class Errand
+    def initialize(work)
+      @work = work
+      @reply = Thread::Queue.new
+    end
+
+    def run
+      @reply << ActiveRecord::Base.connection_pool.with_connection { @work.call }
+    rescue StandardError => e
+      @reply << e
+    end
+
+    def answer = @reply.pop.tap { |result| raise result if result.is_a?(StandardError) }
+  end
+
   def initialize(ids: Market.ids_by_key)
     @ids = ids
     @queue = Thread::Queue.new
@@ -12,8 +28,8 @@ class Tape::Writer
 
   def start
     @thread = Thread.new do
-      while (batch = @queue.pop)
-        write(batch)
+      while (item = @queue.pop)
+        item.is_a?(Errand) ? item.run : write(item)
       end
     end
     self
@@ -23,6 +39,19 @@ class Tape::Writer
     @queue << batch unless batch.empty?
     self
   end
+
+  # Runs `work` on the writer's thread, after everything queued before it, and returns what it
+  # returned (or raises what it raised). A fiber waiting here lets the reactor's others run:
+  # Thread::Queue#pop waits through the fiber scheduler. The feeds read the watchlist and save the
+  # catalogs this way, so no fiber waits on the database.
+  def ask(&work)
+    errand = Errand.new(work)
+    @queue << errand
+    errand.answer
+  end
+
+  # Reads each market's id again, after the markets a new watch needs were added (on this thread).
+  def reload_ids! = @ids = Market.ids_by_key
 
   # Writes what is queued, then ends the thread.
   def stop

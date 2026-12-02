@@ -5,8 +5,10 @@
 class Exchange::CryptoCom
   URL = "wss://stream.crypto.com/exchange/v1/market".freeze
   DEPTH = 10
+  # Every instrument Crypto.com lists, public and keyless (docs/feeds.md, "Catalogs").
+  CATALOG = "https://api.crypto.com/exchange/v1/public/get-instruments".freeze
 
-  attr_reader :symbols
+  attr_accessor :symbols
 
   def initialize(symbols, clock: -> { (Time.current.to_f * 1000).to_i })
     @symbols = symbols
@@ -21,9 +23,21 @@ class Exchange::CryptoCom
 
   def pair(symbol) = symbol.split("_", 2)
 
-  def subscriptions
-    channels = symbols.flat_map { |symbol| [ "ticker.#{symbol}", "book.#{symbol}.#{DEPTH}", "trade.#{symbol}" ] }
-    [ { id: 1, method: "subscribe", params: { channels: channels }, nonce: @clock.call } ]
+  def subscriptions = subscribe(symbols)
+
+  # What to send to start or stop hearing `list` on a connection already open.
+  def subscribe(list) = request("subscribe", list)
+  def unsubscribe(list) = request("unsubscribe", list)
+
+  # Every spot pair Crypto.com trades now, from its catalog: { symbol:, base:, quote:, name: nil }.
+  def catalog(get:, **) = listings(JSON.parse(get.call(CATALOG)))
+
+  def listings(body)
+    (body.dig("result", "data") || []).filter_map do |instrument|
+      next unless instrument["inst_type"] == "CCY_PAIR" && instrument["tradable"]
+
+      { symbol: instrument["symbol"], base: instrument["base_ccy"], quote: instrument["quote_ccy"], name: nil }
+    end
   end
 
   def answer(message)
@@ -44,6 +58,13 @@ class Exchange::CryptoCom
   end
 
   private
+
+  def request(method, list)
+    return [] if list.empty?
+
+    channels = list.flat_map { |symbol| [ "ticker.#{symbol}", "book.#{symbol}.#{DEPTH}", "trade.#{symbol}" ] }
+    [ { id: 1, method: method, params: { channels: channels }, nonce: @clock.call } ]
+  end
 
   # A ticker's fields, by the Tick's name for each.
   TICKER = { bid: "b", bid_size: "bs", ask: "k", ask_size: "ks", last: "a", volume_24h: "v" }.freeze

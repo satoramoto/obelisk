@@ -57,6 +57,10 @@ class Tape
     events.each { |event| record(event) }
   end
 
+  # Forgets markets no longer watched, their tick and book, so one watched again starts from the
+  # snapshot its exchange sends then.
+  def forget(keys) = keys.each { |key| [ @ticks, @books ].each { |held| held.delete(key) } }
+
   def record(event)
     case event
     when Tick then on_tick(event)

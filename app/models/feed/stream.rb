@@ -8,6 +8,8 @@ class Feed::Stream
   BACK_OFF = [ 1, 2, 4, 8, 15, 30 ].freeze
   # Every exchange here sends something at least every 30 seconds, heartbeats included.
   STALE = 45
+  # How long a feed with no market to hear waits before looking again.
+  IDLE = 1
 
   attr_reader :exchange, :sessions
 
@@ -20,25 +22,51 @@ class Feed::Stream
     @sessions = 0
   end
 
-  # Runs until the reactor stops its fiber. `sessions`: stop after this many connections (tests).
+  # Runs until the reactor stops its fiber. `sessions`: stop after this many connections (tests). A
+  # feed with no market to hear does not connect; it waits for one (`retune`).
   def run(sessions: nil)
     until sessions && @sessions >= sessions
+      next @clock.rest(IDLE) if exchange.symbols.empty?
+
       @sessions += 1
-      begin
-        session
-      rescue StandardError => e
-        failed(e)
-      end
+      connected
     end
+  end
+
+  # Moves the feed to `symbols`: on an open connection, subscribes to the markets added and
+  # unsubscribes from those removed, without reconnecting; a connection opened later subscribes to all
+  # of them. With none left, the connection is closed. Called from another fiber in the reactor.
+  def retune(symbols)
+    added = symbols - exchange.symbols
+    removed = exchange.symbols - symbols
+    return if added.empty? && removed.empty?
+
+    exchange.symbols = symbols
+    @tape.forget(removed.map { |symbol| [ exchange.name, symbol ] })
+    move(added, removed) if @socket
   end
 
   private
 
+  def move(added, removed)
+    return @socket.close if exchange.symbols.empty?
+
+    send_all(exchange.unsubscribe(removed) + exchange.subscribe(added))
+  end
+
+  def connected
+    session
+  rescue StandardError => e
+    # A connection closed because the feed has nothing left to hear is not a failure.
+    failed(e) unless exchange.symbols.empty?
+  end
+
   def session
-    socket = open
-    loop { hear(socket, Timeout.timeout(STALE, WebSocketConnection::Error, "no message in #{STALE} seconds") { socket.read }) }
+    @socket = open
+    loop { hear(@socket, Timeout.timeout(STALE, WebSocketConnection::Error, "no message in #{STALE} seconds") { @socket.read }) }
   ensure
-    socket&.close
+    @socket&.close
+    @socket = nil
   end
 
   def open
@@ -51,7 +79,11 @@ class Feed::Stream
 
   def subscribe(socket)
     @clock.rest(exchange.settle) if exchange.settle.positive?
-    exchange.subscriptions.each { |subscription| socket.write_text(JSON.generate(subscription)) }
+    send_all(exchange.subscriptions, socket)
+  end
+
+  def send_all(messages, socket = @socket)
+    messages.each { |message| socket.write_text(JSON.generate(message)) }
   end
 
   def hear(socket, text)

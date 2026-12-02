@@ -1,5 +1,5 @@
 #!/usr/bin/env ruby
-# The feeds process: every exchange in config/markets.yml read over its WebSocket, as fibers in one
+# The feeds process: every market on the watchlist (Watch) read over its exchange's WebSocket, as fibers in one
 # reactor, into quotes, books and candles (Feeds, docs/feeds.md). SIGTERM or ^C writes what is in hand
 # and ends it.
 require_relative "../config/environment"

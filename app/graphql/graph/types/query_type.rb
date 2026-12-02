@@ -18,6 +18,12 @@ module Graph
         argument :limit, Integer, required: false, default_value: 500
       end
       field :feeds, [ FeedType ], "Each exchange's feed.", null: false
+      field :watchlist, [ PairType ], "The pairs the feeds watch, in the order they were added.", null: false
+      field :catalog, [ CatalogPairType ], "The pairs the exchanges list, searched; watched first, at most " \
+                                           "#{PairCatalog::LIMIT}.", null: false do
+        argument :query, String, required: false, default_value: ""
+        argument :quote, String, "A quote currency, or All.", required: false, default_value: "All"
+      end
 
       def markets(exchange: nil)
         scope = Market.with_ticker.ordered
@@ -32,6 +38,8 @@ module Graph
       end
 
       def feeds = Feed.ordered.to_a
+      def watchlist = Pair.watched
+      def catalog(query:, quote:) = PairCatalog.new(query: query, quote: quote).rows
     end
   end
 end

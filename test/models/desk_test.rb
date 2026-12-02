@@ -80,4 +80,16 @@ class DeskTest < ActiveSupport::TestCase
       assert_predicate widget.html(props), :present?
     end
   end
+
+  test "the pair browser is closed until asked for, then shows the catalog with what is watched" do
+    Listing.list!("kraken", [ { symbol: "ETH/USD", base: "ETH", quote: "USD", name: nil },
+                              { symbol: "XRP/USD", base: "XRP", quote: "USD", name: nil } ])
+
+    assert_nil desk.browser
+    browser = desk("browse" => "open", "browse-quote" => "USD")
+
+    assert_equal([ [ "ETH-USD", true ], [ "XRP-USD", false ] ],
+                 browser.browser[:rows].map { |row| row.values_at(:symbol, :watched) })
+    assert_match(/\A2 pairs · catalog read \d\d:\d\d UTC\z/, browser.browser[:note])
+  end
 end

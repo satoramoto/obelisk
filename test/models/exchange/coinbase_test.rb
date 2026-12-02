@@ -13,6 +13,13 @@ class Exchange::CoinbaseTest < ActiveSupport::TestCase
     assert_equal "wss://advanced-trade-ws.coinbase.com", @coinbase.url
   end
 
+  test "unsubscribes from a market's channels on an open connection, and sends nothing for none" do
+    assert_equal(%w[ticker level2 market_trades].map do |channel|
+      { type: "unsubscribe", product_ids: %w[ETH-USD], channel: channel }
+    end, @coinbase.unsubscribe(%w[ETH-USD]))
+    assert_empty @coinbase.subscribe([])
+  end
+
   test "reads a ticker's figures exactly" do
     tick = @coinbase.read(saved("coinbase/ticker")).sole
 

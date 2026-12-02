@@ -20,4 +20,5 @@
 @import './widgets/PositionsBalances/PositionsBalances.css';
 @import './widgets/OrderTicket/OrderTicket.css';
 @import './widgets/AppBar/AppBar.css';
+@import './widgets/PairBrowser/PairBrowser.css';
 @import './layouts/Desk.css';

@@ -14,6 +14,14 @@ class Exchange::KrakenTest < ActiveSupport::TestCase
     ], @kraken.subscriptions
   end
 
+  test "unsubscribes with the parameters it subscribed with, the book's depth included" do
+    assert_equal [
+      { method: "unsubscribe", params: { channel: "ticker", symbol: %w[ETH/USD] } },
+      { method: "unsubscribe", params: { channel: "book", symbol: %w[ETH/USD], depth: 25 } },
+      { method: "unsubscribe", params: { channel: "trade", symbol: %w[ETH/USD] } }
+    ], @kraken.unsubscribe(%w[ETH/USD])
+  end
+
   test "reads a ticker's figures exactly, at its timestamp" do
     expected = Tick.new(key: [ "kraken", "BTC/USD" ], at: Time.utc(2026, 12, 1, 18, 30, Rational("39.306835")),
                         bid: 96_501.1, bid_size: 0.8, ask: 96_501.2, ask_size: 1.25, last: 96_501.2,
