@@ -19,7 +19,11 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
 # WebSocket over rustls with its own root certificates, so a node needs no OpenSSL.
 tokio-tungstenite = { version = "0.28", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
-futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+# rustls's cryptography: tokio-tungstenite turns on neither of rustls's providers, and rustls panics at
+# the first handshake unless exactly one is. ring builds with a C compiler alone (aws-lc-rs needs cmake),
+# which keeps the musl cross-builds for nodes simple.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+futures-util ={ version = "0.3", default-features = false, features = ["sink", "std"] }
 # PostgreSQL, with chrono times and JSON columns.
 tokio-postgres = { version = "0.7", features = ["with-chrono-0_4", "with-serde_json-1"] }
 
