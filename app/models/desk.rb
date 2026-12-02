@@ -44,7 +44,7 @@ class Desk
   def chart
     chart = Desk::Chart.new(pair("chart"), state.tab("chart-interval", Desk::Chart::INTERVALS.keys, "1m"), now: @now)
     { symbol: state.symbol("chart"), candles: chart.candles, interval: chart.interval,
-      intervals: Desk::Chart::INTERVALS.keys, label_every: chart.label_every, link: state.link("chart"),
+      intervals: Desk::Chart::INTERVALS.keys, link: state.link("chart"),
       width: CENTRE_W, height: CHART_H, attrs: attrs("chart"), empty: "No trades saved for this market yet." }
   end
 

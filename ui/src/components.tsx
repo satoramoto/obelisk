@@ -1,6 +1,7 @@
 // The parts and widgets as React components, for stories. Each draws its model's view tree;
 // the markup is the model's, so Rails can write the same from the goldens.
 import { part } from './view/part';
+import { live } from './view/live';
 import { panelHeaderView } from './parts/PanelHeader/PanelHeader.model';
 import { changeBadgeView } from './parts/ChangeBadge/ChangeBadge.model';
 import { tabsView } from './parts/Tabs/Tabs.model';
@@ -31,7 +32,7 @@ export const WatchlistRow = part(watchlistRowView, 'WatchlistRow');
 export const BookRow = part(bookRowView, 'BookRow');
 export const TradeRow = part(tradeRowView, 'TradeRow');
 
-export const PriceChart = part(priceChartView, 'PriceChart');
+export const PriceChart = live(priceChartView, 'PriceChart');
 export const OrderBook = part(orderBookView, 'OrderBook');
 export const Watchlist = part(watchlistView, 'Watchlist');
 export const RecentTrades = part(recentTradesView, 'RecentTrades');
@@ -43,4 +44,4 @@ export const AppBar = part(appBarView, 'AppBar');
 export const PairBrowser = part(pairBrowserView, 'PairBrowser');
 
 import { deskView } from './layouts/Desk.model';
-export const Desk = part(deskView, 'Desk');
+export const Desk = live(deskView, 'Desk');

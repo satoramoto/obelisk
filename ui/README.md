@@ -54,7 +54,10 @@ same change to its twin, in one pull request. That is opal's `RIGGING.md` patter
 
 - Drag and resize in Edit layout are drawn as state only. Tab switching, search and link-group
   sync work in Rails (`docs/desk.md`).
-- The Price Chart and Market Compare are SVG drawn by the model at a given size. Whether live
-  charts stay that way or move to a charting library is decided with the server's data.
+- Market Compare is SVG drawn by the model at a given size. The Price Chart's plot is TradingView's
+  Lightweight Charts (Apache-2.0): the model writes the candles into the markup and
+  `src/live/price_chart.js` draws them, here (`live()` in `src/view/live.tsx`) and in Rails (its
+  Stimulus controller). It is plain JavaScript so the importmap serves it as written. The story tests
+  run on a virtual DOM with no canvas, so they check the markup and leave the canvas out.
 - Open questions from the Figma cover still stand: USD, USDT and USDC normalization, whether
   Light mode ships, and the next widgets (Depth, Heatmap, Alerts).
