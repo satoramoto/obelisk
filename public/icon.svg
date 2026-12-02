@@ -1,3 +1,6 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Obelisk: the App Bar mark (ui/src/icons.ts) in --accent-default on --bg-app, the Desk dark theme. -->
+  <rect width="512" height="512" rx="112" fill="#08090b"/>
+  <rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="#161a1f" stroke-width="8"/>
+  <path transform="translate(161.5 107.5) scale(13.5)" d="M7 0.5L10.5 4.5L9.6 21.5H4.4L3.5 4.5L7 0.5Z" fill="#d9a441"/>
 </svg>
