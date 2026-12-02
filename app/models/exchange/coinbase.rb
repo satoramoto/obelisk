@@ -59,9 +59,11 @@ class Exchange::Coinbase
     list.empty? ? [] : CHANNELS.map { |channel| { type: type, product_ids: list, channel: channel } }
   end
 
+  # A product with an `alias` is another name for that product's book (BTC-USDC for BTC-USD): its
+  # WebSocket messages arrive under the alias's id, so it is listed once, as the alias.
   def tradable?(product)
     product["product_type"] == "SPOT" && product["status"] == "online" && !product["trading_disabled"] &&
-      !product["is_disabled"]
+      !product["is_disabled"] && product["alias"].blank?
   end
 
   def follow(sequence)

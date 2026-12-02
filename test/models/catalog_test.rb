@@ -11,6 +11,12 @@ class CatalogTest < ActiveSupport::TestCase
     assert_equal({ symbol: "ETH-EUR", base: "ETH", quote: "EUR", name: "Ethereum" }, listings.last)
   end
 
+  test "Coinbase's catalog leaves out a product that is another name for a book it lists" do
+    listings = Exchange::Coinbase.new([]).catalog(get: answering("coinbase/products"))
+
+    assert_not_includes listings.pluck(:symbol), "BTC-USDC"
+  end
+
   test "Kraken's catalog is its instrument channel's online pairs, spelled as the feed spells them" do
     socket = FakeSocket.new([ saved_text("kraken/instrument_ack"), saved_text("kraken/instrument") ])
     listings = Exchange::Kraken.new([]).catalog(connect: ->(_url) { socket })
