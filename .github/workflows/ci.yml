@@ -89,3 +89,47 @@ jobs:
       - run: npx -y npm@11 ci
       - run: npm test
       - run: npm run typecheck
+
+  # The Rust engine (docs/engine.md): style, lints and unit tests, then its store test against the schema
+  # Rails builds on the TimescaleDB image, so a migration that changes a column the engine writes fails here.
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: timescale/timescaledb:2.32.1-pg18
+        env:
+          POSTGRES_USER: obelisk
+          POSTGRES_PASSWORD: obelisk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U obelisk"
+          --health-interval 2s
+          --health-retries 30
+    env:
+      BUNDLE_WITH: postgres
+      OBELISK_DATABASE: postgres
+      PGHOST: 127.0.0.1
+      RAILS_ENV: test
+      OBELISK_ENGINE_TEST_DATABASE_URL: postgres://obelisk:obelisk@127.0.0.1:5432/obelisk_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          bundler-cache: true
+      - name: The schema, as Rails builds it
+        run: bin/rails db:test:prepare
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - name: Style
+        working-directory: engine
+        run: cargo fmt --check
+      - name: Lints
+        working-directory: engine
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        working-directory: engine
+        run: cargo test --locked

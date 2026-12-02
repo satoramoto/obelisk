@@ -6,6 +6,9 @@ Obelisk reads three exchanges' public market data over WebSocket: no keys, nothi
 changed is saved from a thread of its own (`Tape::Writer`), so no fiber waits on SQLite. This is
 opal's shape for its Vast processes (opal: `openspec/changes/vast-feeds-off-active-job`).
 
+The Rust engine (`engine/`, `docs/engine.md`) is taking these feeds over, Coinbase first; this page stays
+the specification both are held to. With `OBELISK_ENGINE=coinbase`, `bin/feeds` leaves Coinbase to it.
+
 The source of truth for every figure is the exchange's own message. We keep each figure as the
 exchange sent it; nothing is worked out except where this page says so (AGENTS.md, "Data
 pipelines").

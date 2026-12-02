@@ -8,6 +8,11 @@ first, a trading interface later. It follows the rules opal settled in its best-
 
 - **Rails 8.1 on Ruby 4.0.9** (`mise.toml`, `.ruby-version`), SQLite (PostgreSQL with TimescaleDB behind `OBELISK_DATABASE=postgres`, `docs/adr/0001-database.md`), Solid Queue, Cache and Cable:
   opal's plane's stack.
+- **The engine is Rust** (`engine/`, `docs/engine.md`; Satoshi, 2026-12-02): the exchange feeds and, later,
+  trading, as one headless binary for fleet nodes. Rails stays the application and the Desk on top; the
+  two meet in PostgreSQL, and Rails' migrations own the schema. Money is typed (Price, Qty, Notional),
+  exact decimals, and every step that can fail returns `Result`. The Ruby feeds run until it covers all
+  three exchanges.
 - **No Python, anywhere** (Satoshi, 2026-12-01). The analytics are Ruby too (`docs/analytics.md`).
 - **Fibers for I/O.** A process that talks to the network runs one Async reactor and does its I/O in
   fibers, on the standard library's sockets; what it decides it decides in memory, and a thread of its
@@ -20,6 +25,8 @@ first, a trading interface later. It follows the rules opal settled in its best-
     bin/setup          # gems, the database, then bin/dev
     bin/dev            # the web server and the feeds side by side; --no-feeds for the web alone
     bin/feeds          # the feeds alone
+    bin/dev --engine   # with the Rust engine hearing Coinbase (PostgreSQL only; docs/engine.md)
+    cd engine && cargo test   # the engine's tests
     bin/ci             # what CI runs: style, security, tests
 
 The query API is `POST /graphql` (`app/graphql`): markets with tickers, a pair across exchanges with

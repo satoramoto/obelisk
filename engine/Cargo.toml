@@ -1,0 +1,29 @@
+# Obelisk's engine: the exchange feeds, headless, one binary (docs/engine.md).
+[package]
+name = "obelisk-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+license = "UNLICENSED"
+
+# Each dependency is here for a reason docs/engine.md can name (AGENTS.md, "Dependencies").
+[dependencies]
+# Exact decimals for every price and size: no float holds a figure until it is written.
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+# Times as the exchanges send them (RFC 3339), and as PostgreSQL keeps them.
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+# The exchanges' JSON.
+serde_json = "1"
+# Async I/O: the sockets, the timers, the channel to the writer.
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+# WebSocket over rustls with its own root certificates, so a node needs no OpenSSL.
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+# PostgreSQL, with chrono times and JSON columns.
+tokio-postgres = { version = "0.7", features = ["with-chrono-0_4", "with-serde_json-1"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

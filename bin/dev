@@ -1,17 +1,35 @@
 #!/usr/bin/env ruby
 # The app on this machine: the web server and the feeds process (bin/feeds) side by side, with their
 # logs in this terminal. ^C stops both. `bin/dev --no-feeds` starts the web server alone.
-# No Procfile runner: two processes need nothing more than this (AGENTS.md, "Dependencies").
+#
+# `bin/dev --engine` also builds and runs the Rust engine (docs/engine.md), which hears Coinbase in
+# place of bin/feeds. It needs PostgreSQL (OBELISK_DATABASE=postgres) and cargo.
+# No Procfile runner: a few processes need nothing more than this (AGENTS.md, "Dependencies").
 Dir.chdir(File.expand_path("..", __dir__))
 
 feeds = !ARGV.delete("--no-feeds")
+engine = ARGV.delete("--engine")
+if engine
+  abort "bin/dev --engine needs OBELISK_DATABASE=postgres" unless ENV["OBELISK_DATABASE"] == "postgres"
+  ENV["OBELISK_ENGINE"] = ENV.fetch("OBELISK_EXCHANGES", "coinbase")
+  system("cargo", "build", "--release", "--manifest-path", "engine/Cargo.toml", exception: true)
+end
+
 pids = [ spawn("bin/rails", "server", *ARGV) ]
 pids << spawn("bin/feeds") if feeds
+if engine
+  database = ENV.fetch("DATABASE_URL") do
+    "postgres://#{ENV.fetch('PGUSER', 'obelisk')}:#{ENV.fetch('PGPASSWORD', 'obelisk')}@" \
+      "#{ENV.fetch('PGHOST', 'localhost')}:#{ENV.fetch('PGPORT', 5432)}/obelisk_development"
+  end
+  pids << spawn({ "OBELISK_EXCHANGES" => ENV.fetch("OBELISK_ENGINE"), "DATABASE_URL" => database },
+                "engine/target/release/obelisk-engine")
+end
 
 stop = ->(_) { pids.each { |pid| Process.kill("TERM", pid) rescue nil } }
 %w[INT TERM].each { |signal| trap(signal, &stop) }
 
-# When either ends, end the other.
+# When any ends, end the others.
 Process.wait
 stop.call(nil)
 Process.waitall
