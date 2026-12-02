@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { direction, percent, price, size } from './format';
 import { cumulative, orderBookView } from './widgets/OrderBook/OrderBook.model';
-import { niceStep, sma } from './widgets/PriceChart/PriceChart.model';
+import { chartSeries, sma } from './widgets/PriceChart/PriceChart.model';
 import { compareRange } from './widgets/MarketCompare/MarketCompare.model';
 import { largeLabel, recentTradesView } from './widgets/RecentTrades/RecentTrades.model';
 import { watchlistView } from './widgets/Watchlist/Watchlist.model';
@@ -50,9 +50,10 @@ describe('price chart', () => {
     const candles = [1, 2, 3, 4].map((close) => ({ time: '', open: close, high: close, low: close, close, volume: 1 }));
     expect(sma(candles, 2)).toEqual([undefined, 1.5, 2.5, 3.5]);
   });
-  it('picks round grid steps', () => {
-    expect(niceStep(2900)).toBe(500);
-    expect(niceStep(12)).toBe(2);
+  it('writes the candles as the live chart reads them, time in Unix seconds', () => {
+    const candle = { time: '2026-11-28T01:00:00.000Z', open: 95480, high: 95512.4, low: 95401.25, close: 95420, volume: 61.5 };
+    expect(chartSeries([candle])).toBe('[[1795827600,95480,95512.4,95401.25,95420,61.5]]');
+    expect(JSON.parse(chartSeries([candle, candle]))).toHaveLength(2);
   });
   it('ends the sample on the candle the toolbar reads out', () => {
     expect(sampleCandles().at(-1)).toMatchObject({ open: 96980.1, high: 97640.2, low: 96812.4, close: 97412.5 });

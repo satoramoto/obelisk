@@ -64,4 +64,8 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # The Price Chart's live plot is pinned from ui/src/live (config/importmap.rb): redraw the importmap
+  # when it changes, as for app/javascript.
+  config.importmap.cache_sweepers << Rails.root.join("ui/src/live")
 end

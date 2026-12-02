@@ -11,13 +11,23 @@ Recent Trades, at 1920 × 1080, zoomed to fit the window.
   as it is.
 - What each widget shows is read by `Desk` (`app/models/desk.rb` and `app/models/desk/`), which
   gives each widget its props. The view holds no logic.
+- The Price Chart's plot is TradingView's [Lightweight Charts](https://github.com/tradingview/lightweight-charts)
+  (Apache-2.0, `vendor/javascript/lightweight-charts.js`, pinned in `config/importmap.rb`). The widget
+  writes its candles into the markup (`data-price-chart-candles-value`, `[[time, open, high, low,
+  close, volume]…]`, time in Unix seconds), and `price_chart_controller.js` draws them with
+  `ui/src/live/price_chart.js`, the same module the Storybook mounts. Its colours and font are the
+  Desk's tokens, read from the CSS, so dark and light follow the theme. TradingView's logo in the
+  corner is the library's attribution and stays. Their full Charting Library (drawing tools, more
+  indicators) needs a licence application, and is not used.
 
 ## How it stays live
 
 The feeds process (`bin/feeds`) hears the exchanges in fibers and saves what changed once a second
 (`docs/feeds.md`). The page asks for itself again every second (`refresh_controller.js`, opal's,
 trimmed) and morphs what changed into place (Turbo's morph), so each widget takes new readings in
-place. The page's ETag is the newest save, so a second with nothing new costs a 304.
+place. The chart's canvas is `data-turbo-permanent`, so the morph leaves it be; a new reading changes
+its candles value, and the chart updates its last bars in place, keeping the person's zoom and
+scroll. A new market or interval redraws it and fits every candle (the last 300, `Desk::Chart`). The page's ETag is the newest save, so a second with nothing new costs a 304.
 
 A push from the feeds (Action Cable) is the step after, if it pays: the feeds and the web server are
 separate processes and development's cable adapter is in-process only, so a push needs Solid Cable's
@@ -67,5 +77,8 @@ first; the ≥ $50k tab keeps those whose price × size is at least $50,000 (tha
 ## Left open
 
 - The price grouping shows 0.01 and groups nothing; the Indicators tab does nothing.
-- Times are UTC, as the app keeps them.
+- Times are UTC, as the app keeps them (the chart's axis too).
+- The chart's candles are `PairCandles`, from the minute bars the feeds build, on SQLite and
+  PostgreSQL alike. TimescaleDB's `trade_bars_1s/1m/1h` (`docs/timescale.md`) hold history only from
+  2026-12-02; the chart moves to them once a few days have built up.
 - Drag and resize in Edit layout, and saved layouts beyond the Desk.

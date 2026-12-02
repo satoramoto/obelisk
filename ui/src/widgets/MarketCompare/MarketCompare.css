@@ -6,3 +6,5 @@
 .ob-compare__zero { stroke: var(--border-strong); stroke-dasharray: 2 3; stroke-width: 1; }
 .ob-compare__series path { fill: none; stroke: var(--ob-link); stroke-width: 1.5; stroke-linejoin: round; }
 .ob-compare__series circle { fill: var(--ob-link); }
+.ob-chart-grid { stroke: var(--border-default); stroke-opacity: 0.7; stroke-width: 1; }
+.ob-chart-axis { fill: var(--text-muted); font: 10px var(--font-mono); }
