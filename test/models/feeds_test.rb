@@ -49,6 +49,14 @@ class FeedsTest < ActiveSupport::TestCase
     assert_equal 3, @socket.written.size
   end
 
+  test "an exchange the engine hears is not streamed, and its catalog is still read" do
+    listings = [ { symbol: "BTC/USD", base: "BTC", quote: "USD", name: nil } ]
+    run_feeds(catalog: Catalog.new({ "kraken" => listings }), engine: %w[kraken])
+
+    assert_empty @socket.written
+    assert_equal [ %w[kraken BTC/USD] ], Listing.pluck(:exchange, :symbol)
+  end
+
   test "each exchange's catalog is read and saved as its listings" do
     listings = [ { symbol: "BTC/USD", base: "BTC", quote: "USD", name: nil } ]
     run_feeds(catalog: Catalog.new({ "kraken" => listings }))

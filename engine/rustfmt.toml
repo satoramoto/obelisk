@@ -1,0 +1,3 @@
+# Wide enough that a SQL statement's parameters or a struct literal reads as one line on GitHub.
+max_width = 120
+use_small_heuristics = "Max"

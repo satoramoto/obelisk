@@ -10,6 +10,9 @@ require "async"
 # open connection; one reads each exchange's catalog of markets (Catalog) when the process starts and
 # every Catalog::EVERY seconds. Both reach the database only through the writer's thread
 # (Tape::Writer#ask).
+#
+# An exchange the Rust engine hears (OBELISK_ENGINE=coinbase, docs/engine.md) is not streamed here; its
+# catalog is still read here, as Rails owns the listings.
 class Feeds
   FLUSH = 1
   WATCH = 2
@@ -20,18 +23,23 @@ class Feeds
   def self.configured
     symbols = Watch.symbols_by_exchange
     new(Exchange::NAMES.map { |name| Exchange.named(name, symbols.fetch(name)) },
-        watchlist: Watch.method(:symbols_by_exchange), catalog: Catalog.new)
+        watchlist: Watch.method(:symbols_by_exchange), catalog: Catalog.new, engine: engine)
   end
+
+  # The exchanges the Rust engine hears instead of this process.
+  def self.engine = ENV.fetch("OBELISK_ENGINE", "").split(",").map(&:strip) & Exchange::NAMES
 
   # `following[:watchlist]`: what to watch, { exchange => symbols }, read again every WATCH seconds;
   # without it the exchanges keep the symbols given. `following[:catalog]`: a Catalog to read the
-  # exchanges' markets with; without it none is read.
+  # exchanges' markets with; without it none is read. `following[:engine]`: the names of exchanges the
+  # engine hears, which are not streamed.
   def initialize(exchanges, connect: WebSocketConnection.method(:connect), clock: Feed::Clock.new, **following)
     @exchanges = exchanges
     @connect = connect
     @clock = clock
     @watchlist = following[:watchlist]
     @catalog = following[:catalog]
+    @engine = following.fetch(:engine, [])
     @tape = Tape.new(depths: exchanges.to_h { |exchange| [ exchange.name, exchange.try(:depth) ] })
     @stop = false
   end
@@ -40,9 +48,12 @@ class Feeds
   def stop! = @stop = true
   def stopping? = @stop
 
+  # The exchanges this process streams: all of them but the engine's.
+  def streamed = exchanges.reject { |exchange| @engine.include?(exchange.name) }
+
   # Runs until stop! (or, in tests, for `flushes` drains), then saves what is in hand.
   def run(flushes: nil)
-    Market.watch!(exchanges)
+    Market.watch!(streamed)
     writer = Tape::Writer.new.start
     Sync { |task| react(task, writer, flushes) }
   ensure
@@ -53,7 +64,7 @@ class Feeds
   private
 
   def react(task, writer, flushes)
-    streams = exchanges.map { |exchange| Feed::Stream.new(exchange, tape: tape, connect: @connect, clock: @clock) }
+    streams = streamed.map { |exchange| Feed::Stream.new(exchange, tape: tape, connect: @connect, clock: @clock) }
     fibers = streams.map { |stream| task.async { stream.run } }
     fibers << task.async { follow(streams, writer) } if @watchlist
     fibers << task.async { read_catalogs(writer) } if @catalog

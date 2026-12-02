@@ -11,3 +11,6 @@
 .env*
 
 # The Storybook in ui/ keeps its own ignores (ui/.gitignore).
+
+# The Rust engine's build output (docs/engine.md).
+/engine/target
