@@ -57,7 +57,10 @@ class Trade < ApplicationRecord
       { market_id: market_id, trade_id: print.trade_id, side: print.side, price: print.price, size: print.size,
         traded_at: print.at, created_at: now }
     end
-    rows.each_slice(BATCH).sum { |slice| insert_all(slice, unique_by: %i[market_id trade_id traded_at]).length }
+    # Returning trade_id, not id: on PostgreSQL the hypertable has no primary key for Rails to return.
+    rows.each_slice(BATCH).sum do |slice|
+      insert_all(slice, unique_by: %i[market_id trade_id traded_at], returning: %i[trade_id]).length
+    end
   end
   private_class_method :sides_saved, :insert_new
 
