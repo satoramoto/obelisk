@@ -1,13 +1,14 @@
 # Cost basis: Satoshi's own fills, lots and gains
 
-Status: design, 2026-12-03. The tables, the lot engine and the query are built (this page's first pull
-request); the importers wait for Satoshi's read-only keys. Every figure here is ours, worked out from
+Status: built, 2026-12-03. The tables, the lot engine and the query came first; the Coinbase and Kraken
+importers second. The first live sync runs on the Mac. Every figure here is ours, worked out from
 the fills each exchange reports. None is read from an exchange, and none of it is tax advice.
 
 ## What it does
 
-Satoshi trades on Coinbase, Kraken and Crypto.com. Obelisk pulls their own fills (every execution of
-every order) and their deposits and withdrawals from each exchange's account API, keeps them as the
+Satoshi trades on Coinbase and Kraken (2026-12-03: not Crypto.com, so it has no importer). Obelisk pulls
+their own fills (every execution of every order), and later their deposits and withdrawals, from each
+exchange's account API, keeps them as the
 exchange sent them, and replays them into **lots**: every buy opens a lot, every sell closes lots. Which
 lots a sell closes is the **strategy**, and the point is to see them side by side:
 
@@ -75,75 +76,76 @@ a float, and Rails binds a BigDecimal as a float too, so neither is used for mon
 
 ## Where the fills come from
 
-All three exchanges offer keys that can read history and do nothing else. Nothing below can place an
-order or move money.
+Both exchanges offer keys that can read history and do nothing else. Nothing here can place an order
+or move money.
 
-| | Fills | Deposits and withdrawals | Paging | Signing |
+| | Fills | Deposits and withdrawals (next) | Paging | Signing |
 | --- | --- | --- | --- | --- |
-| Coinbase | `GET /api/v3/brokerage/orders/historical/fills` (`entry_id`, `trade_id`, `order_id`, `product_id`, `side`, `price`, `size`, `commission`, `trade_time`) | `GET /v2/accounts/:id/transactions` (`send`, `receive`; also app `buy`, `sell`, `trade` that are not Advanced fills) | `cursor` | CDP key, ES256 JWT per request |
-| Kraken | `POST /0/private/TradesHistory` (txid, `ordertxid`, `pair`, `time`, `type`, `price`, `vol`, `cost`, `fee`) | `POST /0/private/Ledgers`, `type` deposit / withdrawal | `with_cursor`, 100 a page; Ledgers 50 | API key + HMAC-SHA512, nonce |
-| Crypto.com | `private/get-trades` (`trade_id`, `order_id`, `instrument_name`, `side`, `traded_price`, `traded_quantity`, `fees`, `fee_instrument_name`, `create_time_ns`) | `private/get-deposit-history`, `private/get-withdrawal-history` | time windows (default 1 day), 100 a call, nanosecond times; 1 call a second | API key + HMAC-SHA256 |
+| Coinbase | `GET /api/v3/brokerage/orders/historical/fills` (`entry_id`, `order_id`, `product_id`, `side`, `price`, `size`, `size_in_quote`, `commission`, `trade_time`, `trade_type`) | `GET /v2/accounts/:id/transactions` (`send`, `receive`; also app `buy`, `sell`, `trade` that are not Advanced fills) | `cursor` | CDP key, ES256 JWT per request |
+| Kraken | `POST /0/private/TradesHistory` (txid, `ordertxid`, `pair`, `time`, `type`, `price`, `vol`, `fee`, `margin`) | `POST /0/private/Ledgers`, `type` deposit / withdrawal | `with_cursor`, 100 a page; Ledgers 50 | API key + HMAC-SHA512, nonce |
 
 Sources: Coinbase [list fills](https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/orders/list-fills),
 [key scopes](https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/rest-scopes),
+[key authentication](https://docs.cdp.coinbase.com/coinbase-app/authentication-authorization/api-key-authentication),
 [transactions](https://docs.cdp.coinbase.com/coinbase-app/track-apis/transactions); Kraken
 [trades history](https://docs.kraken.com/api-reference/account-data/get-trades-history),
-[ledgers](https://docs.kraken.com/api-reference/account-data/get-ledgers-info); Crypto.com
-[Exchange API v1](https://exchange-docs.crypto.com/exchange/v1/rest-ws/index.html).
+[asset pairs](https://docs.kraken.com/api-reference/market-data/get-tradable-asset-pairs),
+[authentication](https://docs.kraken.com/exchange/guides/rest/authentication),
+[ledgers](https://docs.kraken.com/api-reference/account-data/get-ledgers-info).
 
-Things to know:
+### The importers (`app/models/account/`)
 
+`Account::Coinbase` and `Account::Kraken`, on the standard library (Net::HTTP, and OpenSSL for the ES256
+JWT and HMAC-SHA512), no new gems. In Ruby, not the Rust engine: a sync is a few minutes of light
+requests, and Rails owns everything Satoshi changes. The signers move to the engine when trading does.
+
+- **Each sync starts at the newest fill saved** (`Fill.newest`), so the first one backfills everything
+  and the next asks only for what is new. A fill already saved is left as it is (unique on the
+  exchange's id), so overlap costs nothing.
+- **Coinbase**: spot fills only (`product_types=SPOT`), `trade_type` FILL only. A fill sized in the quote
+  (`size_in_quote`) is converted to coins at its price: that quantity is ours.
+- **Kraken**: the pair (XXBTZUSD) becomes its coins through the public AssetPairs' `wsname` (XBT/USD),
+  with Kraken's older names put right (XBT is BTC, XDG is DOGE). A margin trade is a position, not coins
+  held, so it is left out. History calls cost points that refill slowly, so a sync waits 6 seconds
+  between pages: a few thousand trades take a few minutes.
+- Tested on the documented response shapes (`test/fixtures/files/coinbase/historical_fills.json`,
+  `kraken/trades_history*.json`, `kraken/asset_pairs.json`), Kraken's signer on Kraken's own worked
+  example, Coinbase's JWT by verifying it with the key's public half, and end to end from Coinbase's
+  message to `costBasis` (`test/integration/cost_basis_truth_test.rb`). None of these shapes has been
+  compared with a live answer yet: the first real sync does that.
 - **Coinbase has two histories.** Advanced Trade fills cover orders placed in Advanced. Buys, sells and
-  converts in the Coinbase app, and every send and receive, are v2 transactions, read with the same
-  view key, one account at a time.
-- **Crypto.com's API is the Exchange, not the App.** Trades made in the Crypto.com App have no API;
-  their history is the App's CSV export, which an importer can read the same way. The Exchange
-  documents no limit on how far back `get-trades` reaches, but it pages by time window, so a full
-  backfill walks back a day at a time.
-- **Kraken** counts history calls against a slowly refilling budget, so a first sync of a few thousand
-  trades takes a few minutes. One key per process, because Kraken's nonce must always go up.
+  converts in the simple Coinbase app, and every send and receive, are v2 transactions, read with the
+  same view key, one account at a time. They are next.
 
-## The keys (Satoshi does this)
+## The keys
 
 Each key is **read-only** and lives only in 1Password. Obelisk never stores a key: not in the
 repository, not in the database, not in Rails credentials.
 
-**Coinbase.** At portal.cdp.coinbase.com, API Keys, Secret API Keys, Create API key. Under Advanced
-settings: permissions **View** only (Trade and Transfer unticked), signature algorithm **ECDSA**
-(Advanced Trade signs with ES256). Download the key file; it holds `name`
-(`organizations/…/apiKeys/…`) and `privateKey` (a PEM). Save both in 1Password as
-"Obelisk Coinbase (view)", fields `key_name` and `private_key`.
+**Coinbase** (made 2026-12-03: `op://Opal/Coinbase Read Obelisk/credential`). At portal.cdp.coinbase.com,
+API Keys, Secret API Keys, Create API key; permissions **View** only, signature algorithm **ECDSA**
+(Coinbase's APIs sign with ES256 only). The credential is the key as Coinbase gives it, the JSON with
+`name` (`organizations/…/apiKeys/…`) and `privateKey` (a PEM). `COINBASE_KEY_NAME` and
+`COINBASE_PRIVATE_KEY` apart work too.
 
 **Kraken.** Settings, Connections & API, Create API key. Tick only: Funds, **Query**; Orders and trades,
 **Query open orders & trades** and **Query closed orders & trades**; Data, **Query ledger entries**.
-Leave deposit, withdraw, create, modify and cancel unticked. Save as "Obelisk Kraken (read)", fields
-`api_key` and `private_key`.
+Leave deposit, withdraw, create, modify and cancel unticked. In 1Password, the API key as `username` and
+the private key as `credential`, then uncomment its two lines in `config/accounts.env`.
 
-**Crypto.com.** On the Exchange (not the App), Settings, API Keys, Create. A new key is **Can Read** only;
-leave it that way (no Can Trade, Can Transfer or Can Withdraw). The secret is shown once. Save as
-"Obelisk Crypto.com (read)", fields `api_key` and `secret`.
+An IP allowlist is optional on both; it only helps once the sync runs from a fixed address.
 
-An IP allowlist is optional on all three; it only helps once the sync runs from a fixed address.
+**How a sync gets them.** `config/accounts.env` holds 1Password references, never values, and
 
-**How a sync gets them.** `config/accounts.env`, committed with the importers, holds 1Password references, never values (the vault name is Satoshi's to pick):
+    op run --env-file=config/accounts.env -- bin/rails accounts:sync
 
-    COINBASE_KEY_NAME="op://Obelisk/Obelisk Coinbase (view)/key_name"
-    COINBASE_PRIVATE_KEY="op://Obelisk/Obelisk Coinbase (view)/private_key"
-    KRAKEN_API_KEY="op://Obelisk/Obelisk Kraken (read)/api_key"
-    ...
-
-and `op run --env-file=config/accounts.env -- bin/rails accounts:sync` puts the values in that one
-process's environment for as long as it runs. The sync runs on the Mac for now: the cloud cannot reach
-the exchanges.
+puts the values in that one process's environment for as long as it runs. It runs on the Mac for now:
+the cloud cannot reach the exchanges.
 
 ## What comes next
 
-1. **Importers** (needs the keys): `Account::Coinbase`, `Account::Kraken`, `Account::CryptoCom` in
-   `app/models/account/`, on the standard library (Net::HTTP and OpenSSL for the ES256 JWT, HMAC-SHA512
-   and HMAC-SHA256), no new gems. Each keeps a high-water mark, so after the first full backfill a sync
-   asks only for what is new. Tested on the documented response shapes in `test/fixtures/files`, as
-   the feeds are. In Ruby, not the Rust engine: it is a few minutes of light requests a day, and Rails
-   owns everything Satoshi changes. The signers move to the engine when trading does.
+1. **Coinbase app history and transfers**: v2 transactions (app buys and sells, sends, receives) and
+   Kraken's Ledgers deposits and withdrawals, into `transfers`.
 2. **Transfers move lots.** A withdrawal from one exchange matched to a deposit on another (by
    `tx_hash`, else by coin, amount less fee and time) carries its lots across with their date and cost.
    An unmatched deposit is a lot of unknown cost that Satoshi can fill in.

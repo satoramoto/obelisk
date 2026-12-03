@@ -1,0 +1,38 @@
+{
+  "error": [],
+  "result": {
+    "trades": {
+      "TZX2WK-6CMUO-RZ2ZYQ": {
+        "ordertxid": "OKF7W2-7XHDR-2QFYQN",
+        "pair": "XXBTZUSD",
+        "time": 1688900000.5,
+        "type": "sell",
+        "ordertype": "market",
+        "price": "31000.00000",
+        "cost": "465.00000",
+        "fee": "1.20900",
+        "vol": "0.01500000",
+        "margin": "0.00000",
+        "misc": "",
+        "trade_id": 40300001,
+        "maker": false
+      },
+      "TMRGN1-AAAAA-BBBBBB": {
+        "ordertxid": "OMRGN1-AAAAA-BBBBBB",
+        "pair": "XETHXXBT",
+        "time": 1688900100.25,
+        "type": "buy",
+        "ordertype": "limit",
+        "price": "0.06000",
+        "cost": "0.06000000",
+        "fee": "0.00009600",
+        "vol": "1.00000000",
+        "margin": "0.01200000",
+        "misc": "",
+        "trade_id": 40300002,
+        "maker": true
+      }
+    },
+    "count": 0
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "error": [],
+  "result": {
+    "XETHXXBT": {
+      "altname": "ETHXBT",
+      "wsname": "ETH/XBT",
+      "aclass_base": "currency",
+      "base": "XETH",
+      "aclass_quote": "currency",
+      "quote": "XXBT",
+      "status": "online"
+    },
+    "XXBTZUSD": {
+      "altname": "XBTUSD",
+      "wsname": "XBT/USD",
+      "aclass_base": "currency",
+      "base": "XXBT",
+      "aclass_quote": "currency",
+      "quote": "ZUSD",
+      "status": "online"
+    }
+  }
+}
