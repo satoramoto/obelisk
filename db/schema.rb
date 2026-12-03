@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_013200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_170100) do
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false
@@ -52,6 +52,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_013200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["exchange"], name: "index_feeds_on_exchange", unique: true
+  end
+
+  create_table "fills", force: :cascade do |t|
+    t.string "venue", null: false
+    t.string "fill_id", null: false
+    t.string "order_id"
+    t.string "symbol", null: false
+    t.string "base", null: false
+    t.string "quote", null: false
+    t.string "side", null: false
+    t.string "quantity", null: false
+    t.string "price", null: false
+    t.string "fee", default: "0", null: false
+    t.string "fee_asset"
+    t.datetime "executed_at", null: false
+    t.json "message", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["executed_at"], name: "index_fills_on_executed_at"
+    t.index ["venue", "fill_id"], name: "index_fills_on_venue_and_fill_id", unique: true
   end
 
   create_table "listings", force: :cascade do |t|
@@ -116,6 +136,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_013200) do
     t.index ["market_id", "trade_id", "traded_at"], name: "index_trades_on_market_id_and_trade_id_and_traded_at", unique: true
     t.index ["market_id", "traded_at"], name: "index_trades_on_market_id_and_traded_at"
     t.index ["traded_at"], name: "index_trades_on_traded_at"
+  end
+
+  create_table "transfers", force: :cascade do |t|
+    t.string "venue", null: false
+    t.string "transfer_id", null: false
+    t.string "asset", null: false
+    t.string "direction", null: false
+    t.string "quantity", null: false
+    t.string "fee", default: "0", null: false
+    t.string "tx_hash"
+    t.datetime "transferred_at", null: false
+    t.json "message", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["transferred_at"], name: "index_transfers_on_transferred_at"
+    t.index ["tx_hash"], name: "index_transfers_on_tx_hash"
+    t.index ["venue", "transfer_id"], name: "index_transfers_on_venue_and_transfer_id", unique: true
   end
 
   create_table "watches", force: :cascade do |t|

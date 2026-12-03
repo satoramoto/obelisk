@@ -37,7 +37,8 @@ terminal first, or two copies of the feeds run side by side.
 
 The query API is `POST /graphql` (`app/graphql`): markets with tickers, a pair across exchanges with
 its best bid and ask and the aggregated book, candles, each feed's state, the watchlist and the pair
-catalog. On PostgreSQL a pair also has `signals`, `bars` and `spreads`: what TimescaleDB works out for a
+catalog, and `costBasis`: Satoshi's lots and gains from their own fills under FIFO, LIFO or HIFO
+(`docs/cost-basis.md`). On PostgreSQL a pair also has `signals`, `bars` and `spreads`: what TimescaleDB works out for a
 trading bot (`docs/timescale.md`).
 
 The Desk is `/` (http://127.0.0.1:3000 under `bin/dev`): every widget on what the feeds saved, kept
