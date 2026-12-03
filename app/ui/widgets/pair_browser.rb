@@ -12,7 +12,7 @@ class Widgets::PairBrowser < Widget
     panel("Add markets", search, toolbar,
           Parts::Panel.columns([ { label: "Pair", width: 160 }, { label: "" }, { label: "Venues", width: 110 },
                                  { label: "", width: 84 } ]),
-          body)
+          body, actions: false)
   end
 
   private

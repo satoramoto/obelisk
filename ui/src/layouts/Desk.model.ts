@@ -1,7 +1,11 @@
 // The Desk layout (Figma: Layouts / Desk 1920, read-only): Coinbase Advanced's arrangement on a
 // 12-column snap grid. Strip across the top, watchlist left, chart centre with compare and
 // positions under it, book and trades right. Sizes are the grid's at 1920 × 1080.
+//
+// `expanded` names the widget that fills the Desk under the strip (its header's Expand); `menu` the
+// widget whose menu is open (its More). Rails keeps both in the page's address (Desk::State).
 import { h } from '../view';
+import type { PanelChrome } from '../parts/Panel/Panel.model';
 import { appBarView } from '../widgets/AppBar/AppBar.model';
 import { marketStripView } from '../widgets/MarketStrip/MarketStrip.model';
 import { watchlistView } from '../widgets/Watchlist/Watchlist.model';
@@ -12,16 +16,41 @@ import { orderBookView } from '../widgets/OrderBook/OrderBook.model';
 import { recentTradesView } from '../widgets/RecentTrades/RecentTrades.model';
 import { book, compare, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
-export function deskView({ editing = false }: { editing?: boolean }) {
-  const gap = 8;
-  const sideW = 300;
-  const rightW = 320;
-  const centreW = 1920 - gap * 4 - sideW - rightW;
-  const mainH = 1080 - 48 - gap - 52 - gap * 2;
-  const chartH = 640;
-  const lowerH = mainH - chartH - gap;
-  const lowerW = (centreW - gap) / 2;
-  const bookH = 560;
+export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades';
+
+export interface DeskProps {
+  editing?: boolean;
+  expanded?: DeskWidget;
+  menu?: DeskWidget;
+}
+
+const GAP = 8;
+const SIDE_W = 300;
+const RIGHT_W = 320;
+const CENTRE_W = 1920 - GAP * 4 - SIDE_W - RIGHT_W;
+const MAIN_H = 1080 - 48 - GAP - 52 - GAP * 2;
+const CHART_H = 640;
+const LOWER_H = MAIN_H - CHART_H - GAP;
+const LOWER_W = (CENTRE_W - GAP) / 2;
+const BOOK_H = 560;
+/** An expanded widget: the Desk's width inside its gutters, the main area's height. */
+const FULL = { width: 1920 - GAP * 2, height: MAIN_H };
+
+export function deskView({ editing = false, expanded, menu }: DeskProps) {
+  const markets = watchlist.map((row) => row.symbol);
+  const chrome = (name: DeskWidget, size: { width: number; height: number }, offer: PanelChrome['menu'] = { linkable: true }) => ({
+    ...(expanded === name ? FULL : size),
+    expanded: expanded === name || undefined,
+    menu: menu === name ? offer : undefined,
+  });
+  const widgets = {
+    watchlist: () => watchlistView({ rows: watchlist, selected: 'BTC-USD', ...chrome('watchlist', { width: SIDE_W, height: MAIN_H }) }),
+    chart: () => priceChartView({ symbol: 'BTC-USD', candles: sampleCandles(), ...chrome('chart', { width: CENTRE_W, height: CHART_H }, { markets, linkable: true }) }),
+    compare: () => marketCompareView({ series: compare, ...chrome('compare', { width: LOWER_W, height: LOWER_H }) }),
+    account: () => positionsBalancesView(chrome('account', { width: LOWER_W, height: LOWER_H }, {})),
+    book: () => orderBookView({ ...book, ...chrome('book', { width: RIGHT_W, height: BOOK_H }, { markets, linkable: true }) }),
+    trades: () => recentTradesView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', trades, ...chrome('trades', { width: RIGHT_W, height: MAIN_H - BOOK_H - GAP }, { markets, linkable: true }) }),
+  };
   return h(
     'div',
     { class: 'ob-desk', 'data-editing': editing ? 'true' : undefined },
@@ -29,18 +58,16 @@ export function deskView({ editing = false }: { editing?: boolean }) {
     h('div', { class: 'ob-desk__body' },
       marketStripView({ markets: strip }),
       h('div', { class: 'ob-desk__main' },
-        watchlistView({ rows: watchlist, selected: 'BTC-USD', width: sideW, height: mainH }),
-        h('div', { class: 'ob-desk__column' },
-          priceChartView({ symbol: 'BTC-USD', candles: sampleCandles(), width: centreW, height: chartH }),
-          h('div', { class: 'ob-desk__row' },
-            marketCompareView({ series: compare, width: lowerW, height: lowerH }),
-            positionsBalancesView({ width: lowerW, height: lowerH }),
-          ),
-        ),
-        h('div', { class: 'ob-desk__column' },
-          orderBookView({ ...book, width: rightW, height: bookH }),
-          recentTradesView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', trades, width: rightW, height: mainH - bookH - gap }),
-        ),
+        expanded
+          ? widgets[expanded]()
+          : [
+            widgets.watchlist(),
+            h('div', { class: 'ob-desk__column' },
+              widgets.chart(),
+              h('div', { class: 'ob-desk__row' }, widgets.compare(), widgets.account()),
+            ),
+            h('div', { class: 'ob-desk__column' }, widgets.book(), widgets.trades()),
+          ],
       ),
     ),
   );

@@ -9,3 +9,9 @@ export const DeskReadOnly: StoryObj = { name: 'Desk', render: () => <Desk editin
 
 /** Figma: Desk in Edit layout mode: every panel outlined to be moved. */
 export const DeskEditing: StoryObj = { name: 'Desk · Edit layout', render: () => <Desk editing /> };
+
+/** The Chart's Expand: it fills the Desk under the strip; its header reads Restore. */
+export const DeskExpanded: StoryObj = { name: 'Desk · Chart expanded', render: () => <Desk expanded="chart" /> };
+
+/** The Chart's More: its menu open under the header, with markets, link groups and Expand. */
+export const DeskMenu: StoryObj = { name: 'Desk · Chart menu', render: () => <Desk menu="chart" /> };

@@ -2,10 +2,10 @@
 // read-only notice; v2 binds it to authenticated venue accounts.
 import { h } from '../../view';
 import { icon } from '../../icons';
-import { panelView, toolbarView, columnsView } from '../../parts/Panel/Panel.model';
+import { panelView, toolbarView, columnsView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 
-export interface PositionsBalancesProps {
+export interface PositionsBalancesProps extends PanelChrome {
   tab?: string;
   width?: number;
   height?: number;
@@ -21,9 +21,9 @@ export function v2BadgeView() {
   return h('span', { class: 'ob-v2-badge', title: 'Arrives in v2' }, icon('lock', 12), 'v2');
 }
 
-export function positionsBalancesView({ tab = 'Positions', width = 560, height = 240 }: PositionsBalancesProps) {
+export function positionsBalancesView({ tab = 'Positions', width = 560, height = 240, expanded, menu }: PositionsBalancesProps) {
   return panelView(
-    { title: 'Positions & Balances', link: 'none', width, height },
+    { title: 'Positions & Balances', link: 'none', width, height, expanded, menu },
     toolbarView(
       tabsView({ tabs: ['Positions', 'Open Orders', 'Fills', 'Balances'], active: tab, label: 'Account' }),
       h('span', { class: 'ob-spacer' }),

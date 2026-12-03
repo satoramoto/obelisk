@@ -3,7 +3,7 @@
 // different selection than the main chart.
 import { h } from '../../view';
 import { direction, percent } from '../../format';
-import { panelView, toolbarView } from '../../parts/Panel/Panel.model';
+import { panelView, toolbarView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import type { LinkGroup } from '../../parts/PanelHeader/PanelHeader.model';
 
@@ -14,7 +14,7 @@ export interface CompareSeries {
   color: 'amber' | 'violet' | 'cyan' | 'lime' | 'neutral';
 }
 
-export interface MarketCompareProps {
+export interface MarketCompareProps extends PanelChrome {
   series: CompareSeries[];
   period?: string;
   periods?: string[];
@@ -43,6 +43,7 @@ export function compareRange(series: CompareSeries[]): number {
 
 export function marketCompareView({
   series, period = '24H', periods = ['24H', '7D', '30D', 'YTD'], ticks = ['00:00', '06:00', '12:00', '18:00', 'Now'], link = 'cyan', width = 560, height = 340,
+  expanded, menu,
 }: MarketCompareProps) {
   const plotW = width - 2 - AXIS_RIGHT;
   const plotH = height - 2 - HEADER - TOOLBAR - LEGEND - AXIS_BOTTOM;
@@ -53,7 +54,7 @@ export function marketCompareView({
   const path = (points: number[]) => points.map((p, i) => `${i ? 'L' : 'M'}${((i / (points.length - 1)) * plotW).toFixed(1)} ${y(p).toFixed(1)}`).join(' ');
   const levelLabel = (level: number) => (level === 0 ? '0%' : percent(level, 0));
   return panelView(
-    { title: 'Compare', link, width, height },
+    { title: 'Compare', link, width, height, expanded, menu },
     toolbarView(
       tabsView({ tabs: periods, active: period, label: 'Period' }),
       h('span', { class: 'ob-spacer' }),

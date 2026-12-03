@@ -1,12 +1,12 @@
 // Widget/Recent Trades: the tape, newest first, every venue merged unless one is picked. A print
 // at or over the large-trade threshold (in quote currency) is filled in its side's colour.
 import { h } from '../../view';
-import { panelView, toolbarView, columnsView } from '../../parts/Panel/Panel.model';
+import { panelView, toolbarView, columnsView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import { tradeRowView, type TradeRowProps } from '../../parts/TradeRow/TradeRow.model';
 import type { LinkGroup } from '../../parts/PanelHeader/PanelHeader.model';
 
-export interface RecentTradesProps {
+export interface RecentTradesProps extends PanelChrome {
   symbol: string;
   base: string;
   quote: string;
@@ -27,11 +27,12 @@ export function largeLabel(amount: number): string {
 
 export function recentTradesView({
   symbol, base, quote, trades, largeAt = 50_000, largeOnly = false, source = 'Aggregated', link = 'amber', width = 320, height = 440,
+  expanded, menu,
 }: RecentTradesProps) {
   const rows = trades.map((trade) => ({ ...trade, large: trade.price * trade.size >= largeAt }));
   const shown = largeOnly ? rows.filter((row) => row.large) : rows;
   return panelView(
-    { title: 'Trades', symbol, link, width, height },
+    { title: 'Trades', symbol, link, width, height, expanded, menu },
     toolbarView(
       tabsView({ tabs: ['All', largeLabel(largeAt)], active: largeOnly ? largeLabel(largeAt) : 'All', label: 'Filter' }),
       h('span', { class: 'ob-spacer' }),

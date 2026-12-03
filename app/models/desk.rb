@@ -12,6 +12,14 @@ class Desk
   LOWER_W = (CENTRE_W - GAP) / 2
   LOWER_H = MAIN_H - CHART_H - GAP
   BOOK_H = 560
+  FULL_W = 1920 - (GAP * 2)
+
+  # Each widget on the Desk: its name in the address, what draws it, and the method that gives its props.
+  WIDGETS = {
+    "watchlist" => [ Widgets::Watchlist, :watchlist ], "chart" => [ Widgets::PriceChart, :chart ],
+    "compare" => [ Widgets::MarketCompare, :compare ], "account" => [ Widgets::PositionsBalances, :positions ],
+    "book" => [ Widgets::OrderBook, :book ], "trades" => [ Widgets::RecentTrades, :trades ]
+  }.freeze
 
   attr_reader :state
 
@@ -38,21 +46,24 @@ class Desk
   def watchlist
     list = state.tab("watchlist-list", %w[All])
     { rows: quotes.all.map(&:to_h), selected: state.symbol("watchlist"), list: list, lists: %w[All],
-      query: state.query, link: state.link("watchlist"), width: SIDE_W, height: MAIN_H, attrs: attrs("watchlist") }
+      query: state.query, link: state.link("watchlist"), attrs: attrs("watchlist"),
+      **frame("watchlist", SIDE_W, MAIN_H, linkable: true) }
   end
 
   def chart
     chart = Desk::Chart.new(pair("chart"), state.tab("chart-interval", Desk::Chart::INTERVALS.keys, "1m"), now: @now)
     { symbol: state.symbol("chart"), candles: chart.candles, interval: chart.interval,
       intervals: Desk::Chart::INTERVALS.keys, link: state.link("chart"),
-      width: CENTRE_W, height: CHART_H, attrs: attrs("chart"), empty: "No trades saved for this market yet." }
+      **frame("chart", CENTRE_W, CHART_H, markets: symbols, linkable: true), attrs: attrs("chart"),
+      empty: "No trades saved for this market yet." }
   end
 
   def compare
     period = state.tab("compare-period", Desk::Compare::PERIODS.keys)
     compare = Desk::Compare.new(@pairs, period, first: state.symbol("compare"), now: @now)
     { series: compare.series, period: period, periods: Desk::Compare::PERIODS.keys, ticks: compare.ticks,
-      link: state.link("compare"), width: LOWER_W, height: LOWER_H, attrs: attrs("compare") }
+      link: state.link("compare"), attrs: attrs("compare"),
+      **frame("compare", LOWER_W, LOWER_H, markets: symbols, linkable: true) }
   end
 
   # The pair browser over the Desk, while it is open (`browse=open`): the catalog searched and
@@ -68,7 +79,7 @@ class Desk
   end
 
   def positions
-    { tab: state.tab("account-account", Widgets::PositionsBalances::TABS), width: LOWER_W, height: LOWER_H,
+    { tab: state.tab("account-account", Widgets::PositionsBalances::TABS), **frame("account", LOWER_W, LOWER_H),
       attrs: { id: "desk-account", "data-widget": "account" } }
   end
 
@@ -76,17 +87,34 @@ class Desk
     source = state.tab("book-venue", [ "Aggregated", *Parts::VenueTag::VENUES ])
     levels = Desk::Book.new(pair("book"), source)
     { **market("book"), asks: levels.asks, bids: levels.bids, step: 0.01, mix: levels.mix.presence, source: source,
-                        **last_of("book"), width: RIGHT_W, height: BOOK_H }
+                        **last_of("book"), **frame("book", RIGHT_W, BOOK_H, markets: symbols, linkable: true) }
   end
 
   def trades
     large = Widgets::RecentTrades.large_label(50_000)
     { **market("trades"), trades: Desk::Trades.new(pair("trades")).rows,
                           large_only: state.tab("trades-filter", [ "All", large ]) == large,
-                          width: RIGHT_W, height: MAIN_H - BOOK_H - GAP, empty: "No trades in the last 15 minutes." }
+                          **frame("trades", RIGHT_W, MAIN_H - BOOK_H - GAP, markets: symbols, linkable: true),
+                          empty: "No trades in the last 15 minutes." }
+  end
+
+  # The widget that fills the Desk, as what draws it and its props; nil while none is expanded.
+  def expanded
+    klass, props = WIDGETS[state.expanded]
+    [ klass, public_send(props) ] if klass
   end
 
   private
+
+  # A widget's size on the grid, or the whole Desk under the strip while it is expanded; and its menu,
+  # offering `offer` (markets, link groups), while it is open.
+  def frame(widget, width, height, **offer)
+    full = state.expanded == widget
+    { width: full ? FULL_W : width, height: full ? MAIN_H : height, expanded: full,
+      menu: state.menu == widget ? offer : nil }
+  end
+
+  def symbols = @pairs.map(&:symbol)
 
   def quotes = @quotes ||= Desk::Quotes.new(@pairs, now: @now)
 

@@ -39,3 +39,6 @@ export function columnsView(cols: { label: string; width?: number; align?: 'end'
     ),
   );
 }
+
+/** What the Desk sets on a widget's frame: whether it fills the Desk, and its menu while open. */
+export type PanelChrome = Pick<PanelHeaderProps, 'expanded' | 'menu'>;

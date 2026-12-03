@@ -8,6 +8,7 @@ class Desk::State
   GROUP_DEFAULTS = { "amber" => 0, "cyan" => 0, "violet" => 1, "lime" => 2 }.freeze
   WIDGET_LINKS = { "watchlist" => "amber", "chart" => "amber", "book" => "amber", "trades" => "amber",
                    "compare" => "cyan" }.freeze
+  WIDGETS = %w[watchlist chart compare account book trades].freeze
 
   def initialize(params, symbols)
     @params = params.to_h.transform_keys(&:to_s)
@@ -27,6 +28,10 @@ class Desk::State
 
   # A tab's value, if it is one of `tabs`; else `default`.
   def tab(key, tabs, default = tabs.first) = choice(key, tabs, default)
+
+  # The widget that fills the Desk (`expand=chart`), and the widget whose menu is open (`menu=chart`).
+  def expanded = choice("expand", WIDGETS, nil)
+  def menu = choice("menu", WIDGETS, nil)
 
   def query = @params["watchlist-q"].to_s.first(40)
 

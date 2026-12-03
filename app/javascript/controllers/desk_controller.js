@@ -12,6 +12,10 @@ const LINKS = ["none", "amber", "cyan", "violet", "lime"]
 //   a strip market     group-amber=<symbol>
 //   a search box       <widget>-q=<text>                   watchlist-q=sol, browse-q=sol
 //   the + on Watchlist browse=open                          opens the pair browser; Done closes it
+//   a header's Expand  expand=<widget>                      fills the Desk with it; again, or Esc, restores
+//   a header's More    menu=<widget>                        opens its menu (so does the symbol chip); any
+//                                                          other click, or Esc, closes it
+//   a menu's market    as a watchlist row                   a menu's link group: <widget>-link=<group>
 //
 // The pair browser's Watch toggle is the one click that writes: it asks /watches to watch or stop
 // watching the pair, then redraws. The feeds follow the watchlist on their own.
@@ -33,10 +37,16 @@ export default class extends Controller {
   click(event) {
     const target = event.target
     const widget = target.closest("[data-widget]")?.dataset.widget
+    const command = target.closest("[data-command]")
+    if (command && widget) return this.toggle(command.dataset.command === "expand" ? "expand" : "menu", widget)
+    const group = target.closest(".ob-panel-menu__link")
+    if (group && widget) return this.relink(widget, group.dataset.link)
+    const market = target.closest(".ob-panel-menu__market")
+    if (market && widget) return this.pick(widget, market.dataset.symbol)
     const tab = target.closest(".ob-tab")
     if (tab && widget) return this.choose({ [`${widget}-${this.tablist(tab)}`]: tab.textContent })
     const dot = target.closest(".ob-link-dot")
-    if (dot && widget && widget !== "browse") return this.relink(widget, dot)
+    if (dot && widget && widget !== "browse") return this.relink(widget, LINKS[(LINKS.indexOf(dot.dataset.link) + 1) % LINKS.length])
     if (target.closest(".ob-watchlist__add")) return this.choose({ browse: "open" })
     if (target.closest(".ob-pair-browser__done")) return this.choose({ browse: null, "browse-q": null })
     const toggle = target.closest(".ob-pair-row__watch")
@@ -45,6 +55,23 @@ export default class extends Controller {
     if (row && widget) return this.pick(widget, row.querySelector(".ob-watchlist-row__symbol").textContent)
     const item = target.closest(".ob-ticker-item")
     if (item) return this.choose({ "group-amber": item.dataset.symbol })
+    if (this.param("menu")) return this.choose({})
+  }
+
+  // Esc closes an open menu, then restores an expanded widget.
+  key(event) {
+    if (event.key !== "Escape") return
+    if (this.param("menu")) return this.choose({})
+    if (this.param("expand")) return this.choose({ expand: null })
+  }
+
+  // Expand or a menu: opens it on `widget`, or closes it when it is already open there.
+  toggle(name, widget) {
+    this.choose({ [name]: this.param(name) === widget ? null : widget })
+  }
+
+  param(name) {
+    return new URL(location.href).searchParams.get(name)
   }
 
   search(event) {
@@ -67,9 +94,8 @@ export default class extends Controller {
     return tab.closest("[role=tablist]").getAttribute("aria-label").toLowerCase()
   }
 
-  relink(widget, dot) {
-    const next = LINKS[(LINKS.indexOf(dot.dataset.link) + 1) % LINKS.length]
-    const symbol = dot.closest("[data-widget]").dataset.symbol
+  relink(widget, next) {
+    const symbol = this.element.querySelector(`[data-widget="${widget}"]`).dataset.symbol
     this.choose({ [`${widget}-link`]: next, [`${widget}-symbol`]: next === "none" ? symbol : null })
   }
 
@@ -78,8 +104,10 @@ export default class extends Controller {
     this.choose({ [link === "none" ? `${widget}-symbol` : `group-${link}`]: symbol })
   }
 
+  // Sets `changes` in the address and redraws. A menu closes on any choice but its own toggle.
   choose(changes) {
     const url = new URL(location.href)
+    if (!("menu" in changes)) url.searchParams.delete("menu")
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || value === undefined || value === "") url.searchParams.delete(key)
       else url.searchParams.set(key, value)

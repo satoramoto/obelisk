@@ -29,4 +29,13 @@ class Desk::StateTest < ActiveSupport::TestCase
     assert_equal %w[amber BTC-USD], [ state.link("chart"), state.symbol("chart") ]
     assert_equal "1m", state.tab("chart-interval", %w[1m 5m])
   end
+
+  test "one widget may fill the Desk, and one may have its menu open" do
+    state = Desk::State.new({ "expand" => "chart", "menu" => "book" }, SYMBOLS)
+
+    assert_equal %w[chart book], [ state.expanded, state.menu ]
+    unknown = Desk::State.new({ "expand" => "browse", "menu" => "nope" }, SYMBOLS)
+
+    assert_equal [ nil, nil ], [ unknown.expanded, unknown.menu ]
+  end
 end
