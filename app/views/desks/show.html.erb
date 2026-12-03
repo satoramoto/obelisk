@@ -8,6 +8,16 @@
       <div class="ob-desk__main">
         <% if (expanded = @desk.expanded) %>
           <%= expanded.first.html(expanded.last) %>
+        <% elsif @desk.state.arbitrage? %>
+          <%= Widgets::Watchlist.html(@desk.watchlist) %>
+          <div class="ob-desk__column">
+            <%= Widgets::EdgeLadder.html(@desk.edge) %>
+            <%= Widgets::GapLog.html(@desk.gaps) %>
+          </div>
+          <div class="ob-desk__column">
+            <%= Widgets::BookLean.html(@desk.lean) %>
+            <%= Widgets::OrderBook.html(@desk.arbitrage_book) %>
+          </div>
         <% else %>
           <%= Widgets::Watchlist.html(@desk.watchlist) %>
           <div class="ob-desk__column">

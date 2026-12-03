@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { AppBar, MarketCompare, MarketStrip, OrderBook, OrderTicket, PositionsBalances, PriceChart, RecentTrades, Watchlist, PairBrowser } from '../components';
-import { book, compare, markets, pairs, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
+import { AppBar, MarketCompare, MarketStrip, OrderBook, OrderTicket, PositionsBalances, PriceChart, RecentTrades, Watchlist, PairBrowser, EdgeLadder, GapLog, BookLean } from '../components';
+import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, markets, pairs, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
 // The nine widgets of the Figma file's Components page, at their Figma sizes, on sample data.
 const meta: Meta = { title: 'Widgets' };
@@ -116,4 +116,22 @@ export const PairBrowserEmpty: StoryObj<typeof PairBrowser> = {
   name: 'Pair Browser · no match',
   render: (args) => <PairBrowser {...args} />,
   args: { rows: [], query: 'zzz', quote: 'All' },
+};
+
+export const EdgeLadderPearl: StoryObj<typeof EdgeLadder> = {
+  name: 'Edge · PEARL',
+  render: (args) => <EdgeLadder {...args} />,
+  args: { symbol: 'PEARL', venues: edgeVenues, routes: edgeRoutes, size: 1000, width: 900, height: 400 },
+};
+
+export const GapLogPearl: StoryObj<typeof GapLog> = {
+  name: 'Gaps · PEARL',
+  render: (args) => <GapLog {...args} />,
+  args: { symbol: 'PEARL', gaps, hours: gapHours, width: 900, height: 420 },
+};
+
+export const BookLeanPearl: StoryObj<typeof BookLean> = {
+  name: 'Lean · PEARL',
+  render: (args) => <BookLean {...args} />,
+  args: { symbol: 'PEARL', rows: leanRows, leads },
 };

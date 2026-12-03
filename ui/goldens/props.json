@@ -1558,5 +1558,244 @@
     ],
     "query": "sol",
     "note": "3 of 2,431 pairs"
+  },
+  "VenueTag:GT": {
+    "venue": "GT"
+  },
+  "EdgeLadder:PEARL": {
+    "symbol": "PEARL",
+    "venues": [
+      {
+        "venue": "CB",
+        "quote": "USD",
+        "bid": 1.5046,
+        "ask": 1.5075,
+        "spreadBps": 19.3,
+        "bidDepth": 5629,
+        "askDepth": 7547
+      },
+      {
+        "venue": "KR",
+        "quote": "USD",
+        "bid": 1.5046,
+        "ask": 1.5072,
+        "spreadBps": 17.3,
+        "bidDepth": 10093,
+        "askDepth": 11674
+      },
+      {
+        "venue": "GT",
+        "quote": "USDT",
+        "bid": 1.5083,
+        "ask": 1.5096,
+        "spreadBps": 8.6,
+        "bidDepth": 12308,
+        "askDepth": 6951
+      }
+    ],
+    "routes": [
+      {
+        "size": 1000,
+        "buy": "KR",
+        "sell": "GT",
+        "grossBps": 7.3,
+        "netBps": -12.7
+      },
+      {
+        "size": 5000,
+        "buy": "KR",
+        "sell": "GT",
+        "grossBps": 2.1,
+        "netBps": -17.9
+      },
+      {
+        "size": 25000,
+        "buy": "CB",
+        "sell": "KR",
+        "grossBps": -118.4,
+        "netBps": -118.4
+      }
+    ]
+  },
+  "EdgeLadder:par-and-shallow": {
+    "symbol": "PEARL",
+    "venues": [
+      {
+        "venue": "GT",
+        "quote": "USDT",
+        "bid": 1.5083,
+        "ask": 1.5096,
+        "spreadBps": 8.6,
+        "bidDepth": 12308,
+        "askDepth": 6951,
+        "par": true
+      }
+    ],
+    "routes": [],
+    "size": 100000
+  },
+  "GapLog:PEARL": {
+    "symbol": "PEARL",
+    "gaps": [
+      {
+        "time": "16:41:52",
+        "buy": "GT",
+        "sell": "KR",
+        "peakBps": 74.8,
+        "netBps": 54.8,
+        "seconds": 14,
+        "size": 5000,
+        "open": true
+      },
+      {
+        "time": "16:36:10",
+        "buy": "GT",
+        "sell": "CB",
+        "peakBps": 43.9,
+        "netBps": 23.9,
+        "seconds": 21,
+        "size": 1000
+      },
+      {
+        "time": "16:31:16",
+        "buy": "GT",
+        "sell": "KR",
+        "peakBps": 43.6,
+        "netBps": 23.6,
+        "seconds": 9,
+        "size": 1000
+      },
+      {
+        "time": "16:00:04",
+        "buy": "CB",
+        "sell": "KR",
+        "peakBps": 207.5,
+        "netBps": 207.5,
+        "seconds": 95,
+        "size": 25000
+      },
+      {
+        "time": "15:20:31",
+        "buy": "KR",
+        "sell": "GT",
+        "peakBps": 12,
+        "netBps": -8,
+        "seconds": 3,
+        "size": 1000
+      }
+    ],
+    "hours": [
+      0,
+      1,
+      0,
+      0,
+      2,
+      0,
+      1,
+      0,
+      0,
+      0,
+      3,
+      1,
+      0,
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      4,
+      6,
+      2,
+      1,
+      3
+    ]
+  },
+  "GapLog:net-only-empty": {
+    "symbol": "PEARL",
+    "gaps": [
+      {
+        "time": "15:20:31",
+        "buy": "KR",
+        "sell": "GT",
+        "peakBps": 12,
+        "netBps": -8,
+        "seconds": 3,
+        "size": 1000
+      }
+    ],
+    "hours": [
+      0,
+      1,
+      0,
+      0,
+      2,
+      0,
+      1,
+      0,
+      0,
+      0,
+      3,
+      1,
+      0,
+      0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      4,
+      6,
+      2,
+      1,
+      3
+    ],
+    "filter": "Net > 0"
+  },
+  "BookLean:PEARL": {
+    "symbol": "PEARL",
+    "rows": [
+      {
+        "venue": "CB",
+        "imbalance": -0.15,
+        "micropriceBps": -2.1
+      },
+      {
+        "venue": "KR",
+        "imbalance": -0.07,
+        "micropriceBps": 0.6
+      },
+      {
+        "venue": "GT",
+        "imbalance": 0.28,
+        "micropriceBps": 3.4
+      }
+    ],
+    "leads": [
+      {
+        "leader": "CB",
+        "follower": "GT",
+        "lagSeconds": 2,
+        "correlation": 0.41
+      },
+      {
+        "leader": "CB",
+        "follower": "KR",
+        "lagSeconds": 0,
+        "correlation": 0.63
+      }
+    ]
+  },
+  "BookLean:no-leads": {
+    "symbol": "PEARL",
+    "rows": [
+      {
+        "venue": "CB",
+        "imbalance": null,
+        "micropriceBps": 0
+      }
+    ],
+    "leads": [],
+    "band": "1%"
   }
 }

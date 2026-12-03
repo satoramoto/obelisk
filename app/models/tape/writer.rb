@@ -62,6 +62,7 @@ class Tape::Writer
   def write(batch, now: Time.current)
     ActiveRecord::Base.connection_pool.with_connection do
       ActiveRecord::Base.transaction { save(batch, now) }
+      track(now)
     end
     @written += 1
   rescue StandardError => e
@@ -69,6 +70,14 @@ class Tape::Writer
   end
 
   private
+
+  # Follows the exchanges' books crossing each other (Dislocation), apart from the batch: a failure here
+  # is logged and costs no saved message.
+  def track(now)
+    Dislocation.track!(now: now)
+  rescue StandardError => e
+    Rails.logger.error("Dislocations: #{e.class}: #{e.message}")
+  end
 
   def save(batch, now)
     Ticker.record!(batch.ticks, ids: @ids, now: now)

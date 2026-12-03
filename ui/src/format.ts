@@ -26,3 +26,25 @@ export function percent(value: number, decimals = 2): string {
 export function direction(value: number): 'up' | 'down' {
   return value < 0 ? 'down' : 'up';
 }
+
+/** 12.34 → "+12.3 bp", −4 → "−4.0 bp": an edge or a lean in basis points. */
+export function bps(value: number, decimals = 1): string {
+  const text = Math.abs(value).toFixed(decimals) + ' bp';
+  if (value > 0) return '+' + text;
+  if (value < 0) return MINUS + text;
+  return text;
+}
+
+/** 25000 → "$25k", 5630 → "$5.6k", 950 → "$950": dollars, short. */
+export function dollars(value: number): string {
+  if (value < 1000) return '$' + value.toFixed(0);
+  return '$' + (value / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+}
+
+/** 4 → "4s", 72 → "1m 12s", 3720 → "62m": how long something lasted. */
+export function lasted(seconds: number): string {
+  const whole = Math.round(seconds);
+  if (whole < 60) return `${whole}s`;
+  if (whole < 600) return `${Math.floor(whole / 60)}m ${whole % 60}s`;
+  return `${Math.round(whole / 60)}m`;
+}

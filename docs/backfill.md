@@ -35,11 +35,12 @@ It is safe to run while `bin/feeds` or the engine is writing, and as often as yo
 | --- | --- | --- | --- | --- |
 | Coinbase | `GET https://api.coinbase.com/api/v3/brokerage/market/products/{product}/ticker?limit=&start=&end=` ([reference](https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/public/get-public-market-trades)) | 1,000, newest first; `start`/`end` in seconds | 0.15 s | `trade_id`, `price`, `size`, `side`, `time`, as `market_trades` sends them |
 | Kraken | `GET https://api.kraken.com/0/public/Trades?pair=&since=&count=` ([reference](https://docs.kraken.com/api-reference/market-data/get-recent-trades)) | 1,000, oldest first; `since` and `last` in nanoseconds | 1 s | `[price, volume, time, b/s, m/l, misc, trade_id]`; `b` is a buy. Pairs in the older spelling: BTC is XBT, DOGE is XDG (`Exchange::Kraken#rest_pair`) |
+| Gate | `GET https://api.gateio.ws/api/v4/spot/trades?currency_pair=&limit=&from=&to=` ([reference](https://www.gate.com/docs/developers/apiv4/en/#retrieve-market-trades)) | 1,000, newest first; `from`/`to` in seconds | 0.1 s | `id`, `price`, `amount`, `side`, `create_time_ms`, as `spot.trades` sends them |
 | Crypto.com | `GET https://api.crypto.com/exchange/v1/public/get-trades?instrument_name=&count=&start_ts=&end_ts=` ([reference](https://exchange-docs.crypto.com/exchange/v1/rest-ws/index.html)) | 150, newest first; `start_ts`/`end_ts` in nanoseconds | 0.1 s | `d`, `p`, `q`, `s`, `t` (milliseconds), as the `trade` channel sends them |
 
-Coinbase and Crypto.com are read backward a page at a time (`History::Backward`): each page asks for
+Coinbase, Crypto.com and Gate are read backward a page at a time (`History::Backward`): each page asks for
 the trades up to the oldest one already read, and a trade it repeats is left out by its id. If more
-trades share one second (Coinbase) or one millisecond (Crypto.com) than a page holds, the rest of that
+trades share one second (Coinbase, Gate) or one millisecond (Crypto.com) than a page holds, the rest of that
 instant is skipped and counted ("crowded instants may be short").
 
 Each page that fails is tried again after 2, 4 and 8 seconds (`History.attempt`); Kraken answers its

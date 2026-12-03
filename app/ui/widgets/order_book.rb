@@ -1,7 +1,7 @@
 # Widget/Order Book (L2). Aggregated merges price levels from every venue; the tabs switch to one.
 # Depth bars show cumulative size; the footer shows each venue's share of the visible depth.
 class Widgets::OrderBook < Widget
-  VENUE_COLOR = { "CB" => "amber", "KR" => "violet", "CDC" => "cyan" }.freeze
+  VENUE_COLOR = { "CB" => "amber", "KR" => "violet", "CDC" => "cyan", "GT" => "lime" }.freeze
   VENUES = Parts::VenueTag::VENUES
 
   props :symbol, :base, :quote, :asks, :bids, :last, :last_change, :step,

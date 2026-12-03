@@ -10,6 +10,10 @@ module Graph
         argument :base, String
         argument :quote, String
       end
+      field :arbitrage, ArbitrageType, "One coin across the exchanges' dollar markets: its books, routes, gaps, " \
+                                       "lean and leads.", null: false do
+        argument :base, String, "The coin, such as PEARL."
+      end
       field :candles, [ CandleType ], "A market's price history, oldest first.", null: false do
         argument :exchange, String
         argument :symbol, String
@@ -36,6 +40,7 @@ module Graph
       end
 
       def pair(base:, quote:) = Pair.new(base, quote)
+      def arbitrage(base:) = Arbitrage::Ladder.new(base)
 
       def candles(exchange:, symbol:, from:, to: nil, limit: 500)
         Candle.minutes.of(Market.on(exchange).where(symbol: symbol)).between(from, to || Time.current)

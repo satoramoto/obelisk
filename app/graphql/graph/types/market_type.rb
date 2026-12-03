@@ -4,7 +4,7 @@ module Graph
       description "A market we watch: one exchange's symbol for a pair."
 
       field :id, ID, null: false
-      field :exchange, String, "coinbase, kraken or cryptocom.", null: false
+      field :exchange, String, "coinbase, kraken, cryptocom or gate.", null: false
       field :symbol, String, "The exchange's own symbol, as BTC-USD, BTC/USD or BTC_USD.", null: false
       field :base, String, "What is bought and sold, as BTC.", null: false
       field :quote, String, "What it is priced in, as USD.", null: false

@@ -44,7 +44,7 @@ class DeskTest < ActiveSupport::TestCase
 
     assert_equal [ [ 112.0, 3.0 ], [ 111.0, 1.0 ] ], book[:asks]
     assert_equal [ [ 109.0, 3.0 ], [ 108.0, 1.0 ] ], book[:bids]
-    assert_equal({ CB: 50, KR: 50, CDC: 0 }, book[:mix])
+    assert_equal({ CB: 50, KR: 50, CDC: 0, GT: 0 }, book[:mix])
     assert_equal [ [ 112.0, 3.0 ] ], desk("book-venue" => "KR").book[:asks]
   end
 
@@ -79,6 +79,27 @@ class DeskTest < ActiveSupport::TestCase
       widget = "Widgets::#{name}".constantize
       assert_predicate widget.html(props), :present?
     end
+  end
+
+  test "the Arbitrage layout shows the amber market's coin across exchanges, in widgets it can draw" do
+    book(%w[kraken BTC/USD], bids: [ [ 113.0, 20.0 ] ], asks: [ [ 114.0, 20.0 ] ])
+    book(%w[coinbase BTC-USD], bids: [ [ 109.0, 20.0 ] ], asks: [ [ 111.0, 20.0 ] ])
+    Dislocation.track!(bases: %w[BTC], fees: Arbitrage::Fees.new("coinbase" => 0, "kraken" => 0), now: @now)
+    d = desk("layout" => "Arbitrage", "edge-size" => "$1k", "lean-band" => "1%")
+
+    assert_predicate d.state, :arbitrage?
+    assert_equal "Arbitrage", d.app_bar[:layout]
+    assert_equal [ %w[CB KR], "BTC" ], [ d.edge[:venues].pluck(:venue), d.edge[:symbol] ]
+    assert_equal({ size: 1000, buy: "CB", sell: "KR" }, d.edge[:routes].first.slice(:size, :buy, :sell))
+    assert_equal([ %w[CB KR] ], d.gaps[:gaps].map { |gap| gap.values_at(:buy, :sell) })
+    assert_equal "1%", d.lean[:band]
+    { EdgeLadder: d.edge, GapLog: d.gaps, BookLean: d.lean, OrderBook: d.arbitrage_book }.each do |name, props|
+      assert_predicate "Widgets::#{name}".constantize.html(props), :present?
+    end
+  end
+
+  test "an unknown layout falls back to the Desk" do
+    assert_equal "Desk", desk("layout" => "Nope").state.layout
   end
 
   test "the pair browser is closed until asked for, then shows the catalog with what is watched" do

@@ -10,6 +10,7 @@ const LINKS = ["none", "amber", "cyan", "violet", "lime"]
 //   a link dot         <widget>-link=<next group>          cycles none, amber, cyan, violet, lime
 //   a watchlist row    group-<its link>=<symbol>           or watchlist-symbol when it is in none
 //   a strip market     group-amber=<symbol>
+//   a layout tab       layout=Arbitrage                    the App Bar's layouts; Desk is the default
 //   a search box       <widget>-q=<text>                   watchlist-q=sol, browse-q=sol
 //   the + on Watchlist browse=open                          opens the pair browser; Done closes it
 //   a header's Expand  expand=<widget>                      fills the Desk with it; again, or Esc, restores
@@ -37,6 +38,8 @@ export default class extends Controller {
   click(event) {
     const target = event.target
     const widget = target.closest("[data-widget]")?.dataset.widget
+    const layout = target.closest(".ob-app-bar__layouts .ob-tab")
+    if (layout) return this.choose({ layout: layout.textContent === "Desk" ? null : layout.textContent, expand: null })
     const command = target.closest("[data-command]")
     if (command && widget) return this.toggle(command.dataset.command === "expand" ? "expand" : "menu", widget)
     const group = target.closest(".ob-panel-menu__link")

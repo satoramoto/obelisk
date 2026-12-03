@@ -21,6 +21,9 @@ import { positionsBalancesView } from './widgets/PositionsBalances/PositionsBala
 import { orderTicketView } from './widgets/OrderTicket/OrderTicket.model';
 import { appBarView } from './widgets/AppBar/AppBar.model';
 import { pairBrowserView } from './widgets/PairBrowser/PairBrowser.model';
+import { edgeLadderView } from './widgets/EdgeLadder/EdgeLadder.model';
+import { gapLogView } from './widgets/GapLog/GapLog.model';
+import { bookLeanView } from './widgets/BookLean/BookLean.model';
 
 export const PanelHeader = part(panelHeaderView, 'PanelHeader');
 export const ChangeBadge = part(changeBadgeView, 'ChangeBadge');
@@ -42,6 +45,9 @@ export const PositionsBalances = part(positionsBalancesView, 'PositionsBalances'
 export const OrderTicket = part(orderTicketView, 'OrderTicket');
 export const AppBar = part(appBarView, 'AppBar');
 export const PairBrowser = part(pairBrowserView, 'PairBrowser');
+export const EdgeLadder = part(edgeLadderView, 'EdgeLadder');
+export const GapLog = part(gapLogView, 'GapLog');
+export const BookLean = part(bookLeanView, 'BookLean');
 
 import { deskView } from './layouts/Desk.model';
 export const Desk = live(deskView, 'Desk');

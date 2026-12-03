@@ -4,7 +4,7 @@ module Graph
       description "One exchange's trades in one bucket (1s, 1m or 1h), from TimescaleDB's continuous aggregates. " \
                   "Ours, worked out from the exchange's trades."
 
-      field :exchange, String, "coinbase, kraken or cryptocom.", null: false
+      field :exchange, String, "coinbase, kraken, cryptocom or gate.", null: false
       field :time, GraphQL::Types::ISO8601DateTime, "When the bucket opens.", null: false
       field :open, Float, "The first trade's price, in the quote currency.", null: false
       field :high, Float, "The highest trade price.", null: false

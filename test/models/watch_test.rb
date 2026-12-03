@@ -11,7 +11,8 @@ class WatchTest < ActiveSupport::TestCase
   test "each exchange is to hear every listing of a watched pair, and nothing else" do
     Watch.start!("btc", "usd")
 
-    assert_equal({ "coinbase" => %w[BTC-USD], "kraken" => %w[BTC/USD], "cryptocom" => [] }, Watch.symbols_by_exchange)
+    assert_equal({ "coinbase" => %w[BTC-USD], "kraken" => %w[BTC/USD], "cryptocom" => [], "gate" => [] },
+                 Watch.symbols_by_exchange)
   end
 
   test "watching a pair twice is one watch; stopping removes it" do
@@ -20,7 +21,8 @@ class WatchTest < ActiveSupport::TestCase
     assert_equal 1, Watch.count
     Watch.stop!("eth", "usd")
 
-    assert_equal({ "coinbase" => [], "kraken" => [], "cryptocom" => [] }, Watch.symbols_by_exchange)
+    assert_equal({ "coinbase" => [], "kraken" => [], "cryptocom" => [], "gate" => [] },
+                 Watch.symbols_by_exchange)
   end
 
   test "the watched pairs are in the order they were added" do

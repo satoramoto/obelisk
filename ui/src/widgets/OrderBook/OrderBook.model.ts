@@ -37,7 +37,7 @@ export function cumulative(levels: [number, number][]): number[] {
   return levels.map(([, size]) => (sum += size));
 }
 
-export const VENUE_COLOR: Record<Venue, LinkGroup> = { CB: 'amber', KR: 'violet', CDC: 'cyan' };
+export const VENUE_COLOR: Record<Venue, LinkGroup> = { CB: 'amber', KR: 'violet', CDC: 'cyan', GT: 'lime' };
 
 export function orderBookView({
   symbol, base, quote, asks, bids, last, lastChange, step, mix, source = 'Aggregated', link = 'amber', width = 320, height = 520, decimals = 2,
