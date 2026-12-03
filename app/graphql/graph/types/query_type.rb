@@ -24,6 +24,11 @@ module Graph
         argument :query, String, required: false, default_value: ""
         argument :quote, String, "A quote currency, or All.", required: false, default_value: "All"
       end
+      field :cost_basis, CostBasisType, "Satoshi's lots and gains from their own fills, under one strategy.",
+            null: false do
+        argument :strategy, StrategyType, required: false, default_value: "fifo"
+        argument :pooling, PoolingType, required: false, default_value: "universal"
+      end
 
       def markets(exchange: nil)
         scope = Market.with_ticker.ordered
@@ -40,6 +45,7 @@ module Graph
       def feeds = Feed.ordered.to_a
       def watchlist = Pair.watched
       def catalog(query:, quote:) = PairCatalog.new(query: query, quote: quote).rows
+      def cost_basis(strategy:, pooling:) = CostBasis.new(Fill.chronological, strategy: strategy, pooling: pooling)
     end
   end
 end
