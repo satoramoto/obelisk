@@ -1,0 +1,26 @@
+#!/bin/sh
+# What the Claude desktop app's Browser pane runs for "obelisk" (.claude/launch.json): the same
+# `bin/dev --engine` on PostgreSQL, from the bare environment the pane gives it (no shell profile).
+# It puts rustup's cargo and mise's Ruby on PATH, brings the database up, prepares it, then hands over to bin/dev.
+# Extra arguments go to bin/dev (`bin/preview --no-feeds`). `bin/preview --sqlite` is plain bin/dev.
+set -e
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.cargo/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+if [ "$1" = "--sqlite" ]; then
+  shift
+  exec mise exec -- bin/dev "$@"
+fi
+
+# Up is a no-op when the database already runs.
+if command -v podman >/dev/null 2>&1; then podman compose up -d postgres; else docker compose up -d postgres; fi
+
+export OBELISK_DATABASE=postgres
+# A database that has just started refuses connections for a few seconds.
+tries=0
+until mise exec -- bin/rails db:prepare; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 10 ] || exit 1
+  sleep 2
+done
+exec mise exec -- bin/dev --engine "$@"
