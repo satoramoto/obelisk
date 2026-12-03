@@ -160,7 +160,8 @@ written here: add each with its citation when the feeds run against the live exc
 - Crypto.com's `book.update` shape: the live feed sent only snapshots, so `cryptocom/book_update.json`
   is still the reference's shape. Every other saved message was compared with a live capture on
   2026-12-01.
-- Whether Coinbase's `market_trades` `side` is the taker's or the maker's side.
+- Whether Coinbase's `market_trades` `side` is the taker's or the maker's side. Its REST ticker's is
+  documented as the maker's; a backfill beside the feed compares the two (`docs/backfill.md`).
 - Kraken's book checksum.
 - No drift gauge yet: the feeds have no second source to compare against. When there is a REST read of
   each ticker, the gap between the two is the drift.

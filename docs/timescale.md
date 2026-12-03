@@ -55,6 +55,9 @@ The settings, read from the environment when the policies are applied:
 | `OBELISK_HOT` | `5 minutes` | how old a chunk must be before it is compressed |
 | `OBELISK_RAW_RETENTION` | `7 days` | when raw trades and quotes are dropped |
 
+Trades older than the refresh policies look back (a backfill, `docs/backfill.md`) are folded into the
+bars by `Timescale.refresh_bars!`.
+
 After changing one, `bin/rails timescale:setup` applies it (it is idempotent). A new chunk size applies
 to chunks made from then on.
 

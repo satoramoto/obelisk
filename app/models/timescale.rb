@@ -97,6 +97,16 @@ module Timescale
     SQL
   end
 
+  # Works out the trade bars from `from` on now, smallest first, as each size is rolled up from the one
+  # under it. The refresh policies look back minutes to a day, so trades saved for an older time
+  # (Backfill) are only folded in here. Not inside a transaction: Timescale refuses one.
+  def refresh_bars!(from, connection = ActiveRecord::Base.connection)
+    start = from.utc.beginning_of_hour.iso8601
+    %w[trade_bars_1s trade_bars_1m trade_bars_1h].each do |view|
+      connection.execute("CALL refresh_continuous_aggregate('#{view}', '#{start}'::timestamptz, NULL)")
+    end
+  end
+
   # Lines for `bin/rails timescale:status`: each hypertable's chunks and compression, then each job.
   def status(connection = ActiveRecord::Base.connection)
     tables = HYPERTABLES.keys.map do |table|

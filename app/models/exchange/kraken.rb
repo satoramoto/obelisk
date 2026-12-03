@@ -52,6 +52,28 @@ class Exchange::Kraken
     end
   end
 
+  # A pair's public trades from a time on, oldest first, 1,000 a page (docs/backfill.md, "Kraken").
+  # Kraken's REST spells some assets the older way (BTC is XBT, DOGE is XDG) and its pairs without a
+  # slash. Each page's `last` is where the next begins, in nanoseconds.
+  TRADES = "https://api.kraken.com/0/public/Trades".freeze
+  HISTORY_PAGE = 1000
+  REST_ASSETS = { "BTC" => "XBT", "DOGE" => "XDG" }.freeze
+  # Its public REST allows about one request a second.
+  def history_pause = 1.0
+
+  # Pages of Prints over `span` (a Range of Times), oldest first.
+  def history(symbol, span, get:, **)
+    Enumerator.new do |pages|
+      since = (span.begin.to_r * 1_000_000_000).to_i
+      while since
+        prints, since = forward(get, symbol, span, since)
+        pages << prints if prints.any?
+      end
+    end
+  end
+
+  def rest_pair(symbol) = pair(symbol).map { |asset| REST_ASSETS.fetch(asset, asset) }.join
+
   def answer(_message) = nil
   def reset! = nil
 
@@ -96,6 +118,34 @@ class Exchange::Kraken
   def to_print(trade, _snapshot)
     Print.new(key: key(trade["symbol"]), at: Exchange.time(trade["timestamp"]), price: Exchange.number(trade["price"]),
               size: Exchange.number(trade["qty"]), side: trade["side"], trade_id: trade["trade_id"].to_s)
+  end
+
+  # One page from `since`: its trades before the span's end, and where the next page begins, nil when
+  # this one is the last.
+  def forward(get, symbol, span, since)
+    trades, last = History.attempt { trades_page(get, symbol, since) }
+    prints = trades.map { |trade| rest_print(symbol, trade) }
+    kept = prints.select { |print| print.at < span.end }
+    done = trades.size < HISTORY_PAGE || kept.size < prints.size || last.to_i <= since
+    [ kept, (last.to_i unless done) ]
+  end
+
+  # One page of the REST trade history: its trades, and `last`. Kraken answers 200 with its error in
+  # `error`, as for its rate limit, which raises here so History.attempt tries again. Times are read
+  # as decimals, so a trade's time is its microsecond, as the WebSocket's is.
+  def trades_page(get, symbol, since)
+    query = { pair: rest_pair(symbol), since: since, count: HISTORY_PAGE }.to_query
+    body = JSON.parse(get.call("#{TRADES}?#{query}"), decimal_class: BigDecimal)
+    raise Catalog::Error, "kraken: #{body["error"].join(", ")}" if body["error"].present?
+
+    result = body["result"] || {}
+    [ result.except("last").values.first || [], result["last"] ]
+  end
+
+  # [price, volume, time, b or s, m or l, misc, trade_id]: b is a buy, s a sell, by the taker as on the WebSocket.
+  def rest_print(symbol, (price, volume, time, side, _type, _misc, trade_id))
+    Print.new(key: key(symbol), at: Time.at(time.to_r.round(6)).utc, price: Exchange.number(price),
+              size: Exchange.number(volume), side: side == "b" ? "buy" : "sell", trade_id: trade_id.to_s)
   end
 
   def key(symbol) = [ name, symbol ]

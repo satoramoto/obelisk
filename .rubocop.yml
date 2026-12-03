@@ -80,5 +80,6 @@ Style/ClassAndModuleChildren:
     - "test/test_helper.rb"
 
 # The feeds save in bulk, one statement a table a second, and their rows have no validations to skip.
+# The backfill does too, with insert_all, which leaves a row already there as it is.
 Rails/SkipsModelValidations:
-  AllowedMethods: [upsert_all]
+  AllowedMethods: [upsert_all, insert_all]

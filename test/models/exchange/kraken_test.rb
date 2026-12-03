@@ -60,4 +60,36 @@ class Exchange::KrakenTest < ActiveSupport::TestCase
     assert_empty @kraken.read(saved("kraken/heartbeat"))
     assert_nil @kraken.answer(saved("kraken/heartbeat"))
   end
+
+  SPAN = Time.utc(2026, 12, 1, 18, 29, 30)...Time.utc(2026, 12, 1, 18, 33, 20)
+
+  # Answers every request with one saved page, and keeps the URLs asked for.
+  def history(exchange, symbol, page)
+    asked = []
+    prints = exchange.history(symbol, SPAN, get: ->(url) { (asked << url) && saved_text(page) }).to_a.sole
+    [ prints, asked ]
+  end
+
+  test "reads its REST trade history as its WebSocket's trades: the same trade, the same id, time and side" do
+    prints, asked = history(@kraken, "BTC/USD", "kraken/trades")
+
+    assert_equal @kraken.read(saved("kraken/trade")).sole, prints.first
+    assert_equal [ "81234568", Time.utc(2026, 12, 1, 18, 30, Rational("39.1")), 96_499.9, 1.25, "sell" ],
+                 prints.last.to_h.values_at(:trade_id, :at, :price, :size, :side)
+    assert_equal [ "https://api.kraken.com/0/public/Trades?count=1000&pair=XBTUSD&since=#{SPAN.begin.to_i}000000000" ],
+                 asked
+  end
+
+  test "asks its REST for a pair in the older spelling" do
+    assert_equal(%w[XBTUSD XDGUSD SOLUSD], %w[BTC/USD DOGE/USD SOL/USD].map { |symbol| @kraken.rest_pair(symbol) })
+  end
+
+  test "raises the error its REST answers with, so the request is tried again" do
+    stub_const(History, :TRIES, 1) do
+      error = assert_raises(Catalog::Error) do
+        @kraken.history("BTC/USD", SPAN, get: ->(_url) { '{"error":["EAPI:Rate limit exceeded"]}' }).to_a
+      end
+      assert_equal "kraken: EAPI:Rate limit exceeded", error.message
+    end
+  end
 end

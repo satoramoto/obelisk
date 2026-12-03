@@ -33,6 +33,23 @@ class Exchange::Coinbase
   # Every spot product Coinbase trades now, from its catalog: { symbol:, base:, quote:, name: }.
   def catalog(get:, **) = listings(JSON.parse(get.call(CATALOG)))
 
+  # A product's public trades between two times, newest first (docs/backfill.md, "Coinbase"). `end`
+  # is in whole seconds, so a page asks up to the end of the second its oldest trade is in, and
+  # History leaves out what it already has.
+  TRADES = "https://api.coinbase.com/api/v3/brokerage/market/products/%<symbol>s/ticker?%<query>s".freeze
+  HISTORY_PAGE = 1000
+  # Its public REST allows 10 requests a second; a page every 0.15 s stays under it.
+  def history_pause = 0.15
+
+  # Pages of Prints over `span` (a Range of Times), newest first.
+  def history(symbol, span, get:, skipped: [ 0 ])
+    History.backward(span, page: HISTORY_PAGE, step: 1, skipped: skipped) do |before|
+      query = { limit: HISTORY_PAGE, start: span.begin.to_i, end: before.to_i + 1 }.to_query
+      body = History.attempt { JSON.parse(get.call(format(TRADES, symbol: symbol, query: query))) }
+      (body["trades"] || []).map { |trade| to_print(trade) }
+    end
+  end
+
   def listings(body)
     (body["products"] || []).filter_map do |product|
       next unless tradable?(product)
@@ -95,11 +112,14 @@ class Exchange::Coinbase
   end
 
   def prints(event, _timestamp)
-    (event["trades"] || []).map do |trade|
-      Print.new(key: key(trade["product_id"]), at: Exchange.time(trade["time"]),
-                price: Exchange.number(trade["price"]), size: Exchange.number(trade["size"]),
-                side: trade["side"].to_s.downcase, trade_id: trade["trade_id"].to_s)
-    end
+    (event["trades"] || []).map { |trade| to_print(trade) }
+  end
+
+  # The WebSocket's market_trades and the REST ticker send a trade in the same fields.
+  def to_print(trade)
+    Print.new(key: key(trade["product_id"]), at: Exchange.time(trade["time"]),
+              price: Exchange.number(trade["price"]), size: Exchange.number(trade["size"]),
+              side: trade["side"].to_s.downcase, trade_id: trade["trade_id"].to_s)
   end
 
   def key(symbol) = [ name, symbol ]

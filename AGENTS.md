@@ -25,6 +25,7 @@ first, a trading interface later. It follows the rules opal settled in its best-
     bin/setup          # gems, the database, then bin/dev
     bin/dev            # the web server and the feeds side by side; --no-feeds for the web alone
     bin/feeds          # the feeds alone
+    bin/rails backfill:trades   # the last 72 hours of every watched market, from REST (docs/backfill.md)
     bin/dev --engine   # with the Rust engine hearing Coinbase (PostgreSQL only; docs/engine.md)
     cd engine && cargo test   # the engine's tests
     bin/ci             # what CI runs: style, security, tests
