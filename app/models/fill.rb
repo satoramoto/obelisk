@@ -1,7 +1,9 @@
 # One fill of one of Satoshi's own orders, as the exchange's account API reported it (docs/cost-basis.md):
-# Coinbase's historical fills, Kraken's TradesHistory, Crypto.com's get-trades. `message` keeps the
+# Coinbase's historical fills or Kraken's TradesHistory (Fill::Reading). `message` keeps the
 # exchange's own record; the columns are what CostBasis reads from it. Amounts are exact decimals.
 class Fill < ApplicationRecord
+  include Fill::Reading
+
   SIDES = %w[buy sell].freeze
 
   attribute :quantity, ExactDecimal.new
@@ -15,6 +17,19 @@ class Fill < ApplicationRecord
   validates :fee, numericality: { greater_than_or_equal_to: 0 }
 
   scope :chronological, -> { order(:executed_at, :id) }
+
+  # When the newest fill saved from `venue` executed: where its next sync starts.
+  def self.newest(venue) = where(venue: venue).maximum(:executed_at)
+
+  # Saves rows from Fill::Reading, one statement; a fill already saved is left as it was. How many were new.
+  # Each row is validated first, so nothing the statement saves skips the rules above.
+  def self.record!(venue, rows)
+    rows = rows.map { |row| row.merge(venue: venue) }
+    return 0 if rows.empty?
+
+    rows.each { |row| new(row).validate! }
+    insert_all(rows, unique_by: %i[venue fill_id], returning: %i[id]).length
+  end
 
   def buy? = side == "buy"
 
