@@ -37,6 +37,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const CASES: Record<string, [(props: any) => Node, object]> = {
   'PanelHeader:linked': [panelHeaderView, { title: 'Order Book', symbol: 'BTC-USD', link: 'amber' }],
   'PanelHeader:unlinked': [panelHeaderView, { title: 'Positions & Balances' }],
+  'PanelHeader:expanded-menu': [panelHeaderView, { title: 'Chart', symbol: 'ETH-USD', link: 'cyan', expanded: true, menu: { markets: ['BTC-USD', 'ETH-USD'], linkable: true } }],
   'ChangeBadge:up': [changeBadgeView, { change: 2.41 }],
   'ChangeBadge:down': [changeBadgeView, { change: -3.12 }],
   'Tabs:interval': [tabsView, { tabs: ['1m', '1H', '1D'], active: '1H', label: 'Interval' }],
@@ -53,6 +54,7 @@ const CASES: Record<string, [(props: any) => Node, object]> = {
   'MarketStrip:live': [marketStripView, { markets: strip }],
   'MarketCompare:24H': [marketCompareView, { series: compare }],
   'PositionsBalances:read-only': [positionsBalancesView, {}],
+  'PositionsBalances:expanded': [positionsBalancesView, { width: 1904, height: 956, expanded: true, menu: {} }],
   'OrderTicket:reserved': [orderTicketView, { symbol: 'BTC-USD', base: 'BTC', quote: 'USD', last: 97412.5 }],
   'AppBar:live': [appBarView, { layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }],
   'PairBrowser:searching': [pairBrowserView, { rows: pairs, query: 'sol', note: '3 of 2,431 pairs' }],

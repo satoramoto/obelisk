@@ -2,12 +2,12 @@
 // row loads that market into the widget's link group.
 import { h } from '../../view';
 import { icon } from '../../icons';
-import { panelView, toolbarView, columnsView } from '../../parts/Panel/Panel.model';
+import { panelView, toolbarView, columnsView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import { watchlistRowView, type WatchlistRowProps } from '../../parts/WatchlistRow/WatchlistRow.model';
 import type { LinkGroup } from '../../parts/PanelHeader/PanelHeader.model';
 
-export interface WatchlistProps {
+export interface WatchlistProps extends PanelChrome {
   rows: Omit<WatchlistRowProps, 'selected'>[];
   selected?: string;
   list?: string;
@@ -20,11 +20,12 @@ export interface WatchlistProps {
 
 export function watchlistView({
   rows, selected, list = 'Favorites', lists = ['Favorites', 'Majors', 'DeFi', 'L2', 'All'], query = '', link = 'amber', width = 300, height = 520,
+  expanded, menu,
 }: WatchlistProps) {
   const needle = query.trim().toLowerCase();
   const shown = needle ? rows.filter((row) => `${row.symbol} ${row.name}`.toLowerCase().includes(needle)) : rows;
   return panelView(
-    { title: 'Watchlist', link, width, height },
+    { title: 'Watchlist', link, width, height, expanded, menu },
     h('div', { class: 'ob-watchlist__search' },
       h('label', { class: 'ob-search' },
         icon('search', 14),

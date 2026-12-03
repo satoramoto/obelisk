@@ -55,6 +55,8 @@ Desk (`Desk::State`; `desk_controller.js` only changes the address and asks for 
 | `chart-link=violet` | a widget's link group; clicking its dot cycles none, amber, cyan, violet, lime |
 | `chart-symbol=SOL-USD` | a widget's own market while it is in none |
 | `chart-interval=5m`, `book-venue=KR`, `compare-period=7D`, `account-account=Fills`, `watchlist-q=sol` | a widget's tabs and search |
+| `expand=chart` | the widget that fills the Desk under the strip: its header's Expand (or the menu's); Restore, or Esc, puts it back |
+| `menu=chart` | the widget whose menu is open: its More, or its symbol chip. The menu picks the widget's market (as a Watchlist row does), sets its link group directly, and expands it. Any other click, or Esc, closes it |
 
 The Watchlist, Chart, Order Book and Trades start in amber; Compare starts in cyan and draws its
 group's market first.

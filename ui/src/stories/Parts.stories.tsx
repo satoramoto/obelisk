@@ -15,6 +15,16 @@ export const PanelHeaders: StoryObj = {
     <div style={column}>
       {linkGroups.map((link) => <PanelHeader key={link} title="Order Book" symbol="BTC-USD" link={link} />)}
       <PanelHeader title="Watchlist" link="amber" />
+      <PanelHeader title="Chart" symbol="BTC-USD" link="amber" expanded />
+    </div>
+  ),
+};
+
+/** More, open: the widget's market, its link group, and Expand. */
+export const PanelMenu: StoryObj = {
+  render: () => (
+    <div style={{ ...column, paddingBottom: 280 }}>
+      <PanelHeader title="Order Book" symbol="BTC-USD" link="amber" menu={{ markets: watchlist.map((row) => row.symbol), linkable: true }} />
     </div>
   ),
 };

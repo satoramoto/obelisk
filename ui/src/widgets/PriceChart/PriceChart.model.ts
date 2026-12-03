@@ -8,11 +8,11 @@
 import { h } from '../../view';
 import { price } from '../../format';
 import type { Candle } from '../../fixtures/sample';
-import { panelView, toolbarView } from '../../parts/Panel/Panel.model';
+import { panelView, toolbarView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import type { LinkGroup } from '../../parts/PanelHeader/PanelHeader.model';
 
-export interface PriceChartProps {
+export interface PriceChartProps extends PanelChrome {
   symbol: string;
   candles: Candle[];
   interval?: string;
@@ -83,13 +83,14 @@ export function priceChartView({
   width = 760,
   height = 460,
   decimals = 2,
+  expanded, menu,
 }: PriceChartProps) {
   const last = candles[candles.length - 1];
   const ohlc: [string, number, string?][] = [
     ['O', last.open], ['H', last.high], ['L', last.low], ['C', last.close, last.close >= last.open ? 'ob-up' : 'ob-down'],
   ];
   return panelView(
-    { title: 'Chart', symbol, link, width, height },
+    { title: 'Chart', symbol, link, width, height, expanded, menu },
     toolbarView(
       tabsView({ tabs: intervals, active: interval, label: 'Interval' }),
       h('span', { class: 'ob-toolbar__rule' }),

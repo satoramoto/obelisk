@@ -43,7 +43,7 @@ export function pairBrowserView({
   rows, query = '', quote = 'USD', quotes = ['USD', 'USDC', 'USDT', 'EUR', 'BTC', 'All'], note, width = 560, height = 640,
 }: PairBrowserProps) {
   return panelView(
-    { title: 'Add markets', width, height },
+    { title: 'Add markets', width, height, actions: false },
     h('div', { class: 'ob-watchlist__search' },
       h('label', { class: 'ob-search' },
         icon('search', 14),

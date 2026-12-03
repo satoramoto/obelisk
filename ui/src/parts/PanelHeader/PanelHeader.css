@@ -1,8 +1,22 @@
 /* Panel Header: 36 tall, 10 across, 8 between, a hairline under it. */
-.ob-panel-header { display: flex; align-items: center; gap: var(--space-sm); height: 36px; padding: 0 10px; flex: none; background: var(--bg-panel); border-bottom: 1px solid var(--border-default); color: var(--text-secondary); }
+.ob-panel-header { position: relative; z-index: 2; display: flex; align-items: center; gap: var(--space-sm); height: 36px; padding: 0 10px; flex: none; background: var(--bg-panel); border-bottom: 1px solid var(--border-default); color: var(--text-secondary); }
 .ob-panel-header__title { margin: 0; font-size: 12px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
 .ob-panel-header__drag { cursor: grab; display: flex; }
-.ob-panel-header__action { display: flex; cursor: pointer; }
-.ob-panel-header__action:hover, .ob-panel-header__drag:hover { color: var(--text-primary); }
-.ob-link-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ob-link, var(--border-strong)); }
-.ob-symbol-chip { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 2px 6px; border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
+.ob-panel-header__action { display: flex; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.ob-panel-header__action:hover, .ob-panel-header__drag:hover, .ob-panel-header__action[aria-expanded="true"], .ob-panel-header__action[aria-pressed="true"] { color: var(--text-primary); }
+.ob-link-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ob-link, var(--border-strong)); cursor: pointer; }
+.ob-symbol-chip { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 2px 6px; border: 0; border-radius: var(--radius-sm); background: var(--bg-raised); color: var(--text-secondary); font-size: 11px; white-space: nowrap; cursor: pointer; }
+.ob-symbol-chip:hover, .ob-symbol-chip[aria-expanded="true"] { color: var(--text-primary); background: var(--bg-hover); }
+
+/* Panel Menu: More's menu, under the header's right edge, over the widget's body. */
+.ob-panel-menu { position: absolute; top: calc(100% + 4px); right: 6px; display: flex; flex-direction: column; gap: 2px; width: 200px; padding: var(--space-xs); background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 12px 32px rgb(0 0 0 / 0.4); }
+.ob-panel-menu__label { padding: 6px 8px 2px; font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.ob-panel-menu__markets { display: flex; flex-direction: column; max-height: 140px; overflow-y: auto; }
+.ob-panel-menu__market, .ob-panel-menu__item { display: flex; align-items: center; gap: var(--space-sm); padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: 12px; text-align: left; cursor: pointer; }
+.ob-panel-menu__item { font-family: var(--font-sans); }
+.ob-panel-menu__market:hover, .ob-panel-menu__item:hover, .ob-panel-menu__link:hover { background: var(--bg-hover); color: var(--text-primary); }
+.ob-panel-menu__market[aria-checked="true"] { color: var(--accent-default); }
+.ob-panel-menu__links { display: flex; gap: var(--space-xs); padding: 4px 8px 6px; }
+.ob-panel-menu__link { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; cursor: pointer; }
+.ob-panel-menu__link::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ob-link, var(--border-strong)); }
+.ob-panel-menu__link[aria-checked="true"] { border-color: var(--border-strong); background: var(--bg-hover); }

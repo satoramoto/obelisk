@@ -19,6 +19,9 @@ module Icons
     expand: [
       { d: "M12.5 6.5V3.5H9.5M12.5 3.5L9 7M3.5 9.5V12.5H6.5M3.5 12.5L7 9", mode: :stroke, width: 1.3, cap: true, join: true }
     ],
+    collapse: [
+      { d: "M9.5 3.5V6.5H12.5M9.5 6.5L13 3M6.5 12.5V9.5H3.5M6.5 9.5L3 13", mode: :stroke, width: 1.3, cap: true, join: true }
+    ],
     chevron: [
       { d: "M4.5 6.5L8 10L11.5 6.5", mode: :stroke, width: 1.4, cap: true, join: true }
     ],

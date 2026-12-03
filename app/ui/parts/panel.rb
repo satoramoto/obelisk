@@ -2,7 +2,10 @@
 # `reserved` is the v2 slot drawn in v1 (Order Ticket). `attrs` are the Desk's own (an id, what its
 # controller reads) and come after the part's, so the goldens do not see them.
 class Parts::Panel < Part
-  props :title, link: "none", symbol: nil, width: nil, height: nil, reserved: false, label: nil, attrs: {}
+  HEADER = %i[title link symbol expanded menu actions].freeze
+
+  props :title, link: "none", symbol: nil, expanded: false, menu: nil, actions: true,
+                width: nil, height: nil, reserved: false, label: nil, attrs: {}
 
   # The strip under a header: tabs on the left, a control or a note on the right.
   def self.toolbar(*children) = Markup.el("div", { class: "ob-toolbar" }, children)
@@ -20,7 +23,7 @@ class Parts::Panel < Part
   def html(*body)
     el("section", { class: cx("ob-panel", reserved && "ob-panel--reserved"), style: dimensions.presence,
                     "aria-label": label || title, **attrs },
-       Parts::PanelHeader.html(title: title, link: link, symbol: symbol), body)
+       Parts::PanelHeader.html(props.slice(*HEADER)), body)
   end
 
   private

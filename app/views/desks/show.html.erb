@@ -1,23 +1,27 @@
 <% content_for :title, "Obelisk · Desk" %>
 <div id="desk" data-controller="refresh desk" data-refresh-seconds-value="1"
-     data-action="click->desk#click input->desk#search">
+     data-action="click->desk#click input->desk#search keydown@window->desk#key">
   <div class="ob-desk">
     <%= Widgets::AppBar.html(@desk.app_bar) %>
     <div class="ob-desk__body">
       <%= Widgets::MarketStrip.html(@desk.strip) %>
       <div class="ob-desk__main">
-        <%= Widgets::Watchlist.html(@desk.watchlist) %>
-        <div class="ob-desk__column">
-          <%= Widgets::PriceChart.html(@desk.chart) %>
-          <div class="ob-desk__row">
-            <%= Widgets::MarketCompare.html(@desk.compare) %>
-            <%= Widgets::PositionsBalances.html(@desk.positions) %>
+        <% if (expanded = @desk.expanded) %>
+          <%= expanded.first.html(expanded.last) %>
+        <% else %>
+          <%= Widgets::Watchlist.html(@desk.watchlist) %>
+          <div class="ob-desk__column">
+            <%= Widgets::PriceChart.html(@desk.chart) %>
+            <div class="ob-desk__row">
+              <%= Widgets::MarketCompare.html(@desk.compare) %>
+              <%= Widgets::PositionsBalances.html(@desk.positions) %>
+            </div>
           </div>
-        </div>
-        <div class="ob-desk__column">
-          <%= Widgets::OrderBook.html(@desk.book) %>
-          <%= Widgets::RecentTrades.html(@desk.trades) %>
-        </div>
+          <div class="ob-desk__column">
+            <%= Widgets::OrderBook.html(@desk.book) %>
+            <%= Widgets::RecentTrades.html(@desk.trades) %>
+          </div>
+        <% end %>
       </div>
     </div>
     <% if (browser = @desk.browser) %>

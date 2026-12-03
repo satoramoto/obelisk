@@ -7,6 +7,19 @@
   "PanelHeader:unlinked": {
     "title": "Positions & Balances"
   },
+  "PanelHeader:expanded-menu": {
+    "title": "Chart",
+    "symbol": "ETH-USD",
+    "link": "cyan",
+    "expanded": true,
+    "menu": {
+      "markets": [
+        "BTC-USD",
+        "ETH-USD"
+      ],
+      "linkable": true
+    }
+  },
   "ChangeBadge:up": {
     "change": 2.41
   },
@@ -1493,6 +1506,12 @@
     ]
   },
   "PositionsBalances:read-only": {},
+  "PositionsBalances:expanded": {
+    "width": 1904,
+    "height": 956,
+    "expanded": true,
+    "menu": {}
+  },
   "OrderTicket:reserved": {
     "symbol": "BTC-USD",
     "base": "BTC",

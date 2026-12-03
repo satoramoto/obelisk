@@ -4,13 +4,13 @@
 import { h } from '../../view';
 import { direction, price } from '../../format';
 import { icon } from '../../icons';
-import { panelView, toolbarView, columnsView } from '../../parts/Panel/Panel.model';
+import { panelView, toolbarView, columnsView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import { bookRowView } from '../../parts/BookRow/BookRow.model';
 import { venues, type Venue } from '../../parts/VenueTag/VenueTag.model';
 import type { LinkGroup } from '../../parts/PanelHeader/PanelHeader.model';
 
-export interface OrderBookProps {
+export interface OrderBookProps extends PanelChrome {
   symbol: string;
   base: string;
   quote: string;
@@ -41,13 +41,14 @@ export const VENUE_COLOR: Record<Venue, LinkGroup> = { CB: 'amber', KR: 'violet'
 
 export function orderBookView({
   symbol, base, quote, asks, bids, last, lastChange, step, mix, source = 'Aggregated', link = 'amber', width = 320, height = 520, decimals = 2,
+  expanded, menu,
 }: OrderBookProps) {
   const askTotals = cumulative([...asks].reverse()).reverse();
   const bidTotals = cumulative(bids);
   const deepest = Math.max(...askTotals, ...bidTotals);
   const spread = asks[asks.length - 1][0] - bids[0][0];
   return panelView(
-    { title: 'Order Book', symbol, link, width, height },
+    { title: 'Order Book', symbol, link, width, height, expanded, menu },
     toolbarView(
       tabsView({ tabs: ['Aggregated', ...venues], active: source, label: 'Venue' }),
       h('span', { class: 'ob-spacer' }),
