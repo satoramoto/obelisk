@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "obelisk",
+      "runtimeExecutable": "bin/dev",
+      "runtimeArgs": ["--engine"],
+      "env": { "OBELISK_DATABASE": "postgres" },
+      "port": 3000
+    },
+    {
+      "name": "obelisk-sqlite",
+      "runtimeExecutable": "bin/dev",
+      "port": 3000
+    }
+  ]
+}
