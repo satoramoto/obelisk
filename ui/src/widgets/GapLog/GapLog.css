@@ -1,0 +1,14 @@
+/* Gaps: a summary, a bar a hour, then every gap newest first. */
+.ob-gaps__summary { display: flex; align-items: flex-end; gap: var(--space-lg); padding: 10px 12px; border-bottom: 1px solid var(--border-default); flex: none; }
+.ob-gaps__stat { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.ob-gaps__stat .ob-muted { font-size: 10px; }
+.ob-gaps__hours { margin-left: auto; flex: none; }
+.ob-gaps__bar { fill: var(--accent-default); }
+.ob-gaps__rows { display: flex; flex-direction: column; overflow-y: auto; flex: 1 0 0; min-height: 0; }
+.ob-gaps__row { display: flex; align-items: center; height: 26px; padding: 0 12px; font-size: 12px; flex: none; }
+.ob-gaps__row[data-open="true"] { background: color-mix(in srgb, var(--market-up) 10%, transparent); }
+.ob-gaps__time { width: 80px; flex: none; color: var(--text-secondary); }
+.ob-gaps__route { display: inline-flex; align-items: center; gap: var(--space-xs); width: 110px; flex: none; color: var(--text-muted); }
+.ob-gaps__figure { width: 80px; flex: none; text-align: right; }
+.ob-gaps__figure:nth-child(5) { width: 70px; }
+.ob-gaps__figure:nth-child(6) { width: 60px; color: var(--text-secondary); }

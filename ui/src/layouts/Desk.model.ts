@@ -14,14 +14,20 @@ import { marketCompareView } from '../widgets/MarketCompare/MarketCompare.model'
 import { positionsBalancesView } from '../widgets/PositionsBalances/PositionsBalances.model';
 import { orderBookView } from '../widgets/OrderBook/OrderBook.model';
 import { recentTradesView } from '../widgets/RecentTrades/RecentTrades.model';
-import { book, compare, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
+import { edgeLadderView } from '../widgets/EdgeLadder/EdgeLadder.model';
+import { gapLogView } from '../widgets/GapLog/GapLog.model';
+import { bookLeanView } from '../widgets/BookLean/BookLean.model';
+import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
-export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades';
+export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean';
+export type DeskLayout = 'Desk' | 'Arbitrage';
 
 export interface DeskProps {
   editing?: boolean;
   expanded?: DeskWidget;
   menu?: DeskWidget;
+  /** Desk, or Arbitrage: one coin across exchanges (the edge, its gaps, each book's lean). */
+  layout?: DeskLayout;
 }
 
 const GAP = 8;
@@ -33,10 +39,12 @@ const CHART_H = 640;
 const LOWER_H = MAIN_H - CHART_H - GAP;
 const LOWER_W = (CENTRE_W - GAP) / 2;
 const BOOK_H = 560;
+const EDGE_H = 470;
+const LEAN_H = 380;
 /** An expanded widget: the Desk's width inside its gutters, the main area's height. */
 const FULL = { width: 1920 - GAP * 2, height: MAIN_H };
 
-export function deskView({ editing = false, expanded, menu }: DeskProps) {
+export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: DeskProps) {
   const markets = watchlist.map((row) => row.symbol);
   const chrome = (name: DeskWidget, size: { width: number; height: number }, offer: PanelChrome['menu'] = { linkable: true }) => ({
     ...(expanded === name ? FULL : size),
@@ -49,17 +57,26 @@ export function deskView({ editing = false, expanded, menu }: DeskProps) {
     compare: () => marketCompareView({ series: compare, ...chrome('compare', { width: LOWER_W, height: LOWER_H }) }),
     account: () => positionsBalancesView(chrome('account', { width: LOWER_W, height: LOWER_H }, {})),
     book: () => orderBookView({ ...book, ...chrome('book', { width: RIGHT_W, height: BOOK_H }, { markets, linkable: true }) }),
+    edge: () => edgeLadderView({ symbol: 'PEARL', venues: edgeVenues, routes: edgeRoutes, ...chrome('edge', { width: CENTRE_W, height: EDGE_H }) }),
+    gaps: () => gapLogView({ symbol: 'PEARL', gaps, hours: gapHours, ...chrome('gaps', { width: CENTRE_W, height: MAIN_H - EDGE_H - GAP }) }),
+    lean: () => bookLeanView({ symbol: 'PEARL', rows: leanRows, leads, ...chrome('lean', { width: RIGHT_W, height: LEAN_H }) }),
     trades: () => recentTradesView({ symbol: 'BTC-USD', base: 'BTC', quote: 'USD', trades, ...chrome('trades', { width: RIGHT_W, height: MAIN_H - BOOK_H - GAP }, { markets, linkable: true }) }),
   };
   return h(
     'div',
     { class: 'ob-desk', 'data-editing': editing ? 'true' : undefined },
-    appBarView({ layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk', editing }),
+    appBarView({ layouts: ['Desk', 'Arbitrage'], layout, editing }),
     h('div', { class: 'ob-desk__body' },
       marketStripView({ markets: strip }),
       h('div', { class: 'ob-desk__main' },
         expanded
           ? widgets[expanded]()
+          : layout === 'Arbitrage'
+          ? [
+            widgets.watchlist(),
+            h('div', { class: 'ob-desk__column' }, widgets.edge(), widgets.gaps()),
+            h('div', { class: 'ob-desk__column' }, widgets.lean(), orderBookView({ ...book, ...chrome('book', { width: RIGHT_W, height: MAIN_H - LEAN_H - GAP }, { markets, linkable: true }) })),
+          ]
           : [
             widgets.watchlist(),
             h('div', { class: 'ob-desk__column' },

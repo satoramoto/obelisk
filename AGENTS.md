@@ -1,6 +1,6 @@
 # How we work in obelisk
 
-Obelisk watches crypto markets: one view that aggregates Coinbase, Kraken and Crypto.com, read-only
+Obelisk watches crypto markets: one view that aggregates Coinbase, Kraken and Crypto.com (and Gate, for its USDT markets), read-only
 first, a trading interface later. It follows the rules opal settled in its best-practice sessions
 (opal: `AGENTS.md`), trimmed to what applies here. Where this page says nothing, opal's page decides.
 

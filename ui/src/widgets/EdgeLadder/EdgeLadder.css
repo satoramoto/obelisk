@@ -1,0 +1,17 @@
+/* Edge: venues side by side in USD, the chosen size's best route, and the best route at every size. */
+.ob-edge__venues { display: flex; flex-direction: column; flex: none; }
+.ob-edge__venue { display: flex; align-items: center; height: 30px; padding: 0 12px; font-size: 12px; border-bottom: 1px solid var(--border-default); }
+.ob-edge__name { display: inline-flex; align-items: center; gap: var(--space-xs); width: 90px; flex: none; }
+.ob-edge__quote { font-size: 10px; color: var(--text-muted); }
+.ob-edge__price { width: 90px; flex: none; text-align: right; }
+.ob-edge__spread { width: 70px; flex: none; text-align: right; color: var(--text-secondary); }
+.ob-edge__depth { width: 140px; flex: none; text-align: right; color: var(--text-secondary); }
+.ob-edge__route { display: flex; align-items: center; gap: var(--space-md); padding: 12px; font-size: 13px; border-bottom: 1px solid var(--border-default); background: var(--bg-raised); flex: none; }
+.ob-edge__legs { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.ob-edge__figure { font-size: 15px; }
+.ob-edge__figure--net { font-weight: 600; }
+.ob-edge__sizes { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; overflow-y: auto; flex: 1 0 0; min-height: 0; }
+.ob-edge__size { display: grid; grid-template-columns: 70px 110px 90px 1fr; align-items: center; height: 28px; padding: 0 12px; font-size: 12px; }
+.ob-edge__size[aria-current="true"] { background: var(--bg-hover); }
+.ob-edge__size-label { color: var(--text-secondary); }
+.ob-edge__size-legs { color: var(--text-secondary); }

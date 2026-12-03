@@ -1,0 +1,14 @@
+# Each exchange's taker fee, in basis points of what is traded, that the edge ladder and the gap log
+# take off every leg (Arbitrage::Fees, docs/arbitrage.md). Set it to your own tier. Leave a venue blank
+# when its fee is not known: its net edge is then not shown, rather than shown too wide.
+#
+# coinbase, kraken: 0. Satoshi's fees on both are waived for about a year (a promotion, 2026-12-03).
+#   Kraken's usual schedule runs from 80 at its entry tier to 5 at Pro 5
+#   (https://blog.kraken.com/product/pro/new-kraken-pro-fee-tiers); Coinbase's is on the account's
+#   Advanced fees page.
+# gate: 20, the "fee" (0.2%) Gate's catalog gives every spot pair (GET /api/v4/spot/currency_pairs).
+# cryptocom: not known yet.
+coinbase: 0
+kraken: 0
+cryptocom:
+gate: 20

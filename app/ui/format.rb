@@ -24,6 +24,31 @@ module Format
     text
   end
 
+  # 12.34 → "+12.3 bp", −4 → "−4.0 bp": an edge or a lean in basis points.
+  def bps(value, decimals = 1)
+    text = "#{fixed(value.abs, decimals)} bp"
+    return "+#{text}" if value.positive?
+    return MINUS + text if value.negative?
+
+    text
+  end
+
+  # 25000 → "$25k", 5630 → "$5.6k", 950 → "$950": dollars, short.
+  def dollars(value)
+    return "$#{fixed(value, 0)}" if value < 1000
+
+    "$#{fixed(value / 1000.0, 1).delete_suffix(".0")}k"
+  end
+
+  # 4 → "4s", 72 → "1m 12s", 3720 → "62m": how long something lasted.
+  def lasted(seconds)
+    whole = (seconds + 0.5).floor
+    return "#{whole}s" if whole < 60
+    return "#{whole / 60}m #{whole % 60}s" if whole < 600
+
+    "#{(whole / 60.0 + 0.5).floor}m"
+  end
+
   # Whether a change reads as up or down; zero reads as up.
   def direction(value) = value.negative? ? "down" : "up"
 

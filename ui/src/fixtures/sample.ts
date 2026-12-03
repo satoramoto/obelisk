@@ -131,3 +131,38 @@ export const pairs: PairBrowserRow[] = [
   { symbol: 'SOLV-USD', name: 'Solv Protocol', venues: ['CB'], watched: false },
   { symbol: 'SOLO-USD', name: 'Sologenic', venues: ['KR', 'CDC'], watched: false },
 ];
+
+// PEARL across venues, from the books read live on 2026-12-03 around 16:30 UTC (Gate's USDT at
+// Kraken's USDT/USD of 0.9989). Not live data.
+export const edgeVenues = [
+  { venue: 'CB' as Venue, quote: 'USD', bid: 1.5046, ask: 1.5075, spreadBps: 19.3, bidDepth: 5629, askDepth: 7547 },
+  { venue: 'KR' as Venue, quote: 'USD', bid: 1.5046, ask: 1.5072, spreadBps: 17.3, bidDepth: 10093, askDepth: 11674 },
+  { venue: 'GT' as Venue, quote: 'USDT', bid: 1.5083, ask: 1.5096, spreadBps: 8.6, bidDepth: 12308, askDepth: 6951 },
+];
+
+export const edgeRoutes = [
+  { size: 1000, buy: 'KR' as Venue, sell: 'GT' as Venue, grossBps: 7.3, netBps: -12.7 },
+  { size: 5000, buy: 'KR' as Venue, sell: 'GT' as Venue, grossBps: 2.1, netBps: -17.9 },
+  { size: 25000, buy: 'CB' as Venue, sell: 'KR' as Venue, grossBps: -118.4, netBps: -118.4 },
+];
+
+export const gaps = [
+  { time: '16:41:52', buy: 'GT' as Venue, sell: 'KR' as Venue, peakBps: 74.8, netBps: 54.8, seconds: 14, size: 5000, open: true },
+  { time: '16:36:10', buy: 'GT' as Venue, sell: 'CB' as Venue, peakBps: 43.9, netBps: 23.9, seconds: 21, size: 1000 },
+  { time: '16:31:16', buy: 'GT' as Venue, sell: 'KR' as Venue, peakBps: 43.6, netBps: 23.6, seconds: 9, size: 1000 },
+  { time: '16:00:04', buy: 'CB' as Venue, sell: 'KR' as Venue, peakBps: 207.5, netBps: 207.5, seconds: 95, size: 25000 },
+  { time: '15:20:31', buy: 'KR' as Venue, sell: 'GT' as Venue, peakBps: 12.0, netBps: -8.0, seconds: 3, size: 1000 },
+];
+
+export const gapHours = [0, 1, 0, 0, 2, 0, 1, 0, 0, 0, 3, 1, 0, 0, 0, 1, 2, 0, 0, 4, 6, 2, 1, 3];
+
+export const leanRows = [
+  { venue: 'CB' as Venue, imbalance: -0.15, micropriceBps: -2.1 },
+  { venue: 'KR' as Venue, imbalance: -0.07, micropriceBps: 0.6 },
+  { venue: 'GT' as Venue, imbalance: 0.28, micropriceBps: 3.4 },
+];
+
+export const leads = [
+  { leader: 'CB' as Venue, follower: 'GT' as Venue, lagSeconds: 2, correlation: 0.41 },
+  { leader: 'CB' as Venue, follower: 'KR' as Venue, lagSeconds: 0, correlation: 0.63 },
+];

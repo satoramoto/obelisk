@@ -28,7 +28,10 @@ import { positionsBalancesView } from './widgets/PositionsBalances/PositionsBala
 import { orderTicketView } from './widgets/OrderTicket/OrderTicket.model';
 import { appBarView } from './widgets/AppBar/AppBar.model';
 import { pairBrowserView } from './widgets/PairBrowser/PairBrowser.model';
-import { book, compare, pairs, sampleCandles, strip, trades, watchlist } from './fixtures/sample';
+import { edgeLadderView } from './widgets/EdgeLadder/EdgeLadder.model';
+import { gapLogView } from './widgets/GapLog/GapLog.model';
+import { bookLeanView } from './widgets/BookLean/BookLean.model';
+import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, pairs, sampleCandles, strip, trades, watchlist } from './fixtures/sample';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -58,6 +61,13 @@ const CASES: Record<string, [(props: any) => Node, object]> = {
   'OrderTicket:reserved': [orderTicketView, { symbol: 'BTC-USD', base: 'BTC', quote: 'USD', last: 97412.5 }],
   'AppBar:live': [appBarView, { layouts: ['Desk', 'Compare', 'Majors 4-up'], layout: 'Desk' }],
   'PairBrowser:searching': [pairBrowserView, { rows: pairs, query: 'sol', note: '3 of 2,431 pairs' }],
+  'VenueTag:GT': [venueTagView, { venue: 'GT' }],
+  'EdgeLadder:PEARL': [edgeLadderView, { symbol: 'PEARL', venues: edgeVenues, routes: edgeRoutes }],
+  'EdgeLadder:par-and-shallow': [edgeLadderView, { symbol: 'PEARL', venues: [{ ...edgeVenues[2], par: true }], routes: [], size: 100000 }],
+  'GapLog:PEARL': [gapLogView, { symbol: 'PEARL', gaps, hours: gapHours }],
+  'GapLog:net-only-empty': [gapLogView, { symbol: 'PEARL', gaps: gaps.slice(4), hours: gapHours, filter: 'Net > 0' }],
+  'BookLean:PEARL': [bookLeanView, { symbol: 'PEARL', rows: leanRows, leads }],
+  'BookLean:no-leads': [bookLeanView, { symbol: 'PEARL', rows: [{ venue: 'CB', imbalance: null, micropriceBps: 0 }], leads: [], band: '1%' }],
 };
 
 /** styles.css with every @import written in place: the one stylesheet Rails serves. tokens.css is

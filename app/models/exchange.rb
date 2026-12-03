@@ -8,12 +8,12 @@
 module Exchange
   class Gap < StandardError; end
 
-  NAMES = %w[coinbase kraken cryptocom].freeze
+  NAMES = %w[coinbase kraken cryptocom gate].freeze
 
   module_function
 
   def named(name, symbols)
-    klass = { "coinbase" => Coinbase, "kraken" => Kraken, "cryptocom" => CryptoCom }.fetch(name.to_s)
+    klass = { "coinbase" => Coinbase, "kraken" => Kraken, "cryptocom" => CryptoCom, "gate" => Gate }.fetch(name.to_s)
     klass.new(symbols)
   end
 

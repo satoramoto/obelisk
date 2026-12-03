@@ -56,10 +56,13 @@ Desk (`Desk::State`; `desk_controller.js` only changes the address and asks for 
 | `chart-symbol=SOL-USD` | a widget's own market while it is in none |
 | `chart-interval=5m`, `book-venue=KR`, `compare-period=7D`, `account-account=Fills`, `watchlist-q=sol` | a widget's tabs and search |
 | `expand=chart` | the widget that fills the Desk under the strip: its header's Expand (or the menu's); Restore, or Esc, puts it back |
+| `layout=Arbitrage` | the App Bar's layout tab: the Desk, or Arbitrage (one coin across exchanges: Watchlist; Edge and Gaps; Lean and the Order Book; `docs/arbitrage.md`) |
+| `edge-size=$25k`, `gaps-filter=Net > 0`, `lean-band=1%` | the Arbitrage widgets' tabs |
 | `menu=chart` | the widget whose menu is open: its More, or its symbol chip. The menu picks the widget's market (as a Watchlist row does), sets its link group directly, and expands it. Any other click, or Esc, closes it |
 
 The Watchlist, Chart, Order Book and Trades start in amber; Compare starts in cyan and draws its
-group's market first.
+group's market first. The Arbitrage widgets start in amber and show its market's coin (`PEARL-USD`
+shows PEARL on every exchange's USD, USDC and USDT market).
 
 ## Figures that are ours
 
@@ -71,6 +74,7 @@ These are worked out here, not read from an exchange (AGENTS.md, "Data pipelines
 - **24h change** (Strip, Watchlist, the book's last price): the latest ticker's last against the
   pair's first candle in the last 24 hours. A feed that has run for less than a day shows the change
   since it started. The exchanges' own 24h change is not saved yet.
+- **Edge, Gaps and Lean** on the Arbitrage layout: all ours, as `docs/arbitrage.md` sets out.
 - **Venue mix** under the book: each exchange's share of the size shown, rounded.
 
 Recent Trades are the exchanges' own trades as sent (`trades`), merged newest

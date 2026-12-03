@@ -3,6 +3,8 @@
 # Each method gives one widget's props (app/ui/widgets), read from what the feeds saved and what the
 # person chose (Desk::State).
 class Desk
+  include Desk::ArbitrageLayout
+
   GAP = 8
   SIDE_W = 300
   RIGHT_W = 320
@@ -18,7 +20,9 @@ class Desk
   WIDGETS = {
     "watchlist" => [ Widgets::Watchlist, :watchlist ], "chart" => [ Widgets::PriceChart, :chart ],
     "compare" => [ Widgets::MarketCompare, :compare ], "account" => [ Widgets::PositionsBalances, :positions ],
-    "book" => [ Widgets::OrderBook, :book ], "trades" => [ Widgets::RecentTrades, :trades ]
+    "book" => [ Widgets::OrderBook, :book ], "trades" => [ Widgets::RecentTrades, :trades ],
+    "edge" => [ Widgets::EdgeLadder, :edge ], "gaps" => [ Widgets::GapLog, :gaps ],
+    "lean" => [ Widgets::BookLean, :lean ]
   }.freeze
 
   attr_reader :state
@@ -31,10 +35,11 @@ class Desk
 
   # Changes whenever the feeds save anything: the page's ETag.
   def version
-    [ Ticker, BookSnapshot, Candle, Feed, Listing ].map { |model| model.maximum(:updated_at)&.to_f } + Watch.version
+    [ Ticker, BookSnapshot, Candle, Feed, Listing, Dislocation ].map { |model| model.maximum(:updated_at)&.to_f } +
+      Watch.version
   end
 
-  def app_bar = { layouts: [ "Desk" ], layout: "Desk", connected: connected }
+  def app_bar = { layouts: Desk::State::LAYOUTS, layout: state.layout, connected: connected }
 
   def strip
     { markets: quotes.all.map do |q|

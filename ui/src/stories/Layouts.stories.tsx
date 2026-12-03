@@ -15,3 +15,7 @@ export const DeskExpanded: StoryObj = { name: 'Desk · Chart expanded', render: 
 
 /** The Chart's More: its menu open under the header, with markets, link groups and Expand. */
 export const DeskMenu: StoryObj = { name: 'Desk · Chart menu', render: () => <Desk menu="chart" /> };
+
+/** The Arbitrage layout: one coin across exchanges. The edge at each size and its gaps in the middle,
+ * each book's lean and the order book on the right. */
+export const DeskArbitrage: StoryObj = { name: 'Desk · Arbitrage', render: () => <Desk layout="Arbitrage" /> };

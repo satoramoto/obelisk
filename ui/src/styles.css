@@ -21,4 +21,7 @@
 @import './widgets/OrderTicket/OrderTicket.css';
 @import './widgets/AppBar/AppBar.css';
 @import './widgets/PairBrowser/PairBrowser.css';
+@import './widgets/EdgeLadder/EdgeLadder.css';
+@import './widgets/GapLog/GapLog.css';
+@import './widgets/BookLean/BookLean.css';
 @import './layouts/Desk.css';

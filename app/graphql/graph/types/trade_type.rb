@@ -4,7 +4,7 @@ module Graph
       description "One trade on a market, as its exchange sent it. SQLite keeps the last 15 minutes; PostgreSQL, " \
                   "OBELISK_RAW_RETENTION (7 days unless set)."
 
-      field :exchange, String, "coinbase, kraken or cryptocom.", null: false
+      field :exchange, String, "coinbase, kraken, cryptocom or gate.", null: false
       field :trade_id, String, "The exchange's id for the trade.", null: false
       field :side, String, "buy or sell, as the exchange reports it (docs/feeds.md says whose side).", null: false
       field :price, Float, "In the quote currency.", null: false

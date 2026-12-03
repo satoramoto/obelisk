@@ -7,8 +7,10 @@ class Desk::State
   LINKS = Parts::PanelHeader::LINKS
   GROUP_DEFAULTS = { "amber" => 0, "cyan" => 0, "violet" => 1, "lime" => 2 }.freeze
   WIDGET_LINKS = { "watchlist" => "amber", "chart" => "amber", "book" => "amber", "trades" => "amber",
-                   "compare" => "cyan" }.freeze
-  WIDGETS = %w[watchlist chart compare account book trades].freeze
+                   "compare" => "cyan", "edge" => "amber", "gaps" => "amber", "lean" => "amber" }.freeze
+  WIDGETS = %w[watchlist chart compare account book trades edge gaps lean].freeze
+  # The Desk's layouts (`layout=Arbitrage`): the Desk, or one coin across exchanges.
+  LAYOUTS = %w[Desk Arbitrage].freeze
 
   def initialize(params, symbols)
     @params = params.to_h.transform_keys(&:to_s)
@@ -32,6 +34,9 @@ class Desk::State
   # The widget that fills the Desk (`expand=chart`), and the widget whose menu is open (`menu=chart`).
   def expanded = choice("expand", WIDGETS, nil)
   def menu = choice("menu", WIDGETS, nil)
+
+  def layout = choice("layout", LAYOUTS, LAYOUTS.first)
+  def arbitrage? = layout == "Arbitrage"
 
   def query = @params["watchlist-q"].to_s.first(40)
 

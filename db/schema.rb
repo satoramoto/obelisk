@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_170100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false
@@ -37,6 +37,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170100) do
     t.datetime "updated_at", null: false
     t.index ["interval", "opened_at"], name: "index_candles_on_interval_and_opened_at"
     t.index ["market_id", "interval", "opened_at"], name: "index_candles_on_market_id_and_interval_and_opened_at", unique: true
+  end
+
+  create_table "dislocations", force: :cascade do |t|
+    t.string "base", null: false
+    t.string "buy_exchange", null: false
+    t.string "sell_exchange", null: false
+    t.datetime "opened_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "closed_at"
+    t.float "peak_bps", null: false
+    t.datetime "peak_at", null: false
+    t.integer "peak_size", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["base", "buy_exchange", "sell_exchange"], name: "index_dislocations_open", unique: true, where: "closed_at IS NULL"
+    t.index ["opened_at"], name: "index_dislocations_on_opened_at"
   end
 
   create_table "feeds", force: :cascade do |t|
