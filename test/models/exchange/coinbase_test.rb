@@ -71,4 +71,23 @@ class Exchange::CoinbaseTest < ActiveSupport::TestCase
   test "reads the pair from the symbol" do
     assert_equal %w[BTC USD], @coinbase.pair("BTC-USD")
   end
+
+  SPAN = Time.utc(2026, 12, 1, 18, 29, 30)...Time.utc(2026, 12, 1, 18, 33, 20)
+
+  # Answers every request with one saved page, and keeps the URLs asked for.
+  def history(exchange, symbol, page)
+    asked = []
+    prints = exchange.history(symbol, SPAN, get: ->(url) { (asked << url) && saved_text(page) }).to_a.sole
+    [ prints, asked ]
+  end
+
+  test "reads its REST trade history as its WebSocket's trades: ids, times and sides as sent" do
+    prints, asked = history(@coinbase, "BTC-USD", "coinbase/market_ticker")
+
+    assert_equal %w[712345681 712345680], prints.map(&:trade_id)
+    assert_equal [ %w[coinbase BTC-USD], Time.utc(2026, 12, 1, 18, 30, Rational("41.25")), 96_530.01, 0.002, "sell" ],
+                 prints.first.to_h.values_at(:key, :at, :price, :size, :side)
+    assert_equal [ "https://api.coinbase.com/api/v3/brokerage/market/products/BTC-USD/ticker?" \
+                   "end=#{SPAN.end.to_i + 1}&limit=1000&start=#{SPAN.begin.to_i}" ], asked
+  end
 end

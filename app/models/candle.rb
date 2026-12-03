@@ -10,6 +10,15 @@ class Candle < ApplicationRecord
   scope :of, ->(markets) { where(market_id: markets.select(:id)) }
   scope :chronological, -> { order(:opened_at) }
 
+  # Saves one market's minutes read from an exchange's history (Backfill::Minutes#bars), but a minute
+  # that already has a candle keeps it: the feeds' has the top of book too. How many were added.
+  def self.fill!(rows, market_id:, now: Time.current)
+    rows = rows.map { |row| row.merge(market_id: market_id, interval: 60, created_at: now, updated_at: now) }
+    rows.each_slice(Trade::BATCH).sum do |slice|
+      insert_all(slice, unique_by: %i[market_id interval opened_at]).length
+    end
+  end
+
   # Saves Bars, one statement. A bar written again (it is still open, or a late trade reached it
   # inside the grace) replaces what was there: the Bar holds the whole interval.
   def self.record!(bars, ids:, now: Time.current)

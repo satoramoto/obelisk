@@ -53,4 +53,23 @@ class Exchange::CryptoComTest < ActiveSupport::TestCase
 
     assert_equal expected, @crypto.read(saved("cryptocom/trade")).sole
   end
+
+  SPAN = Time.utc(2026, 12, 1, 18, 29, 30)...Time.utc(2026, 12, 1, 18, 33, 20)
+
+  # Answers every request with one saved page, and keeps the URLs asked for.
+  def history(exchange, symbol, page)
+    asked = []
+    prints = exchange.history(symbol, SPAN, get: ->(url) { (asked << url) && saved_text(page) }).to_a.sole
+    [ prints, asked ]
+  end
+
+  test "reads its REST trade history as its WebSocket's trades: the same trade, the same id, time and side" do
+    prints, asked = history(@crypto, "BTC_USD", "cryptocom/get_trades")
+
+    assert_equal @crypto.read(saved("cryptocom/trade")).sole, prints.last
+    assert_equal %w[4611686018439397541 buy], prints.first.to_h.values_at(:trade_id, :side)
+    assert_equal [ "https://api.crypto.com/exchange/v1/public/get-trades?count=150" \
+                   "&end_ts=#{(SPAN.end.to_i * 1000) + 1}000000&instrument_name=BTC_USD" \
+                   "&start_ts=#{SPAN.begin.to_i}000000000" ], asked
+  end
 end

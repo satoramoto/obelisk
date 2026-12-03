@@ -32,6 +32,23 @@ class Exchange::CryptoCom
   # Every spot pair Crypto.com trades now, from its catalog: { symbol:, base:, quote:, name: nil }.
   def catalog(get:, **) = listings(JSON.parse(get.call(CATALOG)))
 
+  # An instrument's public trades between two times, newest first (docs/backfill.md, "Crypto.com"), at
+  # most 150 a page. The times are nanoseconds; a page asks up to the end of the millisecond its
+  # oldest trade is in, as `t` is milliseconds, and History leaves out what it already has.
+  TRADES = "https://api.crypto.com/exchange/v1/public/get-trades".freeze
+  HISTORY_PAGE = 150
+  def history_pause = 0.1
+
+  # Pages of Prints over `span` (a Range of Times), newest first.
+  def history(symbol, span, get:, skipped: [ 0 ])
+    History.backward(span, page: HISTORY_PAGE, step: 0.001, skipped: skipped) do |before|
+      query = { instrument_name: symbol, count: HISTORY_PAGE, start_ts: nanoseconds(span.begin),
+                end_ts: ((before.to_r * 1000).floor + 1) * 1_000_000 }.to_query
+      body = History.attempt { JSON.parse(get.call("#{TRADES}?#{query}")) }
+      (body.dig("result", "data") || []).map { |trade| to_print(symbol, trade) }
+    end
+  end
+
   def listings(body)
     (body.dig("result", "data") || []).filter_map do |instrument|
       next unless instrument["inst_type"] == "CCY_PAIR" && instrument["tradable"]
@@ -105,6 +122,8 @@ class Exchange::CryptoCom
     Print.new(key: key(trade["i"]), at: Exchange.time(trade["t"]), price: Exchange.number(trade["p"]),
               size: Exchange.number(trade["q"]), side: trade["s"].to_s.downcase, trade_id: trade["d"].to_s)
   end
+
+  def nanoseconds(time) = (time.to_r * 1_000_000_000).to_i
 
   def key(symbol) = [ name, symbol ]
 end
