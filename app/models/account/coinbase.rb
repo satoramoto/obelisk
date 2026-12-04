@@ -20,7 +20,7 @@ class Account::Coinbase
   def initialize(key_name:, private_key:, transport: Account.method(:send_request), pause: ->(s) { sleep(s) })
     @key_name = key_name
     # A key pasted into 1Password on one line keeps its line breaks as \n.
-    @key = OpenSSL::PKey::EC.new(private_key.gsub("\\n", "\n"))
+    @key = ec_key(private_key.gsub("\\n", "\n"))
     @transport = transport
     @pause = pause
   end
@@ -71,6 +71,15 @@ class Account::Coinbase
   def raw_signature(input)
     der = OpenSSL::ASN1.decode(@key.sign("SHA256", input))
     der.value.map { |n| n.value.to_s(2).rjust(32, "\0") }.join
+  end
+
+  # Coinbase's APIs sign with ES256 only. A key made with the portal's other choice, Ed25519, is not a PEM, and
+  # OpenSSL takes it for a curve's name; say what to do instead.
+  def ec_key(pem)
+    OpenSSL::PKey::EC.new(pem)
+  rescue OpenSSL::PKey::PKeyError
+    raise Account::Error, "coinbase: the key's privateKey is not an ECDSA key (-----BEGIN EC PRIVATE KEY-----). " \
+                          "Make a new View key with signature algorithm ECDSA (docs/cost-basis.md, \"The keys\")."
   end
 
   def base64url(bytes) = Base64.urlsafe_encode64(bytes, padding: false)

@@ -122,7 +122,7 @@ requests, and Rails owns everything Satoshi changes. The signers move to the eng
 Each key is **read-only** and lives only in 1Password. Obelisk never stores a key: not in the
 repository, not in the database, not in Rails credentials.
 
-**Coinbase** (made 2026-12-03: the key file attached to `op://Opal/e7uo5m6t73asdortqxikci7rbu`, "Coinbase Read Obelisk"). At portal.cdp.coinbase.com,
+**Coinbase** (made 2026-12-03, ECDSA: `op://Opal/Coinbase Obelisk Read/x3c6lszjix7wleilh544bfcxty`). The portal makes Ed25519 keys unless told otherwise, and Coinbase refuses them. At portal.cdp.coinbase.com,
 API Keys, Secret API Keys, Create API key; permissions **View** only, signature algorithm **ECDSA**
 (Coinbase's APIs sign with ES256 only). `COINBASE_KEY` is the key file as Coinbase gives it, the JSON with
 `name` (`organizations/…/apiKeys/…`) and `privateKey` (a PEM). `COINBASE_KEY_NAME` and

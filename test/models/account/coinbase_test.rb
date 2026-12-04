@@ -64,4 +64,12 @@ class Account::CoinbaseTest < ActiveSupport::TestCase
     assert Account::Coinbase.from_env("COINBASE_KEY_NAME" => NAME, "COINBASE_PRIVATE_KEY" => KEY.to_pem)
     assert_nil Account::Coinbase.from_env({})
   end
+
+  test "an Ed25519 key, which Coinbase's APIs refuse, is said so plainly" do
+    error = assert_raises(Account::Error) do
+      Account::Coinbase.new(key_name: NAME, private_key: Base64.strict_encode64("x" * 64))
+    end
+
+    assert_match "signature algorithm ECDSA", error.message
+  end
 end
