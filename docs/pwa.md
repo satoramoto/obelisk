@@ -9,10 +9,12 @@ with its own window, Dock icon and app switcher entry. It is Rails 8's PWA scaff
 - `app/views/pwa/manifest.json.erb` at `/manifest.json`: the name, `start_url` `/`, `standalone`, and
   the Desk's dark colours (`--bg-app` `#08090b`).
 - `app/views/pwa/service-worker.js` at `/service-worker.js`, registered by `app/javascript/application.js`.
-- The icons in `public/`: the App Bar's mark (`ui/src/icons.ts`) in `--accent-default` on `--bg-app`.
+- The icons in `public/`: the obelisk in cut glass over its reflection, on gemstone's emerald, the flat
+  fallback of the desktop app's Liquid Glass icon (`docs/desktop.md`, "The icon").
   `icon.svg` (rounded) and `icon-maskable.svg` (full bleed, the mark inside the 80% safe zone) are the
   sources; the PNGs (`icon.png` 512, `icon-192.png`, `icon-maskable.png` 512, `apple-touch-icon.png`
-  180) are screenshots of them in Chromium at those sizes. Redraw the PNGs when an SVG changes.
+  180) are renders of them at those sizes (`qlmanage -t -s 1024`, then `sips -z`). Redraw the PNGs
+  when an SVG changes.
 - `public/offline.html`: shown when the server cannot be reached.
 
 ## The service worker keeps only the shell
