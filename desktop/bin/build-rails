@@ -1,0 +1,106 @@
+#!/bin/sh
+# Builds what the desktop app runs Rails with (docs/desktop.md, "The Rails bundle"): Ruby, built here
+# to run from any folder, and this app with its gems and compiled assets, in desktop/build/rails:
+#
+#   ruby/   Ruby (the version in .ruby-version), with OpenSSL and libyaml linked in, so it needs
+#           nothing from Homebrew or the system beyond libc
+#   app/    the Rails app, its gems in vendor/bundle, its assets in public/assets
+#
+# Tauri copies the folder into the bundle as a resource (tauri.conf.json). Run from anywhere:
+#
+#   desktop/bin/build-rails
+#
+# Downloads are pinned by SHA-256. What it builds is kept in desktop/build/deps between runs, so only
+# the first run pays for compiling OpenSSL and Ruby.
+set -eu
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+BUILD="$ROOT/desktop/build"
+DEPS="$BUILD/deps"
+OUT="$BUILD/rails"
+JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+
+RUBY_VERSION=$(sed 's/^ruby-//' "$ROOT/.ruby-version")
+RUBY_SHA256=c35350682ff050b79702d57ade4516e7336063f510155d19fb2fb5b3f3909511
+OPENSSL_VERSION=3.5.10
+OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+YAML_VERSION=0.2.5
+YAML_SHA256=c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4
+
+[ "$RUBY_VERSION" = 4.0.9 ] || { echo "build-rails: update RUBY_SHA256 for Ruby $RUBY_VERSION" >&2; exit 1; }
+
+mkdir -p "$DEPS/src"
+
+# fetch URL SHA256: downloads into deps/src once, and stops unless the file is the one we expect.
+fetch() {
+  file="$DEPS/src/$(basename "$1")"
+  [ -f "$file" ] || curl -fsSL --retry 3 -o "$file" "$1"
+  echo "$2  $file" | shasum -a 256 -c - >/dev/null || { echo "build-rails: $file is not what we pinned" >&2; exit 1; }
+  echo "$file"
+}
+
+# OpenSSL as static libraries only, so Ruby's openssl links it in.
+if [ ! -f "$DEPS/static/lib/libssl.a" ] && [ ! -f "$DEPS/static/lib64/libssl.a" ]; then
+  tarball=$(fetch "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" $OPENSSL_SHA256)
+  rm -rf "$DEPS/openssl" && mkdir -p "$DEPS/openssl" && tar xzf "$tarball" -C "$DEPS/openssl" --strip-components 1
+  (cd "$DEPS/openssl" && ./Configure --prefix="$DEPS/static" --libdir=lib --openssldir=/etc/ssl no-shared no-tests no-docs \
+    && make -j"$JOBS" >/dev/null && make install_sw >/dev/null)
+fi
+# libyaml as source: psych compiles it into itself (--with-libyaml-source-dir), which a system libyaml
+# cannot win over, as it would against a static library.
+if [ ! -f "$DEPS/yaml/configure" ]; then
+  tarball=$(fetch "https://pyyaml.org/download/libyaml/yaml-$YAML_VERSION.tar.gz" $YAML_SHA256)
+  rm -rf "$DEPS/yaml" && mkdir -p "$DEPS/yaml" && tar xzf "$tarball" -C "$DEPS/yaml" --strip-components 1
+fi
+
+# Ruby, with --enable-load-relative: it finds its own library from where its executable is, so the
+# folder can move into the app bundle.
+if [ ! -x "$DEPS/ruby/bin/ruby" ]; then
+  tarball=$(fetch "https://cache.ruby-lang.org/pub/ruby/${RUBY_VERSION%.*}/ruby-$RUBY_VERSION.tar.gz" $RUBY_SHA256)
+  rm -rf "$DEPS/ruby-src" && mkdir -p "$DEPS/ruby-src" && tar xzf "$tarball" -C "$DEPS/ruby-src" --strip-components 1
+  (cd "$DEPS/ruby-src" && ./configure --prefix="$DEPS/ruby" --enable-load-relative --disable-install-doc --without-gmp \
+      --with-openssl-dir="$DEPS/static" --with-libyaml-source-dir="$DEPS/yaml" >/dev/null \
+    && make -j"$JOBS" >/dev/null && make install >/dev/null)
+fi
+"$DEPS/ruby/bin/ruby" -ropenssl -rpsych -e 'puts "Ruby #{RUBY_VERSION}, #{OpenSSL::OPENSSL_LIBRARY_VERSION}, libyaml #{Psych::LIBYAML_VERSION}"'
+
+# The app: what git tracks, less what the desktop app does not run (the Storybook, the engine, this
+# shell, the tests), but with the two Storybook folders the asset pipeline reads (config/initializers/assets.rb).
+rm -rf "$OUT" && mkdir -p "$OUT/app"
+cp -R "$DEPS/ruby" "$OUT/ruby"
+(cd "$ROOT" && { git ls-files -- . ':!ui' ':!engine' ':!desktop' ':!test'; git ls-files -- ui/goldens ui/src/live; } \
+  | tar cf - -T -) | tar xf - -C "$OUT/app"
+
+PATH="$OUT/ruby/bin:$PATH"
+export PATH
+cd "$OUT/app"
+# The Bundler Gemfile.lock names, in Ruby's own gems: otherwise Bundler restarts the process to switch to
+# it, by running bin/desktop again through whatever `ruby` is on PATH.
+gem install --no-document --conservative --force bundler -v "$(awk '/^BUNDLED WITH/ { getline; print $1 }' Gemfile.lock)"
+bundle config set --local deployment true
+bundle config set --local without "development:test"
+bundle install --jobs "$JOBS" --quiet
+mkdir -p "$BUILD/assets-home"
+OBELISK_HOME="$BUILD/assets-home" SECRET_KEY_BASE_DUMMY=1 RAILS_ENV=desktop bin/rails assets:precompile
+rm -rf "$BUILD/assets-home" tmp/cache log/*.log vendor/bundle/ruby/*/cache
+
+# What only building needs: the static library and headers that compiled the gems, and debug symbols.
+# About two thirds of the folder.
+rm -rf "$OUT/ruby/lib/libruby-static.a" "$OUT/ruby/include" "$OUT/ruby/share"
+# -S -x: debug and local symbols only. The extensions load against the executable's global symbols.
+strip -S -x "$OUT/ruby/bin/ruby"
+
+# Nothing in the folder may load a library from Homebrew or anywhere else this machine happens to
+# have: on another Mac it would not be there. Only the OS's own libraries are allowed.
+foreign=$(find "$OUT" -type f \( -name '*.bundle' -o -name '*.so' -o -name '*.dylib' -o -path '*/bin/ruby' \) | while read -r file; do
+  if [ "$(uname)" = Darwin ]; then
+    otool -L "$file" | tail -n +2 | awk '{print $1}' \
+      | grep -vE '^(/usr/lib/|/System/|@rpath/|@loader_path/|@executable_path/)' | sed "s|^|$file: |" || true
+  else
+    ldd "$file" 2>/dev/null | grep '=> /' \
+      | grep -vE '/(libc|libm|libdl|libpthread|librt|libz|libcrypt|libffi|libgcc_s|libstdc\+\+)\.so' | sed "s|^|$file: |" || true
+  fi
+done)
+[ -z "$foreign" ] || { printf 'build-rails: these load libraries the app does not carry:\n%s\n' "$foreign" >&2; exit 1; }
+
+du -sh "$OUT"

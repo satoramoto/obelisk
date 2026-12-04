@@ -16,6 +16,9 @@ AllCops:
     - "db/schema.rb"
     - "db/*_schema.rb"
     - "node_modules/**/*"
+    # The desktop app's build output: a copy of Ruby, its gems and this app (docs/desktop.md).
+    - "desktop/build/**/*"
+    - "desktop/target/**/*"
     - "ui/**/*"
     - "bin/*"
     - "tmp/**/*"

@@ -29,6 +29,7 @@ first, a trading interface later. It follows the rules opal settled in its best-
     bin/dev --engine   # with the Rust engine hearing Coinbase (PostgreSQL only; docs/engine.md)
     cd engine && cargo test   # the engine's tests
     bin/ci             # what CI runs: style, security, tests
+    desktop/bin/build-rails   # Obelisk.app: Ruby and this app built to travel, then the Tauri shell (docs/desktop.md)
 
 In the Claude desktop app, the Browser pane starts the app by name with `bin/preview`: `obelisk` is
 `bin/dev --engine` on PostgreSQL (it brings the database up and prepares it), `obelisk-sqlite` is plain
