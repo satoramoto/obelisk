@@ -52,7 +52,8 @@ jobs:
         working-directory: desktop
         run: npx -y @tauri-apps/cli@2.13.0 build
       - name: It starts
-        run: desktop/bin/smoke-test desktop/target/release/bundle/macos/Obelisk.app
+        # From the .dmg, mounted read-only, as it is opened on a Mac: the bundle must not be written to.
+        run: desktop/bin/smoke-test desktop/target/release/bundle/dmg/*.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Obelisk-macOS

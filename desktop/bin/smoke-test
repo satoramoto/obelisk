@@ -2,11 +2,30 @@
 # Proves the Rails the desktop app carries starts from where it is, as the shell starts it
 # (desktop/src/rails.rs): prepare, then the server, then the Desk answers. No window, so CI can run it.
 #
+#   desktop/bin/smoke-test desktop/target/release/bundle/dmg/Obelisk_0.1.0_aarch64.dmg
 #   desktop/bin/smoke-test desktop/target/release/bundle/macos/Obelisk.app
 #   desktop/bin/smoke-test desktop/build/rails
+#
+# Give it the .dmg where there is one: it is mounted read-only, as when someone opens the app from it,
+# so anything that writes inside the bundle fails here and not on their Mac.
 set -eu
 
 target=$1
+mount=""
+cleanup() {
+  [ -z "${server:-}" ] || { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
+  [ -z "${OBELISK_HOME:-}" ] || rm -rf "$OBELISK_HOME"
+  [ -z "$mount" ] || hdiutil detach -quiet "$mount" || true
+}
+trap cleanup EXIT
+
+case "$target" in
+  *.dmg)
+    mount=$(mktemp -d)
+    hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$mount" "$target" >/dev/null
+    target="$mount/Obelisk.app"
+    ;;
+esac
 if [ -d "$target/Contents/Resources/rails" ]; then rails="$target/Contents/Resources/rails"; else rails="$target"; fi
 ruby="$rails/ruby/bin/ruby"
 desktop="$rails/app/bin/desktop"
@@ -20,11 +39,11 @@ export OBELISK_HOME PORT SECRET_KEY_BASE
 env -i HOME="$HOME" OBELISK_HOME="$OBELISK_HOME" PORT="$PORT" SECRET_KEY_BASE="$SECRET_KEY_BASE" "$ruby" "$desktop" prepare
 env -i HOME="$HOME" OBELISK_HOME="$OBELISK_HOME" PORT="$PORT" SECRET_KEY_BASE="$SECRET_KEY_BASE" "$ruby" "$desktop" server &
 server=$!
-trap 'kill $server 2>/dev/null || true; rm -rf "$OBELISK_HOME"' EXIT
 
 tries=0
 until curl -fsS "http://127.0.0.1:$PORT/up" >/dev/null 2>&1; do
   tries=$((tries + 1))
+  kill -0 "$server" 2>/dev/null || { echo "smoke-test: the server stopped before it answered /up" >&2; exit 1; }
   [ "$tries" -lt 120 ] || { echo "smoke-test: the server did not answer /up" >&2; exit 1; }
   sleep 0.5
 done

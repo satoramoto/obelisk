@@ -82,13 +82,22 @@ bundle config set --local without "development:test"
 bundle install --jobs "$JOBS" --quiet
 mkdir -p "$BUILD/assets-home"
 OBELISK_HOME="$BUILD/assets-home" SECRET_KEY_BASE_DUMMY=1 RAILS_ENV=desktop bin/rails assets:precompile
-rm -rf "$BUILD/assets-home" tmp/cache log/*.log vendor/bundle/ruby/*/cache
+rm -rf "$BUILD/assets-home" tmp/cache tmp/local_secret.txt log/*.log vendor/bundle/ruby/*/cache
+# `rails server` makes tmp/cache, tmp/pids and tmp/sockets before it boots, whether or not it uses them.
+# In the bundle they cannot be made (a mounted .dmg is read-only), so they ship already made, each with
+# a file in it so the copy into the bundle keeps them. Nothing writes in them: bin/desktop sends the
+# pid file and Bootsnap's cache to OBELISK_HOME.
+for dir in cache pids sockets; do mkdir -p "tmp/$dir" && touch "tmp/$dir/.keep"; done
 
 # What only building needs: the static library and headers that compiled the gems, and debug symbols.
 # About two thirds of the folder.
 rm -rf "$OUT/ruby/lib/libruby-static.a" "$OUT/ruby/include" "$OUT/ruby/share"
 # -S -x: debug and local symbols only. The extensions load against the executable's global symbols.
 strip -S -x "$OUT/ruby/bin/ruby"
+# Some gems unpack their files read-only (0444). Signing the app first clears every file's extended
+# attributes, which macOS refuses on a file its owner cannot write, so bundling would fail. The .dmg is
+# what makes the bundle read-only where it runs; the file modes need not.
+chmod -R u+w "$OUT"
 
 # Nothing in the folder may load a library from Homebrew or anywhere else this machine happens to
 # have: on another Mac it would not be there. Only the OS's own libraries are allowed.

@@ -73,8 +73,11 @@ On a Mac with Xcode's command line tools, Rust (rustup) and Node:
     cd desktop && npx @tauri-apps/cli@2.13.0 build
     open target/release/bundle/macos/Obelisk.app
 
-`desktop/bin/smoke-test target/release/bundle/macos/Obelisk.app` starts the Rails inside the app
-without a window and checks the Desk answers.
+`desktop/bin/smoke-test target/release/bundle/dmg/Obelisk_0.1.0_aarch64.dmg` mounts the .dmg
+read-only, starts the Rails inside the app there without a window, and checks the Desk answers. The
+bundle must never be written to: opened from the .dmg it is read-only, and in /Applications a write
+would break its signature. So `build-rails` ships the `tmp/` folders `rails server` insists on making,
+and everything Rails writes goes to the app's own folder.
 
 GitHub builds the same on every pull request that touches the desktop app, and on main
 (`.github/workflows/desktop.yml`, on `macos-15`). The run's artifact, `Obelisk-macOS`, is the `.dmg`.
