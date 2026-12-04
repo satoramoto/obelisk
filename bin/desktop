@@ -29,6 +29,10 @@ when "prepare"
   ActiveRecord::Tasks::DatabaseTasks.prepare_all
 when "server"
   # What `bin/rails server` does, bound to loopback, with its pid file out of the bundle.
+  # BINDING as well as --binding: PORT is set, so Rails hands Puma the port as the user's choice, and
+  # pairs it with the host it reads from BINDING, defaulting to 0.0.0.0 outside development. Without
+  # BINDING the server listened on every interface, open to the whole network.
+  ENV["BINDING"] = "127.0.0.1"
   APP_PATH = File.expand_path("../config/application", __dir__)
   require_relative "../config/boot"
   require "rails/commands"

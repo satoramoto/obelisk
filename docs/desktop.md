@@ -97,7 +97,8 @@ On a Mac with Xcode's command line tools, Rust (rustup) and Node:
     open target/release/bundle/macos/Obelisk.app
 
 `desktop/bin/smoke-test target/release/bundle/dmg/Obelisk_0.1.0_aarch64.dmg` mounts the .dmg
-read-only, starts the Rails inside the app there without a window, and checks the Desk answers. The
+read-only, starts the Rails inside the app there without a window, and checks the Desk answers, on
+127.0.0.1 and nowhere else (`bin/desktop` sets `BINDING`, or Rails would listen on every interface). The
 bundle must never be written to: opened from the .dmg it is read-only, and in /Applications a write
 would break its signature. So `build-rails` ships the `tmp/` folders `rails server` insists on making,
 and everything Rails writes goes to the app's own folder.

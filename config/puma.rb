@@ -31,8 +31,9 @@ threads threads_count, threads_count
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
 port ENV.fetch("PORT", 3000)
 
-# Allow puma to be restarted by `bin/rails restart` command.
-plugin :tmp_restart
+# Allow puma to be restarted by `bin/rails restart` command. Not in the desktop app: the plugin writes
+# tmp/restart.txt, which inside Obelisk.app breaks its signature (bin/desktop, desktop/bin/smoke-test).
+plugin :tmp_restart unless ENV["RAILS_ENV"] == "desktop"
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
