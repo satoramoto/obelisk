@@ -54,8 +54,10 @@ each item; "Always Allow" keeps it from asking again. A key that is not there is
 - **The app**: what git tracks, without `ui/`, `engine/`, `desktop/` and `test/`; its gems installed
   into `vendor/bundle` without the development and test groups; `assets:precompile` run.
 
-Every download is pinned by SHA-256. What it compiles is kept in `desktop/build/deps`, so only the
-first run pays for it (about ten minutes).
+Every download is pinned by SHA-256. What it compiles (OpenSSL, Ruby, the gems with their extensions) is kept in
+`desktop/build/deps`, each in a folder named for the versions it was built from, so only the first run
+pays for it (about ten minutes); after that a run takes about twenty seconds. A folder from versions
+no longer pinned is removed, never reused.
 
 ### Why not one binary (Tebako)
 
@@ -81,6 +83,9 @@ and everything Rails writes goes to the app's own folder.
 
 GitHub builds the same on every pull request that touches the desktop app, and on main
 (`.github/workflows/desktop.yml`, on `macos-15`). The run's artifact, `Obelisk-macOS`, is the `.dmg`.
+It caches `desktop/build/deps` and Cargo's build, each restored from the newest earlier run, since
+both rebuild only what changed. Its `macos` check is required on main, so it runs on every pull
+request and is skipped, which counts as passing, when nothing the app is built from has changed.
 
 ### Developing the shell
 

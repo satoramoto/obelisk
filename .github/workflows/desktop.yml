@@ -5,15 +5,6 @@ name: Desktop
 
 on:
   pull_request:
-    paths:
-      - "desktop/**"
-      - "ui/goldens/**"
-      - "ui/src/live/**"
-      - "bin/desktop"
-      - "config/**"
-      - "Gemfile*"
-      - ".ruby-version"
-      - ".github/workflows/desktop.yml"
   push:
     branches: [ main ]
   workflow_dispatch:
@@ -26,18 +17,61 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Whether this pull request touches what the app is built from. `macos` is a required check on main,
+  # so it runs on every pull request; when nothing here changed it is skipped, which counts as passing,
+  # and no macOS runner starts. On main, and when run by hand, it always builds.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      desktop: ${{ steps.diff.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          # A pull request is checked out as its merge commit, whose first parent is the base branch.
+          if [ "$EVENT" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qE \
+              "^(desktop/|ui/goldens/|ui/src/live/|bin/desktop$|config/|Gemfile|\.ruby-version$|\.github/workflows/desktop\.yml$)"; then
+            echo desktop=true >> "$GITHUB_OUTPUT"
+          else
+            echo desktop=false >> "$GITHUB_OUTPUT"
+          fi
+
   macos:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # OpenSSL, libyaml and Ruby compiled once; they change only when build-rails or .ruby-version does.
+      # OpenSSL, libyaml, Ruby and the gems, compiled once. Any older cache is a fine start: build-rails
+      # keeps each in a folder named for its versions, so it rebuilds only what the pins have moved past.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: desktop/build/deps
-          key: desktop-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('desktop/bin/build-rails', '.ruby-version') }}
+          key: desktop-deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('desktop/bin/build-rails', '.ruby-version', 'Gemfile.lock') }}
+          restore-keys: desktop-deps-${{ runner.os }}-${{ runner.arch }}-
+      # The shell's crates, compiled: Tauri is most of the build's time from cold. Cargo rebuilds what
+      # changed, so an older cache is a fine start too. The bundle, and the copy of build/rails Tauri
+      # makes for it, are made fresh each run.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            desktop/target
+            !desktop/target/release/bundle
+            !desktop/target/release/build/rails
+          key: desktop-cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('desktop/Cargo.lock') }}
+          restore-keys: desktop-cargo-${{ runner.os }}-${{ runner.arch }}-
       - name: Ruby and the Rails app
         run: desktop/bin/build-rails
       - name: Rust toolchain
