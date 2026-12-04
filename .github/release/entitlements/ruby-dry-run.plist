@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- ruby.plist for a dry run (a pull request's build), signed ad hoc. An ad hoc signature has no Team ID, so
+     library validation would refuse every extension Ruby loads; a release, signed with one Developer ID, keeps
+     it on. Everything else is as in a release, so the dry run still proves YJIT runs under the hardened runtime. -->
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+</dict>
+</plist>

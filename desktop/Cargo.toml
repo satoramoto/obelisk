@@ -4,7 +4,7 @@
 name = "obelisk-desktop"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.92"
 publish = false
 license = "UNLICENSED"
 
@@ -20,6 +20,13 @@ tauri = { version = "2", features = [] }
 keyring = "4"
 # Asking Rails to stop with SIGTERM, so the feeds write what they hold before they end.
 libc = "0.2"
+# generate_context! writes a release build's plugin settings (plugins.updater) as serde_json values, so
+# the crate must name it; the updater tests read Tauri configs with it too. Already in the tree via tauri.
+serde_json = "1"
+# Updates: a released build asks GitHub Releases for a newer version at launch, checks its minisign
+# signature against the public key the release built in, and swaps the bundle (docs/desktop.md,
+# "Updates"). TLS through macOS (native-tls) rather than rustls, so no second TLS stack is compiled.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["native-tls"] }
 
 [profile.release]
 lto = true
