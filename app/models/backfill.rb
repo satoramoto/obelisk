@@ -17,10 +17,23 @@ class Backfill
 
   # Every exchange, on the markets the watchlist names, over the last `hours`.
   def self.watched(hours: HOURS, now: Time.current, **options)
-    symbols = Watch.symbols_by_exchange
-    exchanges = Exchange::NAMES.map { |name| Exchange.named(name, symbols.fetch(name)) }
-    new(exchanges, from: now - hours.hours, to: now, **options)
+    new(watched_exchanges, from: now - hours.hours, to: now, **options)
   end
+
+  # What was missed while nothing was saving (the desktop app was closed): every watched market, from
+  # the newest minute candle any market has, to now. Nothing saved yet, or a gap longer than HOURS,
+  # starts HOURS back, so the first launch fills the last three days. A minute already saved is kept.
+  def self.missed(now: Time.current, **options)
+    earliest = now - HOURS.hours
+    from = [ Candle.last_minute || earliest, earliest ].max
+    new(watched_exchanges, from: from, to: now, **options)
+  end
+
+  def self.watched_exchanges
+    symbols = Watch.symbols_by_exchange
+    Exchange::NAMES.map { |name| Exchange.named(name, symbols.fetch(name)) }
+  end
+  private_class_method :watched_exchanges
 
   # Options: `get` reads a URL (Catalog.get); `pause` waits between pages; `trades` whether to keep
   # the trades (PostgreSQL keeps days of them, SQLite minutes); `refresh` whether to fold them into

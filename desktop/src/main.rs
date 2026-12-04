@@ -65,8 +65,8 @@ fn main() {
     });
 }
 
-/// Prepares the databases, starts the server and the feeds, and returns the Desk's address once the
-/// server answers.
+/// Prepares the databases, starts the server, the feeds and the backfill of what was missed, and
+/// returns the Desk's address once the server answers.
 fn start(rails: &Rails, handle: &AppHandle) -> io::Result<Url> {
     let keys = keys::from_keychain();
     rails.prepare(&keys)?;

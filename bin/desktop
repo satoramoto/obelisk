@@ -1,10 +1,11 @@
 #!/usr/bin/env ruby
-# The one entry point the desktop app runs Rails through (docs/desktop.md). The Tauri shell runs it three
+# The one entry point the desktop app runs Rails through (docs/desktop.md). The Tauri shell runs it four
 # ways, in this order:
 #
 #   desktop prepare   create or migrate the databases in OBELISK_HOME, then exit
 #   desktop server    the web server on 127.0.0.1:$PORT, for the app's window
 #   desktop feeds     the feeds process (bin/feeds)
+#   desktop backfill  the minutes missed while the app was closed (Backfill.missed), then exit
 #
 # Everything it writes goes to OBELISK_HOME, never beside this file: inside the app bundle, this file
 # is read-only.
@@ -36,6 +37,13 @@ when "server"
                                    "--pid", File.join(home, "server.pid") ])
 when "feeds"
   load File.expand_path("feeds", __dir__)
+when "backfill"
+  # Started beside the feeds, so the minute it stops at is the one they start writing.
+  require_relative "../config/environment"
+  backfill = Backfill.missed(log: ->(line) { Rails.logger.info("Backfill: #{line}") })
+  Rails.logger.info("Backfill: #{backfill.from.utc.iso8601} to #{backfill.to.utc.iso8601}")
+  results = backfill.run
+  Rails.logger.info("Backfill: done, #{results.sum(&:candles)} minutes added")
 else
-  abort "usage: desktop prepare|server|feeds"
+  abort "usage: desktop prepare|server|feeds|backfill"
 end

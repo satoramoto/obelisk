@@ -37,6 +37,27 @@ class BackfillTest < ActiveSupport::TestCase
     assert_equal [ NOW - 72.hours, NOW ], [ backfill.from, backfill.to ]
   end
 
+  test "what was missed: from the newest minute saved, of any market, to now" do
+    market = Market.create!(exchange: "coinbase", symbol: "BTC-USD", base: "BTC", quote: "USD")
+    other = Market.create!(exchange: "kraken", symbol: "BTC/USD", base: "BTC", quote: "USD")
+    [ [ market, NOW - 5.hours ], [ other, NOW - 2.hours ] ].each do |at, opened_at|
+      Candle.create!(market: at, interval: 60, opened_at: opened_at, open: 1, high: 1, low: 1, close: 1, volume: 1)
+    end
+
+    backfill = Backfill.missed(now: NOW)
+
+    assert_equal [ NOW - 2.hours, NOW ], [ backfill.from, backfill.to ]
+  end
+
+  test "what was missed, with nothing saved yet or a gap longer than three days, is the last 72 hours" do
+    assert_equal NOW - 72.hours, Backfill.missed(now: NOW).from
+
+    market = Market.create!(exchange: "coinbase", symbol: "BTC-USD", base: "BTC", quote: "USD")
+    Candle.create!(market: market, interval: 60, opened_at: NOW - 9.days, open: 1, high: 1, low: 1, close: 1, volume: 1)
+
+    assert_equal NOW - 72.hours, Backfill.missed(now: NOW).from
+  end
+
   test "a whole minute of candles for each minute read, but the first and the one still open" do
     result = stub_const(Exchange::Coinbase, :HISTORY_PAGE, 50) { backfill(coinbase_tape, trades: false).run.sole }
     candles = Candle.minutes.chronological
