@@ -102,9 +102,11 @@ bundle must never be written to: opened from the .dmg it is read-only, and in /A
 would break its signature. So `build-rails` ships the `tmp/` folders `rails server` insists on making,
 and everything Rails writes goes to the app's own folder.
 
-GitHub builds the same on every pull request that touches the desktop app, and on main
-(`.github/workflows/desktop.yml`, on `macos-15`). The run's artifact, `Obelisk-macOS`, is the `.dmg`.
-It caches `desktop/build/deps` and Cargo's build, each restored from the newest earlier run, since
+GitHub builds it on every pull request that touches the desktop app, and on main
+(`.github/workflows/desktop.yml`, on `macos-15`), the way a release does: the app unsigned
+(`tauri build --bundles app`), then signed by the release's own script as a dry run, ad hoc and with
+no secrets (see "Releases"), then the smoke test on the `.dmg` that made. The run's artifact,
+`Obelisk-macOS`, is that `.dmg`; `Obelisk-app` is the unsigned app a release signs. It caches `desktop/build/deps` and Cargo's build, each restored from the newest earlier run, since
 both rebuild only what changed. Its `macos` check is required on main, so it runs on every pull
 request and is skipped, which counts as passing, when nothing the app is built from has changed.
 
@@ -115,6 +117,106 @@ To run the shell against a checkout instead of a built bundle, point it at any R
     cd desktop
     OBELISK_RUBY=$(mise which ruby) OBELISK_APP=$PWD/.. cargo run
 
+## Releases
+
+Status: built 2026-12-04, not yet run. A release is like a deploy: **nothing is released without
+Satoshi saying so in the thread**, and the `release` environment asks for their approval.
+
+A release is cut by running the **Release desktop** workflow (`.github/workflows/release-desktop.yml`)
+by hand on main with a version, say `0.2.0`, higher than the last (the updater ignores anything else):
+
+    gh workflow run release-desktop.yml --ref main -f version=0.2.0
+
+1. `check` refuses a version that is not semver, a ref that is not main, and a version already tagged.
+2. `build` is `desktop.yml` with the version: the app is built at that version with the updater's
+   settings in it, unsigned, and passes the same dry-run signing and smoke test as a pull request.
+3. `release`, in the `release` environment, checks out only `.github/release/` and runs those scripts
+   on the app `build` uploaded, checked against the digest it reported. It never runs repository code,
+   so the code that holds the keys is the few scripts there. This is gemstone's boundary
+   (gemstone's `.github/release/README.md`), and the scripts are gemstone's where they can be:
+   - `import-certificate.sh` puts the Developer ID certificate in a keychain for the run;
+   - `sign-macos.sh` signs every Mach-O file in the app, deepest first, then the app, with the
+     hardened runtime and a secure timestamp; notarizes it and staples the ticket; makes the `.dmg`
+     from the stapled app, signs, notarizes and staples that too; and makes the `.app.tar.gz` the
+     updater downloads;
+   - `sign-update.sh` signs the `.app.tar.gz` with the updater's key, bound to the version, and
+     writes `latest.json`;
+   - `publish.sh` puts the four files up as release `v0.2.0` on `satoramoto/obelisk-releases`, and the
+     workflow tags this repository `desktop-v0.2.0`.
+
+### Why the app is signed by a script, not by Tauri
+
+Tauri's bundler signs the shell and the bundle, and can notarize, but it does not sign the Mach-O
+files among the resources (tauri-bundler 2.13, `bundle/macos/app.rs`), and Obelisk carries Ruby and
+every native gem there: 267 Mach-O files with the shell. Notarization refuses an app with one
+unsigned. So the app is built unsigned and signed whole by `sign-macos.sh`, after gemstone's
+`sign-desktop-macos.sh`.
+
+Under the hardened runtime, which notarization requires, Ruby needs one entitlement,
+`com.apple.security.cs.allow-unsigned-executable-memory` (`.github/release/entitlements/ruby.plist`):
+YJIT, which Rails turns on, makes the memory it writes machine code to executable with `mprotect`, not
+`MAP_JIT`, so `allow-jit` is not enough, and without it the kernel kills Ruby the first time YJIT
+compiles. Tried 2026-12-04 with an Apple Development certificate: signed so, the bundled Rails passed
+the smoke test, with library validation on. The shell needs no entitlements.
+
+A pull request's dry run signs ad hoc. An ad hoc signature has no Team ID, so library validation
+would refuse every extension Ruby loads; the dry run alone also turns that off
+(`entitlements/ruby-dry-run.plist`), and is otherwise what a release signs.
+
+### Where the keys are
+
+In AWS Secrets Manager (us-east-1), read by the release job one secret per command through
+`with-secrets.sh`, copied from gemstone, after assuming the role
+`arn:aws:iam::604439173067:role/github/obelisk-release` over GitHub OIDC:
+
+| Secret or variable | What it is | |
+| --- | --- | --- |
+| `shared/APPLE_SIGNING_CERTIFICATE` | the Developer ID Application certificate, a base64 `.p12` with no password | gemstone's, shared |
+| `shared/APPLE_NOTARY_KEY` | the App Store Connect API key (`.p8`) notarytool signs in with | gemstone's, shared |
+| `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID` | that key's ids: repository variables, as in gemstone | |
+| `obelisk/release/TAURI_SIGNING_PRIVATE_KEY` | the updater's minisign private key, no password | Obelisk's own |
+| `obelisk/release/RELEASES_TOKEN` | a token that may write releases on `satoramoto/obelisk-releases`, and nothing else | Obelisk's own |
+| `OBELISK_UPDATER_PUBKEY` | the updater's public key: a repository variable, built into each release | |
+
+The updater's keys are Obelisk's alone, not `shared/`: a key that can sign an update for one app
+should not be able to sign one for another. Made with the Tauri CLI, then the private key put in
+Secrets Manager and the public key in the variable:
+
+    npx @tauri-apps/cli@2.13.0 signer generate --ci --password "" -w ~/.tauri/obelisk.key
+
+Lose the private key and the apps already installed can never update again: keep a copy in
+1Password. A stolen one can sign an update every installed Obelisk will take, so it lives only in
+Secrets Manager and 1Password.
+
+## Updates
+
+A released Obelisk checks for a newer version each time it opens (`desktop/src/update.rs`, with
+`tauri-plugin-updater`). While the splash shows, before Rails starts, it fetches
+`https://github.com/satoramoto/obelisk-releases/releases/latest/download/latest.json`. If that names a
+higher version, the splash says "Updating Obelisk to 0.2.0…", the app downloads the `.app.tar.gz`,
+checks its signature against the public key it was built with, replaces itself, and restarts into the
+new version. Nothing reads from the bundle while it is replaced, since Rails has not started. Offline,
+or with a bundle that cannot be replaced (opened from the `.dmg`), it starts the version it has. The
+check gives up after ten seconds; a download after ten minutes.
+
+The signature covers the version as well as the file, and the app is built with
+`requireSignedVersion`, so a `latest.json` that pairs a new version number with an older genuine
+archive is refused. TLS is the system's (`native-tls`), so no second TLS stack is compiled in.
+
+Only a release checks. Its build adds the updater's settings (`plugins.updater`: the public key, the
+address and `requireSignedVersion`) with `tauri build --config`; `tauri.conf.json` has none
+(`update.rs` tests that), so a pull request's build, a local build and `cargo run` never ask the
+network, and the plugin is not even loaded.
+
+`satoramoto/obelisk-releases` is public because the app downloads from it with no token, while this
+repository is private. A release there publishes the app, and with it the Rails app's source in
+`Contents/Resources/rails/app`. If that should not be public, the updater can read from anywhere that
+serves a file over HTTPS without a token, such as an S3 bucket behind the release role; only the address
+in `desktop.yml` and `publish.sh` change.
+
+The updater was tried end to end on 2026-12-04 with a throwaway key: a 0.0.1 build, opened, found
+0.0.2 in a `latest.json` served on 127.0.0.1, installed it and restarted as 0.0.2.
+
 ## What the desktop app does not have yet
 
 - **TimescaleDB.** The app runs on SQLite, so the query API's `signals`, `bars` and `spreads` are
@@ -123,11 +225,13 @@ To run the shell against a checkout instead of a built bundle, point it at any R
   the app at holocron-1 rather than to run PostgreSQL on the Mac.
 - **The Rust engine.** It writes to PostgreSQL only (`docs/engine.md`), so the app runs the Ruby feeds.
   It can join as a second child process once it writes SQLite too, or once the app uses holocron-1.
-- **Signing.** The app is signed ad hoc, not with a Developer ID, so macOS stops it the first time:
-  right-click Obelisk.app, Open, then Open again. Signing and notarizing need an Apple Developer
-  account (99 USD a year); after that Tauri's updater can ship new versions by itself.
+- **A first release.** Until one is cut ("Releases"), the only builds are the pull requests' and
+  main's, signed ad hoc, so macOS stops them the first time: right-click Obelisk.app, Open, then Open
+  again. Those builds never update themselves; install a release once and it does from then on.
+- **Intel Macs.** Releases are built on Apple silicon (`macos-15`) for it alone (`darwin-aarch64` in
+  `latest.json`).
 - **The rest of a Mac app.** The Dock brings back the running copy, but `open -n` would start a second
-  Rails and second feeds; a single-instance guard, a menu bar item and the updater are not built yet.
+  Rails and second feeds; a single-instance guard and a menu bar item are not built yet.
 - **Running beside `bin/dev`.** The app has its own databases, apart from a checkout's `storage/`, but
   both would hear the same exchanges.
 - **Windows and Linux.** The shell builds there; `build-rails` and the Keychain item names are macOS

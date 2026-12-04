@@ -1,6 +1,11 @@
 # The desktop app for macOS (docs/desktop.md): Ruby and the Rails app built to travel
 # (desktop/bin/build-rails), then the Tauri shell around them, as Obelisk.app in a .dmg. The .dmg is
 # this run's artifact, to download and open. Actions are pinned to commits, as in ci.yml.
+#
+# The app is built unsigned and signed by .github/release/sign-macos.sh, the script a release signs
+# with. Here it runs as a dry run (ad hoc, no notarization, no secrets), so every pull request proves
+# the signing walk and that Rails runs under the hardened runtime. release-desktop.yml calls this
+# workflow with a version to build the app it then signs for real, in a job of its own.
 name: Desktop
 
 on:
@@ -8,12 +13,24 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: The release's version; the build then carries the updater's settings.
+        type: string
+        required: true
+    outputs:
+      digest:
+        description: SHA-256 of Obelisk.app.tar, the unsigned app in the Obelisk-app artifact.
+        value: ${{ jobs.macos.outputs.digest }}
 
 permissions:
   contents: read
 
+# github.workflow is the caller's name when release-desktop.yml calls this, so a release's build does
+# not queue behind main's.
 concurrency:
-  group: desktop-${{ github.event.pull_request.number || github.sha }}
+  group: desktop-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,7 +53,7 @@ jobs:
         run: |
           # A pull request is checked out as its merge commit, whose first parent is the base branch.
           if [ "$EVENT" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qE \
-              "^(desktop/|ui/goldens/|ui/src/live/|bin/desktop$|config/|Gemfile|\.ruby-version$|\.github/workflows/desktop\.yml$)"; then
+              "^(desktop/|ui/goldens/|ui/src/live/|bin/desktop$|config/|Gemfile|\.ruby-version$|\.github/workflows/desktop\.yml$|\.github/release/)"; then
             echo desktop=true >> "$GITHUB_OUTPUT"
           else
             echo desktop=false >> "$GITHUB_OUTPUT"
@@ -47,6 +64,8 @@ jobs:
     if: needs.changes.outputs.desktop == 'true'
     runs-on: macos-15
     timeout-minutes: 45
+    outputs:
+      digest: ${{ steps.app.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,14 +101,49 @@ jobs:
       - name: Lints
         working-directory: desktop
         run: cargo clippy --locked -- -D warnings
-      - name: Obelisk.app
+      - name: Tests
         working-directory: desktop
-        run: npx -y @tauri-apps/cli@2.13.0 build
+        run: cargo test --locked
+      # Unsigned: sign-macos.sh signs it. A release's build carries its version and the updater's
+      # settings (docs/desktop.md, "Updates"); any other build has none, and never checks.
+      - name: Obelisk.app
+        id: app
+        working-directory: desktop
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBKEY: ${{ vars.OBELISK_UPDATER_PUBKEY }}
+          RELEASES_REPO: satoramoto/obelisk-releases
+        run: |
+          config="{}"
+          if [ -n "$VERSION" ]; then
+            [ -n "$PUBKEY" ] || { echo "::error::The repository variable OBELISK_UPDATER_PUBKEY is not set"; exit 1; }
+            config=$(jq -nc --arg version "$VERSION" --arg pubkey "$PUBKEY" \
+              --arg endpoint "https://github.com/$RELEASES_REPO/releases/latest/download/latest.json" \
+              '{version: $version, plugins: {updater: {pubkey: $pubkey, endpoints: [$endpoint], requireSignedVersion: true}}}')
+          fi
+          npx -y @tauri-apps/cli@2.13.0 build --bundles app --config "$config"
+          tar -cf "$RUNNER_TEMP/Obelisk.app.tar" -C target/release/bundle/macos Obelisk.app
+          echo "digest=$(shasum -a 256 "$RUNNER_TEMP/Obelisk.app.tar" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Signed (dry run)
+        env:
+          OBELISK_DRY_RUN: "true"
+          OBELISK_RELEASES_REPO: satoramoto/obelisk-releases
+        run: |
+          bash .github/release/sign-macos.sh "$RUNNER_TEMP/Obelisk.app.tar" "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/sign.log"
+          bash .github/release/sign-update.sh "$RUNNER_TEMP/out" "$(tail -n 1 "$RUNNER_TEMP/sign.log" | sed -n 's/^version=//p')"
       - name: It starts
         # From the .dmg, mounted read-only, as it is opened on a Mac: the bundle must not be written to.
-        run: desktop/bin/smoke-test desktop/target/release/bundle/dmg/*.dmg
+        # Signed with the hardened runtime, so Ruby runs under the rules a release's does.
+        run: desktop/bin/smoke-test "$RUNNER_TEMP"/out/*.dmg
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Obelisk-macOS
-          path: desktop/target/release/bundle/dmg/*.dmg
+          path: ${{ runner.temp }}/out/*.dmg
           if-no-files-found: error
+      # The unsigned app, for release-desktop.yml to sign.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Obelisk-app
+          path: ${{ runner.temp }}/Obelisk.app.tar
+          if-no-files-found: error
+          retention-days: 7
