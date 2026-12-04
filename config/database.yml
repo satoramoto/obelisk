@@ -80,4 +80,23 @@ production:
     <<: *default
     database: storage/production_cable.sqlite3
     migrations_paths: db/cable_migrate
+
+# The desktop app (docs/desktop.md): the same four files as production, in the folder the shell gives as
+# OBELISK_HOME, since the app bundle is read-only. SQLite only: the app needs nothing installed.
+desktop:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("OBELISK_HOME", "storage") %>/obelisk.sqlite3
+  cache:
+    <<: *default
+    database: <%= ENV.fetch("OBELISK_HOME", "storage") %>/obelisk_cache.sqlite3
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: <%= ENV.fetch("OBELISK_HOME", "storage") %>/obelisk_queue.sqlite3
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: <%= ENV.fetch("OBELISK_HOME", "storage") %>/obelisk_cable.sqlite3
+    migrations_paths: db/cable_migrate
 <% end %>

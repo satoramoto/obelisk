@@ -1,0 +1,31 @@
+#!/bin/sh
+# Proves the Rails the desktop app carries starts from where it is, as the shell starts it
+# (desktop/src/rails.rs): prepare, then the server, then the Desk answers. No window, so CI can run it.
+#
+#   desktop/bin/smoke-test desktop/target/release/bundle/macos/Obelisk.app
+#   desktop/bin/smoke-test desktop/build/rails
+set -eu
+
+target=$1
+if [ -d "$target/Contents/Resources/rails" ]; then rails="$target/Contents/Resources/rails"; else rails="$target"; fi
+ruby="$rails/ruby/bin/ruby"
+desktop="$rails/app/bin/desktop"
+
+OBELISK_HOME=$(mktemp -d)
+PORT=$((20000 + $$ % 10000))
+SECRET_KEY_BASE=smoke-test
+export OBELISK_HOME PORT SECRET_KEY_BASE
+
+# No PATH: the bundled Ruby must not need anything the build machine has.
+env -i HOME="$HOME" OBELISK_HOME="$OBELISK_HOME" PORT="$PORT" SECRET_KEY_BASE="$SECRET_KEY_BASE" "$ruby" "$desktop" prepare
+env -i HOME="$HOME" OBELISK_HOME="$OBELISK_HOME" PORT="$PORT" SECRET_KEY_BASE="$SECRET_KEY_BASE" "$ruby" "$desktop" server &
+server=$!
+trap 'kill $server 2>/dev/null || true; rm -rf "$OBELISK_HOME"' EXIT
+
+tries=0
+until curl -fsS "http://127.0.0.1:$PORT/up" >/dev/null 2>&1; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 120 ] || { echo "smoke-test: the server did not answer /up" >&2; exit 1; }
+  sleep 0.5
+done
+curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" && echo "smoke-test: the Desk answered on 127.0.0.1:$PORT"

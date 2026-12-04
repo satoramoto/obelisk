@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# The one entry point the desktop app runs Rails through (docs/desktop.md). The Tauri shell runs it three
+# ways, in this order:
+#
+#   desktop prepare   create or migrate the databases in OBELISK_HOME, then exit
+#   desktop server    the web server on 127.0.0.1:$PORT, for the app's window
+#   desktop feeds     the feeds process (bin/feeds)
+#
+# Everything it writes goes to OBELISK_HOME, never beside this file: inside the app bundle, this file
+# is read-only.
+home = ENV.fetch("OBELISK_HOME") { abort "desktop: OBELISK_HOME is not set" }
+ENV["RAILS_ENV"] = "desktop"
+ENV["OBELISK_DATABASE"] = "sqlite"
+# Bootsnap keeps its cache in tmp/ by default, which is in the bundle.
+ENV["BOOTSNAP_CACHE_DIR"] = File.join(home, "cache")
+Dir.chdir(File.expand_path("..", __dir__))
+
+# If the shell goes without stopping us (it crashed, or was killed), stop too, as a quit would have:
+# a server and feeds with no window are invisible and would hold the databases.
+shell = Process.ppid
+Thread.new do
+  sleep 1 while Process.ppid == shell
+  Process.kill("TERM", Process.pid)
+end
+
+case ARGV.first
+when "prepare"
+  require_relative "../config/environment"
+  ActiveRecord::Tasks::DatabaseTasks.prepare_all
+when "server"
+  # What `bin/rails server` does, bound to loopback, with its pid file out of the bundle.
+  APP_PATH = File.expand_path("../config/application", __dir__)
+  require_relative "../config/boot"
+  require "rails/commands"
+  Rails::Command.invoke(:server, [ "--binding", "127.0.0.1", "--port", ENV.fetch("PORT"),
+                                   "--pid", File.join(home, "server.pid") ])
+when "feeds"
+  load File.expand_path("feeds", __dir__)
+else
+  abort "usage: desktop prepare|server|feeds"
+end

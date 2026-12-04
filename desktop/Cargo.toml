@@ -1,0 +1,27 @@
+# Obelisk's desktop shell (docs/desktop.md): a native window, on macOS first, around the Rails app it
+# starts on this machine. The shell holds no market logic; Rails is still the app.
+[package]
+name = "obelisk-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+license = "UNLICENSED"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+# Each dependency is here for a reason docs/desktop.md can name (AGENTS.md, "Dependencies").
+[dependencies]
+# The window, the menu, the bundle (.app and .dmg), the system webview: no Chromium shipped.
+tauri = { version = "2", features = [] }
+# The exchange keys, read from the macOS Keychain (the login keychain) and handed to Rails as the
+# environment variables it already reads, so they are never in a file.
+keyring = "4"
+# Asking Rails to stop with SIGTERM, so the feeds write what they hold before they end.
+libc = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
