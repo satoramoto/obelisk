@@ -10,6 +10,9 @@ class Candle < ApplicationRecord
   scope :of, ->(markets) { where(market_id: markets.select(:id)) }
   scope :chronological, -> { order(:opened_at) }
 
+  # When the newest minute candle of any market opened: the last time the feeds or a backfill saved one.
+  def self.last_minute = minutes.maximum(:opened_at)
+
   # Saves one market's minutes read from an exchange's history (Backfill::Minutes#bars), but a minute
   # that already has a candle keeps it: the feeds' has the top of book too. How many were added.
   def self.fill!(rows, market_id:, now: Time.current)

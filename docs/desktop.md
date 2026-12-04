@@ -18,9 +18,22 @@ The shell:
 2. picks a free port on 127.0.0.1 and runs `bin/desktop prepare`, which makes or migrates the
    databases;
 3. starts `bin/desktop server` and `bin/desktop feeds`, the web server and the feeds process, as
-   `bin/dev` does in a terminal;
+   `bin/dev` does in a terminal, and beside them `bin/desktop backfill`, which fills in what was
+   missed while the app was closed and exits;
 4. moves the window to the Desk once `/up` answers;
-5. on quit, sends both SIGTERM, so the feeds write what they hold, as ^C does.
+5. on quit, sends each SIGTERM, so the feeds write what they hold, as ^C does.
+
+### What was missed while it was closed
+
+Nothing is saved while the app is closed, so each launch backfills the gap (`Backfill.missed`,
+`docs/backfill.md`): every watched market, from the newest minute candle any market has to the moment
+the feeds start, from the exchanges' public trade history. A first launch, or one more than three days
+after the last, fills the last 72 hours. It runs beside the feeds and the Desk, which work meanwhile; a
+minute already saved keeps its candle. A gap of an hour takes seconds; three days take about twenty
+minutes, mostly Coinbase BTC-USD's millions of trades. `obelisk.log` shows each market's line as it
+finishes (`Backfill:`). Quitting stops it, and the markets it finished are kept. The next launch
+starts from the newest minute saved, which the feeds wrote, so what the stopped backfill had not
+reached stays a gap until a backfill of that span (`bin/rails backfill:trades`, `HOURS=`) is run.
 
 Rails runs in its own environment, `desktop` (`config/environments/desktop.rb`): production's settings,
 without SSL on loopback, answering only to `127.0.0.1` and `localhost` so a web page that rebinds its

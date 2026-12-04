@@ -63,9 +63,10 @@ impl Rails {
         }
     }
 
-    /// Starts the server and the feeds, which run until `Children::stop`.
+    /// Starts the server and the feeds, which run until `Children::stop`, and the backfill of what was
+    /// missed while the app was closed, which exits once it is done or is stopped with the others.
     pub fn spawn(&self, keys: &[(String, String)], children: &Children) -> io::Result<()> {
-        for mode in ["server", "feeds"] {
+        for mode in ["server", "feeds", "backfill"] {
             let child = self.command(mode, keys)?.spawn()?;
             children.0.lock().unwrap().push(child);
         }
