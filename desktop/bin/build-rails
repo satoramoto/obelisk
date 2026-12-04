@@ -11,7 +11,9 @@
 #   desktop/bin/build-rails
 #
 # Downloads are pinned by SHA-256. What it builds is kept in desktop/build/deps between runs, so only
-# the first run pays for compiling OpenSSL and Ruby.
+# the first run pays for compiling OpenSSL and Ruby and the gems' extensions. Each is kept in a folder
+# named for the versions it was built from, so a folder left from older versions (a cache CI restored,
+# say) is never used for newer ones: they are built beside it, and the old one is removed.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -29,7 +31,17 @@ YAML_SHA256=c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4
 
 [ "$RUBY_VERSION" = 4.0.9 ] || { echo "build-rails: update RUBY_SHA256 for Ruby $RUBY_VERSION" >&2; exit 1; }
 
+# What each step builds, named for what it is built from.
+OPENSSL="$DEPS/openssl-$OPENSSL_VERSION"
+YAML="$DEPS/yaml-$YAML_VERSION"
+RUBY="$DEPS/ruby-$RUBY_VERSION-openssl-$OPENSSL_VERSION-yaml-$YAML_VERSION"
+GEMS="$DEPS/gems-ruby-$RUBY_VERSION"
+
 mkdir -p "$DEPS/src"
+# Anything else in deps/ is from versions no longer pinned, or a build that stopped halfway.
+for dir in "$DEPS"/*; do
+  case "$dir" in "$DEPS/src" | "$OPENSSL" | "$YAML" | "$RUBY" | "$GEMS") ;; *) rm -rf "$dir" ;; esac
+done
 
 # fetch URL SHA256: downloads into deps/src once, and stops unless the file is the one we expect.
 fetch() {
@@ -40,34 +52,37 @@ fetch() {
 }
 
 # OpenSSL as static libraries only, so Ruby's openssl links it in.
-if [ ! -f "$DEPS/static/lib/libssl.a" ] && [ ! -f "$DEPS/static/lib64/libssl.a" ]; then
+if [ ! -f "$OPENSSL/lib/libssl.a" ]; then
   tarball=$(fetch "https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz" $OPENSSL_SHA256)
-  rm -rf "$DEPS/openssl" && mkdir -p "$DEPS/openssl" && tar xzf "$tarball" -C "$DEPS/openssl" --strip-components 1
-  (cd "$DEPS/openssl" && ./Configure --prefix="$DEPS/static" --libdir=lib --openssldir=/etc/ssl no-shared no-tests no-docs \
+  rm -rf "$DEPS/openssl-src" "$OPENSSL" && mkdir -p "$DEPS/openssl-src" \
+    && tar xzf "$tarball" -C "$DEPS/openssl-src" --strip-components 1
+  (cd "$DEPS/openssl-src" && ./Configure --prefix="$OPENSSL" --libdir=lib --openssldir=/etc/ssl no-shared no-tests no-docs \
     && make -j"$JOBS" >/dev/null && make install_sw >/dev/null)
+  rm -rf "$DEPS/openssl-src"
 fi
 # libyaml as source: psych compiles it into itself (--with-libyaml-source-dir), which a system libyaml
 # cannot win over, as it would against a static library.
-if [ ! -f "$DEPS/yaml/configure" ]; then
+if [ ! -f "$YAML/configure" ]; then
   tarball=$(fetch "https://pyyaml.org/download/libyaml/yaml-$YAML_VERSION.tar.gz" $YAML_SHA256)
-  rm -rf "$DEPS/yaml" && mkdir -p "$DEPS/yaml" && tar xzf "$tarball" -C "$DEPS/yaml" --strip-components 1
+  rm -rf "$YAML" && mkdir -p "$YAML" && tar xzf "$tarball" -C "$YAML" --strip-components 1
 fi
 
 # Ruby, with --enable-load-relative: it finds its own library from where its executable is, so the
 # folder can move into the app bundle.
-if [ ! -x "$DEPS/ruby/bin/ruby" ]; then
+if [ ! -x "$RUBY/bin/ruby" ]; then
   tarball=$(fetch "https://cache.ruby-lang.org/pub/ruby/${RUBY_VERSION%.*}/ruby-$RUBY_VERSION.tar.gz" $RUBY_SHA256)
-  rm -rf "$DEPS/ruby-src" && mkdir -p "$DEPS/ruby-src" && tar xzf "$tarball" -C "$DEPS/ruby-src" --strip-components 1
-  (cd "$DEPS/ruby-src" && ./configure --prefix="$DEPS/ruby" --enable-load-relative --disable-install-doc --without-gmp \
-      --with-openssl-dir="$DEPS/static" --with-libyaml-source-dir="$DEPS/yaml" >/dev/null \
+  rm -rf "$DEPS/ruby-src" "$RUBY" && mkdir -p "$DEPS/ruby-src" && tar xzf "$tarball" -C "$DEPS/ruby-src" --strip-components 1
+  (cd "$DEPS/ruby-src" && ./configure --prefix="$RUBY" --enable-load-relative --disable-install-doc --without-gmp \
+      --with-openssl-dir="$OPENSSL" --with-libyaml-source-dir="$YAML" >/dev/null \
     && make -j"$JOBS" >/dev/null && make install >/dev/null)
+  rm -rf "$DEPS/ruby-src"
 fi
-"$DEPS/ruby/bin/ruby" -ropenssl -rpsych -e 'puts "Ruby #{RUBY_VERSION}, #{OpenSSL::OPENSSL_LIBRARY_VERSION}, libyaml #{Psych::LIBYAML_VERSION}"'
+"$RUBY/bin/ruby" -ropenssl -rpsych -e 'puts "Ruby #{RUBY_VERSION}, #{OpenSSL::OPENSSL_LIBRARY_VERSION}, libyaml #{Psych::LIBYAML_VERSION}"'
 
 # The app: what git tracks, less what the desktop app does not run (the Storybook, the engine, this
 # shell, the tests), but with the two Storybook folders the asset pipeline reads (config/initializers/assets.rb).
 rm -rf "$OUT" && mkdir -p "$OUT/app"
-cp -R "$DEPS/ruby" "$OUT/ruby"
+cp -R "$RUBY" "$OUT/ruby"
 (cd "$ROOT" && { git ls-files -- . ':!ui' ':!engine' ':!desktop' ':!test'; git ls-files -- ui/goldens ui/src/live; } \
   | tar cf - -T -) | tar xf - -C "$OUT/app"
 
@@ -79,16 +94,30 @@ cd "$OUT/app"
 gem install --no-document --conservative --force bundler -v "$(awk '/^BUNDLED WITH/ { getline; print $1 }' Gemfile.lock)"
 bundle config set --local deployment true
 bundle config set --local without "development:test"
+# The gems installed last time, so Bundler compiles only the extensions of gems that changed; then
+# what this Gemfile.lock no longer names is cleaned out, and the rest kept for next time.
+[ ! -d "$GEMS" ] || { mkdir -p vendor && cp -R "$GEMS" vendor/bundle; }
 bundle install --jobs "$JOBS" --quiet
+bundle clean
+rm -rf "$GEMS" && cp -R vendor/bundle "$GEMS"
 mkdir -p "$BUILD/assets-home"
 OBELISK_HOME="$BUILD/assets-home" SECRET_KEY_BASE_DUMMY=1 RAILS_ENV=desktop bin/rails assets:precompile
-rm -rf "$BUILD/assets-home" tmp/cache log/*.log vendor/bundle/ruby/*/cache
+rm -rf "$BUILD/assets-home" tmp/cache tmp/local_secret.txt log/*.log vendor/bundle/ruby/*/cache
+# `rails server` makes tmp/cache, tmp/pids and tmp/sockets before it boots, whether or not it uses them.
+# In the bundle they cannot be made (a mounted .dmg is read-only), so they ship already made, each with
+# a file in it so the copy into the bundle keeps them. Nothing writes in them: bin/desktop sends the
+# pid file and Bootsnap's cache to OBELISK_HOME.
+for dir in cache pids sockets; do mkdir -p "tmp/$dir" && touch "tmp/$dir/.keep"; done
 
 # What only building needs: the static library and headers that compiled the gems, and debug symbols.
 # About two thirds of the folder.
 rm -rf "$OUT/ruby/lib/libruby-static.a" "$OUT/ruby/include" "$OUT/ruby/share"
 # -S -x: debug and local symbols only. The extensions load against the executable's global symbols.
 strip -S -x "$OUT/ruby/bin/ruby"
+# Some gems unpack their files read-only (0444). Signing the app first clears every file's extended
+# attributes, which macOS refuses on a file its owner cannot write, so bundling would fail. The .dmg is
+# what makes the bundle read-only where it runs; the file modes need not.
+chmod -R u+w "$OUT"
 
 # Nothing in the folder may load a library from Homebrew or anywhere else this machine happens to
 # have: on another Mac it would not be there. Only the OS's own libraries are allowed.

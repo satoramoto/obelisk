@@ -54,8 +54,10 @@ each item; "Always Allow" keeps it from asking again. A key that is not there is
 - **The app**: what git tracks, without `ui/`, `engine/`, `desktop/` and `test/`; its gems installed
   into `vendor/bundle` without the development and test groups; `assets:precompile` run.
 
-Every download is pinned by SHA-256. What it compiles is kept in `desktop/build/deps`, so only the
-first run pays for it (about ten minutes).
+Every download is pinned by SHA-256. What it compiles (OpenSSL, Ruby, the gems with their extensions) is kept in
+`desktop/build/deps`, each in a folder named for the versions it was built from, so only the first run
+pays for it (about ten minutes); after that a run takes about twenty seconds. A folder from versions
+no longer pinned is removed, never reused.
 
 ### Why not one binary (Tebako)
 
@@ -73,11 +75,17 @@ On a Mac with Xcode's command line tools, Rust (rustup) and Node:
     cd desktop && npx @tauri-apps/cli@2.13.0 build
     open target/release/bundle/macos/Obelisk.app
 
-`desktop/bin/smoke-test target/release/bundle/macos/Obelisk.app` starts the Rails inside the app
-without a window and checks the Desk answers.
+`desktop/bin/smoke-test target/release/bundle/dmg/Obelisk_0.1.0_aarch64.dmg` mounts the .dmg
+read-only, starts the Rails inside the app there without a window, and checks the Desk answers. The
+bundle must never be written to: opened from the .dmg it is read-only, and in /Applications a write
+would break its signature. So `build-rails` ships the `tmp/` folders `rails server` insists on making,
+and everything Rails writes goes to the app's own folder.
 
 GitHub builds the same on every pull request that touches the desktop app, and on main
 (`.github/workflows/desktop.yml`, on `macos-15`). The run's artifact, `Obelisk-macOS`, is the `.dmg`.
+It caches `desktop/build/deps` and Cargo's build, each restored from the newest earlier run, since
+both rebuild only what changed. Its `macos` check is required on main, so it runs on every pull
+request and is skipped, which counts as passing, when nothing the app is built from has changed.
 
 ### Developing the shell
 

@@ -1,0 +1,5 @@
+---
+# The desktop app's build output: a copy of Ruby, its gems and this app (docs/desktop.md). Brakeman
+# reads every .rb under the root, so once the app has been built here it would scan Ruby's own library.
+:skip_files:
+- desktop/
