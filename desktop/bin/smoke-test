@@ -48,3 +48,19 @@ until curl -fsS "http://127.0.0.1:$PORT/up" >/dev/null 2>&1; do
   sleep 0.5
 done
 curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" && echo "smoke-test: the Desk answered on 127.0.0.1:$PORT"
+
+# Only this Mac may reach it: a listener on any other address is open to the whole network.
+listening=$(lsof -nP -a -p "$server" -iTCP:"$PORT" -sTCP:LISTEN -Fn | sed -n 's/^n//p')
+others=$(printf '%s\n' "$listening" | grep -v '^127\.0\.0\.1:' || true)
+[ -n "$listening" ] && [ -z "$others" ] || {
+  echo "smoke-test: the server listens beyond 127.0.0.1: $(echo $listening)" >&2
+  exit 1
+}
+echo "smoke-test: it listens on 127.0.0.1 only"
+
+# Given an app (a writable one, unlike the .dmg's), prove running it wrote nothing inside: any file
+# added there breaks its signature, and the app copied to /Applications would not open.
+if [ -d "$target/Contents" ]; then
+  codesign --verify --deep "$target" || { echo "smoke-test: running it wrote inside $target" >&2; exit 1; }
+  echo "smoke-test: its signature still holds"
+fi
