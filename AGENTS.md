@@ -30,10 +30,11 @@ first, a trading interface later. It follows the rules opal settled in its best-
     cd engine && cargo test   # the engine's tests
     bin/ci             # what CI runs: style, security, tests
 
-In the Claude desktop app, the Browser pane starts the app from `.claude/launch.json`: `obelisk` is
-`bin/dev --engine` on PostgreSQL (start the database first: `podman compose up -d postgres` or
-`docker compose up -d postgres`), `obelisk-sqlite` is plain `bin/dev`. Stop a `bin/dev` you started in a
-terminal first, or two copies of the feeds run side by side.
+In the Claude desktop app, the Browser pane starts the app by name with `bin/preview`: `obelisk` is
+`bin/dev --engine` on PostgreSQL (it brings the database up and prepares it), `obelisk-sqlite` is plain
+`bin/dev`. The pane reads `.claude/launch.json` from the folder the session was opened in, so a session
+opened above this repo needs the same entry in that folder's file, calling `obelisk/bin/preview`. Stop a
+`bin/dev` you started in a terminal first, or two copies of the feeds run side by side.
 
 The query API is `POST /graphql` (`app/graphql`): markets with tickers, a pair across exchanges with
 its best bid and ask and the aggregated book, candles, each feed's state, the watchlist and the pair
