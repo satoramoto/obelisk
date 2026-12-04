@@ -67,6 +67,27 @@ packing anything (`File.lstat` of its own in-memory filesystem's root, `Errno::E
 already a folder, so a single file buys nothing here, and a Ruby that runs from any folder has no
 virtual filesystem to work around: Bootsnap, SQLite and Puma see ordinary files.
 
+## The icon
+
+`desktop/icons/Obelisk.icon` is the app icon for macOS 26 and later: an Icon Composer package, set up
+like gemstone's (`design/app-icons` there), following Apple's app-icon guidance for Liquid Glass. Its
+layers are flat, opaque white SVGs on a 1024 canvas (`Assets/`): the obelisk (`body`), a brighter
+left face over it (`face`), and its reflection below. `icon.json` holds what the system draws from
+them: gemstone's emerald as the background gradient (a deeper one in dark mode), each layer's
+opacity, and glass, translucency and specular highlights per group. No highlights, bevels or shadows
+are drawn into the layers; the system adds them. Open it in Icon Composer to see the default, dark,
+clear and tinted looks.
+
+The Tauri bundler compiles it with `actool` into the app's `Assets.car` and sets `CFBundleIconName`,
+when Xcode 26 or later is installed; with an older Xcode it skips that with a warning and the app
+uses `icon.icns`. `icon.icns`, `icon.ico` and the PNGs beside it are the flat fallback, the same
+drawing as `public/icon.svg` (`docs/pwa.md`): render it at 1024 with `qlmanage -t -s 1024`, size
+the PNGs and an iconset with `sips -z`, then `iconutil -c icns`.
+
+To check the package compiles: `xcrun actool --compile /tmp/obelisk-icon --platform macosx
+--minimum-deployment-target 13.0 --app-icon Obelisk --output-partial-info-plist /tmp/obelisk-icon/info.plist
+desktop/icons/Obelisk.icon`.
+
 ## Build it
 
 On a Mac with Xcode's command line tools, Rust (rustup) and Node:
