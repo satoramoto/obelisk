@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_055926) do
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false
@@ -141,6 +141,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
     t.index ["market_id"], name: "index_tickers_on_market_id", unique: true
   end
 
+  create_table "trade_histories", force: :cascade do |t|
+    t.integer "market_id", null: false
+    t.bigint "newest_trade_id"
+    t.bigint "oldest_trade_id"
+    t.datetime "oldest_traded_at"
+    t.datetime "completed_at"
+    t.bigint "pages", default: 0, null: false
+    t.bigint "trades_read", default: 0, null: false
+    t.bigint "trades_saved", default: 0, null: false
+    t.string "last_error"
+    t.datetime "last_error_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["market_id"], name: "index_trade_histories_on_market_id", unique: true
+  end
+
   create_table "trades", force: :cascade do |t|
     t.integer "market_id", null: false
     t.string "trade_id", null: false
@@ -183,5 +199,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_231000) do
   add_foreign_key "candles", "markets"
   add_foreign_key "quotes", "markets"
   add_foreign_key "tickers", "markets"
+  add_foreign_key "trade_histories", "markets"
   add_foreign_key "trades", "markets"
 end

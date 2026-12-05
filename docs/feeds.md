@@ -19,7 +19,7 @@ pipelines").
 | --- | --- | --- |
 | `Tick` | top of book and last price of one market | `tickers`: one row a market, replaced; `quotes`: every market's latest, sampled once a second (`docs/timescale.md`) |
 | `BookChange` | a book snapshot, or levels set (size 0 removes) | `book_snapshots`: the top 25 levels a side, one row a market, replaced about once a second |
-| `Print` | one trade | `candles`: one-minute bars built from the trades; `trades`: each one as sent, the last 15 minutes kept on SQLite (`Trade::KEEP`), 7 days on PostgreSQL (`docs/timescale.md`) |
+| `Print` | one trade | `candles`: one-minute bars built from the trades; `trades`: each one as sent, the last 15 minutes kept on SQLite (`Trade::KEEP`), all of them on PostgreSQL (`docs/timescale.md`) |
 
 A market is `[exchange, symbol]` in the exchange's own symbol (`BTC-USD`, `BTC/USD`, `BTC_USD`,
 `BTC_USDT` on Gate), and the `markets` row says the pair in our names (`BTC`, `USD`).

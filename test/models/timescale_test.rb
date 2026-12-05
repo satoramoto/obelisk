@@ -19,8 +19,8 @@ class TimescaleTest < ActiveSupport::TestCase
               trade_id: id || "#{key.first}-#{at.to_f}-#{price}")
   end
 
-  test "trades and quotes are hypertables of five-minute chunks, compressed a market at a time" do
-    assert_equal [ %w[quotes sampled_at PT5M market_id], %w[trades traded_at PT5M market_id] ],
+  test "quotes are hypertables of five-minute chunks and trades of day-long ones, compressed a market at a time" do
+    assert_equal [ %w[quotes sampled_at PT5M market_id], %w[trades traded_at P1D market_id] ],
                  connection.select_rows(<<~SQL)
                    SELECT d.hypertable_name, d.column_name, d.time_interval::text, s.segmentby
                    FROM timescaledb_information.dimensions d
@@ -29,7 +29,7 @@ class TimescaleTest < ActiveSupport::TestCase
                  SQL
   end
 
-  test "raw rows are compressed after five minutes and dropped after seven days; the aggregates keep their own" do
+  test "raw rows are compressed after five minutes; quotes are dropped after seven days, trades never" do
     jobs = connection.select_rows(<<~SQL)
       SELECT coalesce(c.view_name, j.hypertable_name), j.proc_name,
              coalesce(j.config->>'compress_after', j.config->>'drop_after', j.config->>'start_offset')
@@ -39,8 +39,9 @@ class TimescaleTest < ActiveSupport::TestCase
     SQL
 
     assert_includes jobs, %w[trades policy_compression PT5M]
-    assert_includes jobs, %w[trades policy_retention P7D]
+    assert_not_includes jobs.map { |job| job[0, 2] }, %w[trades policy_retention]
     assert_includes jobs, %w[quotes policy_compression PT5M]
+    assert_includes jobs, %w[quotes policy_retention P7D]
     assert_includes jobs, %w[trade_bars_1s policy_retention P2D]
     assert_includes jobs, %w[trade_bars_1m policy_retention P90D]
     assert_includes jobs, %w[trade_bars_1h policy_refresh_continuous_aggregate P1D]

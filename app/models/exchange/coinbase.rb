@@ -50,6 +50,23 @@ class Exchange::Coinbase
     end
   end
 
+  # A product's trades by id, for its whole history (TradeHistory, docs/history.md): Coinbase Exchange's
+  # public REST, which numbers each product's trades 1, 2, 3, ... and pages by id, `after` asking for
+  # the ones older than it. Its ids are the ones Advanced Trade's feed and REST send.
+  TRADES_BY_ID = "https://api.exchange.coinbase.com/products/%<symbol>s/trades?%<query>s".freeze
+  # Its most a page; a shorter page is the product's first.
+  TRADES_PAGE = 1000
+  # Its public REST is documented elsewhere at 10 requests a second; four a second leaves the feeds and
+  # the backfill room under it.
+  def trades_pause = 0.25
+
+  # The page of trades just older than `trade_id` (the newest page when nil), newest first, as Prints.
+  def trades_before(symbol, trade_id, get:)
+    query = { limit: TRADES_PAGE, after: trade_id }.compact.to_query
+    body = History.attempt { JSON.parse(get.call(format(TRADES_BY_ID, symbol: symbol, query: query))) }
+    body.map { |trade| trade_print(symbol, trade) }
+  end
+
   def listings(body)
     (body["products"] || []).filter_map do |product|
       next unless tradable?(product)
@@ -120,6 +137,13 @@ class Exchange::Coinbase
     Print.new(key: key(trade["product_id"]), at: Exchange.time(trade["time"]),
               price: Exchange.number(trade["price"]), size: Exchange.number(trade["size"]),
               side: trade["side"].to_s.downcase, trade_id: trade["trade_id"].to_s)
+  end
+
+  # A trade from Coinbase Exchange's REST: its `side` is the maker's, as the Advanced Trade REST's is
+  # (docs/backfill.md, "What a run tells us"), and its `trade_id` a number.
+  def trade_print(symbol, trade)
+    Print.new(key: key(symbol), at: Exchange.time(trade["time"]), price: Exchange.number(trade["price"]),
+              size: Exchange.number(trade["size"]), side: trade["side"].to_s.downcase, trade_id: trade["trade_id"].to_s)
   end
 
   def key(symbol) = [ name, symbol ]

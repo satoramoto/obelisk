@@ -1,0 +1,55 @@
+require "async"
+
+# Reads TradeHistories back to their first trades (docs/history.md): an exchange's markets one after
+# another in the order given, each exchange in a fiber of its own in one reactor, a page at a time,
+# paced to the exchange: requests start Exchange::*#trades_pause apart. A page that fails after its
+# tries is counted and waited out (TradeHistory::RETRY), and the market goes on. Stops between pages
+# once `running` says so.
+class TradeHistory::Reader
+  def initialize(get:, pause: ->(seconds) { sleep seconds }, running: -> { true }, log: ->(_line) {})
+    @get = get
+    @pause = pause
+    @running = running
+    @log = log
+  end
+
+  def read(histories)
+    histories.each { |history| readable!(history.exchange) }
+    Sync do |task|
+      histories.group_by { |history| history.market.exchange }.map do |_name, list|
+        task.async { list.each { |history| read_all(history) } }
+      end.each(&:wait)
+    end
+  end
+
+  private
+
+  def readable!(exchange)
+    raise ArgumentError, "#{exchange.name} has no trade history by id yet" unless exchange.respond_to?(:trades_before)
+  end
+
+  def read_all(history)
+    exchange = history.exchange
+    read_one(history, exchange) while !history.complete? && @running.call
+  end
+
+  # One page, then what is left of the exchange's pace: requests start at most `trades_pause` apart, so
+  # the time a request and its saving take is not added to it.
+  def read_one(history, exchange)
+    started = now
+    history.read_page!(exchange, get: @get)
+    progress(history)
+    left = exchange.trades_pause - (now - started)
+    @pause.call(left) if left.positive?
+  rescue StandardError => e
+    history.failed!(e)
+    @log.call(history.to_s)
+    @pause.call(TradeHistory::RETRY)
+  end
+
+  def progress(history)
+    @log.call(history.to_s) if history.complete? || (history.pages % TradeHistory::LOG_EVERY).zero?
+  end
+
+  def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+end

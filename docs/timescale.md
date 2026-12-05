@@ -14,7 +14,7 @@ and so does the migration.
 
 | Table or view | What | Kept |
 | --- | --- | --- |
-| `trades` | every trade as the exchange sent it (hypertable on `traded_at`) | 7 days, compressed after 5 minutes |
+| `trades` | every trade as the exchange sent it (hypertable on `traded_at`), and each market's history back to its first (`docs/history.md`) | always, in chunks of a day, compressed once the whole chunk is 5 minutes old |
 | `quotes` | each market's best bid and ask, sampled once a second from its ticker (hypertable on `sampled_at`) | 7 days, compressed after 5 minutes |
 | `trade_bars_1s` | per market per second: open, high, low, close, volume, notional, buy and sell volume, trades, large trades | 2 days |
 | `trade_bars_1m` | the same per minute, rolled up from the seconds | 90 days |
@@ -38,22 +38,28 @@ trades and tickers (AGENTS.md, "Data pipelines").
 
 ## The hot set
 
-Raw rows go into chunks of 5 minutes each. A chunk is compressed (columnar, a market at a time) once all
+Quotes go into chunks of 5 minutes each. A chunk is compressed (columnar, a market at a time) once all
 of it is more than 5 minutes old, so the newest 5 to 10 minutes stay as written and everything older is
 compressed. A late or resent trade can still land in a compressed chunk.
 
-Short chunks are the price of a small hot set: 288 chunks a day per table, about 2,000 a week, for the
-planner to rule out on every query (cheap when the query names a time range, as all of ours do), and
-fewer rows per market in each chunk to compress together. If compression ratios disappoint or planning
-grows slow, longer chunks (`OBELISK_CHUNK=1 hour`) and a longer hot window are the trade.
+Short chunks are the price of a small hot set: 288 chunks a day, about 2,000 a week, for the planner to
+rule out on every query (cheap when the query names a time range, as all of ours do), and fewer rows per
+market in each chunk to compress together. If compression ratios disappoint or planning grows slow,
+longer chunks (`OBELISK_CHUNK=1 hour`) and a longer hot window are the trade.
+
+Trades are kept for good, back to each market's first trade (`docs/history.md`), so their chunks are a
+day each: years of 5-minute chunks would be over a million for the planner to rule out. The day being
+written stays uncompressed until it is over; every day before it is compressed. Chunks made before the
+change keep their 5 minutes.
 
 The settings, read from the environment when the policies are applied:
 
 | Variable | Default | What |
 | --- | --- | --- |
-| `OBELISK_CHUNK` | `5 minutes` | time in each chunk of `trades` and `quotes` |
+| `OBELISK_CHUNK` | `5 minutes` | time in each chunk of `quotes` |
+| `OBELISK_TRADE_CHUNK` | `1 day` | time in each chunk of `trades` |
 | `OBELISK_HOT` | `5 minutes` | how old a chunk must be before it is compressed |
-| `OBELISK_RAW_RETENTION` | `7 days` | when raw trades and quotes are dropped |
+| `OBELISK_RAW_RETENTION` | `7 days` | when quotes are dropped; trades never are |
 
 Trades older than the refresh policies look back (a backfill, `docs/backfill.md`) are folded into the
 bars by `Timescale.refresh_bars!`.

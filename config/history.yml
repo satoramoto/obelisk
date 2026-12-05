@@ -1,0 +1,5 @@
+# The markets bin/history reads back to their first trade (TradeHistory, docs/history.md), in this
+# order: on each exchange, a market is read to its first trade before the next one starts. Each line
+# is the exchange, then the market's symbol there. Only Coinbase reads history by trade id so far.
+- coinbase PEARL-USD
+- coinbase BTC-USD

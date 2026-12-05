@@ -5,7 +5,8 @@ namespace :timescale do
     connection = ActiveRecord::Base.connection
     abort "Timescale runs on PostgreSQL only (OBELISK_DATABASE=postgres)." unless Timescale.postgres?(connection)
     Timescale.setup!(connection)
-    puts "Timescale: chunks of #{Timescale::CHUNK}, hot for #{Timescale::HOT}, raw rows kept #{Timescale::RAW_RETENTION}."
+    puts "Timescale: trade chunks of #{Timescale::TRADE_CHUNK} kept for good, quote chunks of #{Timescale::CHUNK} " \
+         "kept #{Timescale::RAW_RETENTION}, hot for #{Timescale::HOT}."
   end
 
   desc "Show each hypertable's chunks, how much is compressed, and the background jobs"

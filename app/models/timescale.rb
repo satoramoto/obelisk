@@ -1,24 +1,35 @@
 # What TimescaleDB does for Obelisk on PostgreSQL (docs/timescale.md): trades and quotes as hypertables
-# cut into short chunks, each chunk compressed once it is older than HOT, raw rows dropped after
-# RAW_RETENTION, and the continuous aggregates the signals read (TradeBar, PairQuote, PairSpread).
+# cut into chunks, each chunk compressed once it is older than HOT, every trade kept and quotes dropped
+# after RAW_RETENTION, and the continuous aggregates the signals read (TradeBar, PairQuote, PairSpread).
 #
 # None of this is in db/schema.rb, which stays the one both stores load. `setup!` puts it in place and
 # is idempotent: the migration calls it, so does every schema load on PostgreSQL (config/initializers/
 # timescale.rb), and `bin/rails timescale:setup` applies it again after a setting below changes.
 module Timescale
-  # How much time each chunk of trades and quotes holds. Compression works a chunk at a time, so a
-  # chunk can only be compressed once all of it is older than HOT: short chunks keep the hot set near
-  # HOT, at the cost of more chunks to plan over and fewer rows in each to compress together.
+  # How much time each chunk of quotes holds. Compression works a chunk at a time, so a chunk can only
+  # be compressed once all of it is older than HOT: short chunks keep the hot set near HOT, at the cost
+  # of more chunks to plan over and fewer rows in each to compress together.
   CHUNK = ENV.fetch("OBELISK_CHUNK", "5 minutes")
+  # How much time each chunk of trades holds. Trades are kept for good, back to each market's first
+  # (TradeHistory, docs/history.md): years of 5-minute chunks would be over a million, which Timescale
+  # plans over badly, so a trade chunk is a day. Chunks made before this setting keep their size.
+  TRADE_CHUNK = ENV.fetch("OBELISK_TRADE_CHUNK", "1 day")
   # Raw rows younger than this stay uncompressed, as written.
   HOT = ENV.fetch("OBELISK_HOT", "5 minutes")
-  # Raw trades and quotes older than this are dropped, a chunk at a time. The aggregates keep their own.
+  # Quotes older than this are dropped, a chunk at a time. Trades are never dropped. The aggregates
+  # keep their own.
   RAW_RETENTION = ENV.fetch("OBELISK_RAW_RETENTION", "7 days")
   # A trade whose price × size is at least this, in the quote currency, is large (the Desk's ≥ $50k).
   LARGE = 50_000
 
-  # Each hypertable and the column it is cut by.
-  HYPERTABLES = { "trades" => "traded_at", "quotes" => "sampled_at" }.freeze
+  Hypertable = Data.define(:time, :chunk, :retention)
+
+  # Each hypertable: the column it is cut by, how much time a chunk holds, and when rows are dropped
+  # (nil: never).
+  HYPERTABLES = {
+    "trades" => Hypertable.new("traded_at", TRADE_CHUNK, nil),
+    "quotes" => Hypertable.new("sampled_at", CHUNK, RAW_RETENTION)
+  }.freeze
 
   Aggregate = Data.define(:name, :sql, :refresh, :keep)
 
@@ -90,7 +101,7 @@ module Timescale
   # background jobs paused (tests, whose rows are never committed for a job to see).
   def setup!(connection, jobs: !Rails.env.test?)
     connection.execute("CREATE EXTENSION IF NOT EXISTS timescaledb")
-    HYPERTABLES.each { |table, time| hypertable!(connection, table, time) }
+    HYPERTABLES.each { |table, hypertable| hypertable!(connection, table, hypertable) }
     AGGREGATES.each { |aggregate| aggregate!(connection, aggregate) }
     connection.execute(<<~SQL)
       SELECT alter_job(job_id, scheduled => #{jobs}) FROM timescaledb_information.jobs WHERE job_id >= 1000
@@ -131,19 +142,21 @@ module Timescale
     [ *tables, "jobs:", *jobs ]
   end
 
-  def hypertable!(connection, table, time)
+  def hypertable!(connection, table, hypertable)
+    time = hypertable.time
+    chunk = interval(hypertable.chunk)
     # A hypertable's unique constraints must name its time column; trades' id was the only one that did not.
     connection.execute("ALTER TABLE #{table} DROP CONSTRAINT IF EXISTS #{table}_pkey")
     timestamptz!(connection, table, time)
     connection.execute(<<~SQL)
-      SELECT create_hypertable('#{table}', by_range('#{time}', #{interval(CHUNK)}), if_not_exists => true,
+      SELECT create_hypertable('#{table}', by_range('#{time}', #{chunk}), if_not_exists => true,
                                migrate_data => true, create_default_indexes => false)
     SQL
-    connection.execute("SELECT set_chunk_time_interval('#{table}', #{interval(CHUNK)})")
+    connection.execute("SELECT set_chunk_time_interval('#{table}', #{chunk})")
     compression!(connection, table, time)
     policy!(connection, table, "compression",
             "compress_after => #{interval(HOT)}, schedule_interval => INTERVAL '1 minute'")
-    policy!(connection, table, "retention", "drop_after => #{interval(RAW_RETENTION)}")
+    policy!(connection, table, "retention", hypertable.retention && "drop_after => #{interval(hypertable.retention)}")
   end
 
   # Rails makes a datetime a timestamp without time zone, which it fills with UTC. Timescale's policies
