@@ -27,5 +27,5 @@ dry_run() {
 
 # A release version: stable semver (x.y.z), no leading v. Prereleases have no channel (release-desktop.yml).
 valid_version() {
-  [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  [[ $1 =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 }
