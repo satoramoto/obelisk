@@ -1,6 +1,7 @@
 # One trade on a market, as its exchange sent it (a Print, docs/feeds.md): the tape the Desk's Recent
 # Trades shows and the signals are built from. On SQLite only the last KEEP of them are kept; on
-# PostgreSQL trades is a hypertable that keeps Timescale::RAW_RETENTION of them (docs/timescale.md).
+# PostgreSQL trades is a hypertable that keeps every one, and TradeHistory reads each market's back to
+# its first (docs/timescale.md, docs/history.md).
 class Trade < ApplicationRecord
   KEEP = 15.minutes
 

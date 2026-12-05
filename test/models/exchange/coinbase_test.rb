@@ -90,4 +90,25 @@ class Exchange::CoinbaseTest < ActiveSupport::TestCase
     assert_equal [ "https://api.coinbase.com/api/v3/brokerage/market/products/BTC-USD/ticker?" \
                    "end=#{SPAN.end.to_i + 1}&limit=1000&start=#{SPAN.begin.to_i}" ], asked
   end
+
+  test "reads a page of trades by id, older than the one given, as sent: the maker's side, the id a string" do
+    asked = []
+    get = ->(url) { (asked << url) && saved_text("coinbase/exchange_trades") }
+    prints = @coinbase.trades_before("BTC-USD", 1_166_200_200, get: get)
+
+    assert_equal %w[1166200199 1166200198 1166200197], prints.map(&:trade_id)
+    at = Time.utc(2026, 12, 5, 5, 57, Rational("6.599548"))
+
+    assert_equal [ %w[coinbase BTC-USD], at, 44_323.0, 0.00022663, "buy" ],
+                 prints.first.to_h.values_at(:key, :at, :price, :size, :side)
+    assert_equal "sell", prints.last.side
+    assert_equal [ "https://api.exchange.coinbase.com/products/BTC-USD/trades?after=1166200200&limit=1000" ], asked
+  end
+
+  test "asks for the newest page of trades when there is no id yet" do
+    asked = []
+    @coinbase.trades_before("BTC-USD", nil, get: ->(url) { (asked << url) && "[]" })
+
+    assert_equal [ "https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=1000" ], asked
+  end
 end

@@ -11,8 +11,9 @@ same trades the WebSocket sends (AGENTS.md, "Data pipelines"):
 
 - **On PostgreSQL** each trade goes into `trades`, and the bars (`trade_bars_1s`, `_1m`, `_1h`) are
   refreshed from the start of the backfill on (`Timescale.refresh_bars!`), since their policies only
-  look back minutes to a day. Raw trades are kept 7 days and the second bars 2 days
-  (`docs/timescale.md`); the minute and hour bars are worked out before the seconds go.
+  look back minutes to a day. Raw trades are kept for good and the second bars 2 days
+  (`docs/timescale.md`); the minute and hour bars are worked out before the seconds go. A market's
+  whole history, back to its first trade, is `bin/history`'s (`docs/history.md`).
 - **On either store** each whole minute read becomes a minute candle, which is what the Desk's chart
   draws (`Desk::Chart`, `PairCandles`). At 15m the chart's 300 candles reach back 75 hours.
 
