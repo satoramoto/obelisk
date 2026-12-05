@@ -18,5 +18,5 @@ done
 # latest.json goes up with the rest, in one release, so /releases/latest never points at a release
 # without it. A version already released is refused rather than replaced. The release makes its tag.
 gh release create "desktop-v$version" --repo "$OBELISK_RELEASES_REPO" --target "$commit" \
-  --title "Obelisk $version" --notes "Obelisk $version, built from $commit." \
+  --title "Obelisk $version" --notes "Obelisk $version, built from $commit." --latest \
   "$out/$name.dmg" "$out/$name.app.tar.gz" "$out/$name.app.tar.gz.sig" "$out/latest.json"

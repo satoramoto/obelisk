@@ -138,11 +138,14 @@ Satoshi saying so in the thread**. Running the workflow is that word: the `relea
 opens to main only, with no approval step (Satoshi, 2026-12-05).
 
 A release is cut by running the **Release desktop** workflow (`.github/workflows/release-desktop.yml`)
-by hand on main with a version, say `0.2.0`, higher than the last (the updater ignores anything else):
+by hand on main with a stable version, say `0.2.0`, higher than the last:
 
     gh workflow run release-desktop.yml --ref main -f version=0.2.0
 
-1. `check` refuses a version that is not semver, a ref that is not main, and a version already tagged.
+1. `check` refuses, before anything is built or signed: a ref that is not main; a version that is not
+   stable semver (`x.y.z`: every installed app takes the release marked latest, so a prerelease has no
+   channel to go out on); a version already tagged; and one not higher than the latest release, which
+   would send installed apps backwards.
 2. `build` is `desktop.yml` with the version: the app is built at that version with the updater's
    settings in it, unsigned, and passes the same dry-run signing and smoke test as a pull request.
 3. `release`, in the `release` environment, checks out only `.github/release/` and runs those scripts
@@ -156,8 +159,8 @@ by hand on main with a version, say `0.2.0`, higher than the last (the updater i
      updater downloads;
    - `sign-update.sh` signs the `.app.tar.gz` with the updater's key, bound to the version, and
      writes `latest.json`;
-   - `publish.sh` puts the four files up as this repository's release `desktop-v0.2.0`, which tags
-     the commit it was built from.
+   - `publish.sh` puts the four files up as this repository's release `desktop-v0.2.0`, marked
+     latest, which tags the commit it was built from.
 
 ### Why the app is signed by a script, not by Tauri
 
@@ -206,13 +209,23 @@ update every installed Obelisk will take, so it lives only in 1Password and the 
 ## Updates
 
 A released Obelisk checks for a newer version each time it opens (`desktop/src/update.rs`, with
-`tauri-plugin-updater`). While the splash shows, before Rails starts, it fetches
-`https://github.com/satoramoto/obelisk/releases/latest/download/latest.json`. If that names a
-higher version, the splash says "Updating Obelisk to 0.2.0…", the app downloads the `.app.tar.gz`,
-checks its signature against the public key it was built with, replaces itself, and restarts into the
-new version. Nothing reads from the bundle while it is replaced, since Rails has not started. Offline,
-or with a bundle that cannot be replaced (opened from the `.dmg`), it starts the version it has. The
-check gives up after ten seconds; a download after ten minutes.
+`tauri-plugin-updater`), and a download never holds up the Desk. While the splash shows it fetches
+`https://github.com/satoramoto/obelisk/releases/latest/download/latest.json`, giving up after ten
+seconds. If that names a higher version:
+
+- **Not downloaded yet:** Rails starts at once, and the `.app.tar.gz` downloads behind the Desk. Its
+  signature is checked against the public key the app was built with, and it is kept in the app's
+  folder (`updates/`), written whole under another name and then renamed, so a launch never reads
+  half a file. A download that fails, or is cut short by quitting, starts over at the next launch.
+- **Downloaded:** before Rails starts, the splash says "Updating Obelisk to 0.2.0…", the archive is
+  checked against its signature again, the bundle is replaced, and the app restarts into the new
+  version: seconds, from the disk. Nothing reads from the bundle while it is replaced, since Rails
+  has not started. If `latest.json` has moved past the downloaded version, the old download is
+  dropped and the new one fetched.
+
+A bundle that cannot be replaced is never updated, and so downloads nothing: one opened from the
+`.dmg` (a read-only volume), one Gatekeeper translocated, or one in a folder the user cannot write
+to, which would otherwise mean a password prompt. Offline, the app starts the version it has.
 
 The signature covers the version as well as the file, and the app is built with
 `requireSignedVersion`, so a `latest.json` that pairs a new version number with an older genuine
@@ -223,10 +236,14 @@ address and `requireSignedVersion`) with `tauri build --config`; `tauri.conf.jso
 (`update.rs` tests that), so a pull request's build, a local build and `cargo run` never ask the
 network, and the plugin is not even loaded.
 
-This repository is public (2026-12-05), so the app downloads from its releases with no token.
+This repository is public (2026-12-05), so the app downloads from its releases with no token. The
+app reads whichever release is marked latest, so a release of anything else here must be made with
+`--latest=false`, or every installed Obelisk would look for `latest.json` in it and find none.
 
-The updater was tried end to end on 2026-12-04 with a throwaway key: a 0.0.1 build, opened, found
-0.0.2 in a `latest.json` served on 127.0.0.1, installed it and restarted as 0.0.2.
+The updater was tried end to end with a throwaway key and a `latest.json` served on 127.0.0.1: on
+2026-12-05 a 0.0.1 build served the Desk in 4 seconds while 0.0.2 downloaded behind it; opened again,
+it installed 0.0.2 from the disk in 4 seconds and restarted into it; and opened from its read-only
+`.dmg` it served the Desk in 4 seconds and asked the update server nothing.
 
 ## What the desktop app does not have yet
 

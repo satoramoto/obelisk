@@ -2,7 +2,7 @@
 //
 // The window opens on a splash page while the shell starts Rails on 127.0.0.1, with the databases in
 // the app's own folder. Once Rails answers /up the window moves to the Desk. Quitting stops Rails.
-// A released build first installs a newer version, if there is one, and restarts into it (update.rs).
+// A released build installs a newer version it already downloaded, and restarts into it (update.rs).
 // Everything Obelisk knows and shows is still Rails; this file only starts it and frames it.
 
 mod keys;
@@ -37,14 +37,12 @@ fn main() {
                         js_string(line)
                     ));
                 };
-                if update::configured(handle.config()) {
-                    match update::install_newer(&handle, say) {
-                        Ok(Some(_)) => handle.restart(),
-                        Ok(None) => {}
-                        // Offline, the release site down, or a bundle that cannot be replaced (opened
-                        // from the .dmg): start the version we have.
-                        Err(error) => eprintln!("Obelisk could not update: {error}"),
-                    }
+                // A newer version already downloaded is installed now; one not yet downloaded
+                // downloads behind the Desk, for the next launch (update.rs).
+                if update::configured(handle.config())
+                    && let update::Outcome::Installed = update::at_launch(&handle, say)
+                {
+                    handle.restart();
                 }
                 match start(&rails, &handle) {
                     Ok(desk) => {
