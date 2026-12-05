@@ -135,6 +135,22 @@ the private key as `credential`, then uncomment its two lines in `config/account
 
 An IP allowlist is optional on both; it only helps once the sync runs from a fixed address.
 
+**A key that can do more is refused.** Before reading anything, each sync asks the exchange what the key
+may do, and stops with an error saying how to replace the key if it may trade or move money:
+
+- **Coinbase** answers `GET /api/v3/brokerage/key_permissions` with `can_view`, `can_trade` and
+  `can_transfer`. Both of the last two must be `false`; one left out counts as `true`
+  ([key permissions](https://docs.cdp.coinbase.com/api-reference/advanced-trade-api/rest-api/data-api/get-api-key-permissions)).
+- **Kraken** has no call that reports a key's permissions, so the sync makes two calls a query-only key is
+  refused, and passes only on `EGeneral:Permission denied` to both ([errors](https://docs.kraken.com/api/docs/guides/spot-errors)).
+  First `WithdrawMethods`, a read that needs Withdraw
+  ([withdrawal methods](https://docs.kraken.com/api-reference/funding/get-withdrawal-methods)). Then, only
+  if that was refused, `AddOrder` with `validate=true`, which Kraken checks and never trades, for a volume
+  of 0 besides; it needs Create & modify orders ([add order](https://docs.kraken.com/api-reference/trading/add-order)).
+  Any other answer, an error or a result, stops the sync.
+
+Neither check has been compared with a live answer yet: the first real sync does that.
+
 **How a sync gets them.** `config/accounts.env` holds 1Password references, never values, and
 
     op run --env-file=config/accounts.env -- bin/rails accounts:sync

@@ -5,8 +5,8 @@ require "test_helper"
 class CostBasisTruthTest < ActiveSupport::TestCase
   test "a buy and a quote-sized sell from Coinbase come out as the gain worked by hand" do
     key = OpenSSL::PKey::EC.generate("prime256v1").to_pem
-    Account::Coinbase.new(key_name: "k", private_key: key, transport: lambda { |*|
-      saved("coinbase/historical_fills")
+    Account::Coinbase.new(key_name: "k", private_key: key, transport: lambda { |uri, _|
+      saved(uri.path == Account::Coinbase::PERMISSIONS ? "coinbase/key_permissions" : "coinbase/historical_fills")
     }).sync!
     basis = Graph::Schema.execute("{ costBasis { realized openCost openLots { quantity } } }").to_h.dig("data",
                                                                                                         "costBasis")
