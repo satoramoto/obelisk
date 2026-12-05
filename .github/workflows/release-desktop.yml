@@ -3,7 +3,8 @@
 # desktop-v<version>, where every released Obelisk looks for a newer version at launch.
 #
 # Run by hand only, on main, with a version. A release is like a deploy (AGENTS.md, "Deploys"): nothing is
-# released without Satoshi saying so in the thread, and the release environment asks for their approval.
+# released without Satoshi saying so in the thread. Running it is that word: the release environment opens to
+# main only, with no approval step (Satoshi, 2026-12-05).
 #
 # After gemstone's release.yml, whose boundary this keeps:
 # - build runs repository code (build-rails, cargo, the Tauri CLI) with no environment or secrets:

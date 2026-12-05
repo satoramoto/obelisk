@@ -134,7 +134,8 @@ To run the shell against a checkout instead of a built bundle, point it at any R
 ## Releases
 
 Status: built 2026-12-04, not yet run. A release is like a deploy: **nothing is released without
-Satoshi saying so in the thread**, and the `release` environment asks for their approval.
+Satoshi saying so in the thread**. Running the workflow is that word: the `release` environment
+opens to main only, with no approval step (Satoshi, 2026-12-05).
 
 A release is cut by running the **Release desktop** workflow (`.github/workflows/release-desktop.yml`)
 by hand on main with a version, say `0.2.0`, higher than the last (the updater ignores anything else):
@@ -179,9 +180,9 @@ would refuse every extension Ruby loads; the dry run alone also turns that off
 
 ### Where the keys are
 
-In the `release` environment's secrets on GitHub, which only a run of this workflow on main can read,
-after the environment's reviewer approves it. Each is handed to the one step that needs it. Their
-source is 1Password (the Agents vault): `bin/release-secrets` copies them there, reading each with
+In the `release` environment's secrets on GitHub, which only a run of this workflow on main can read.
+Each is handed to the one step that needs it. Their source is 1Password (the Agents vault):
+`bin/release-secrets` copies them there, reading each with
 `op read` and passing it to `gh secret set` on standard input, so no value is printed or kept on disk.
 
 | Secret or variable | What it is | From 1Password |
