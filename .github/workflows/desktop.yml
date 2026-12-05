@@ -112,7 +112,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           PUBKEY: ${{ vars.OBELISK_UPDATER_PUBKEY }}
-          RELEASES_REPO: satoramoto/obelisk-releases
+          RELEASES_REPO: ${{ github.repository }}
         run: |
           config="{}"
           if [ -n "$VERSION" ]; then
@@ -127,7 +127,7 @@ jobs:
       - name: Signed (dry run)
         env:
           OBELISK_DRY_RUN: "true"
-          OBELISK_RELEASES_REPO: satoramoto/obelisk-releases
+          OBELISK_RELEASES_REPO: ${{ github.repository }}
         run: |
           bash .github/release/sign-macos.sh "$RUNNER_TEMP/Obelisk.app.tar" "$RUNNER_TEMP/out" | tee "$RUNNER_TEMP/sign.log"
           bash .github/release/sign-update.sh "$RUNNER_TEMP/out" "$(tail -n 1 "$RUNNER_TEMP/sign.log" | sed -n 's/^version=//p')"

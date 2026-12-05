@@ -5,7 +5,7 @@
 # The signature binds the version (`--app-version`), and the app is built with requireSignedVersion, so a
 # manifest that pairs a new version number with an older, genuinely signed archive is refused.
 # Reads TAURI_SIGNING_PRIVATE_KEY (the key file's contents, made with no password) and OBELISK_RELEASES_REPO,
-# the public repository whose GitHub Releases serve the files. A dry run signs with a key made for the run.
+# this repository, whose GitHub Releases serve the files. A dry run signs with a key made for the run.
 . "$(dirname "$0")/lib.sh"
 
 out=$1
@@ -31,7 +31,7 @@ jq -n \
   --arg version "$version" \
   --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   --arg signature "$(cat "$out/$archive.sig")" \
-  --arg url "https://github.com/$OBELISK_RELEASES_REPO/releases/download/v$version/$archive" \
+  --arg url "https://github.com/$OBELISK_RELEASES_REPO/releases/download/desktop-v$version/$archive" \
   '{version: $version, pub_date: $date,
     platforms: {"darwin-aarch64": {signature: $signature, url: $url}}}' > "$out/latest.json"
 cat "$out/latest.json"
