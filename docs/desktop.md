@@ -116,8 +116,9 @@ bundle must never be written to: opened from the .dmg it is read-only, and in /A
 would break its signature. So `build-rails` ships the `tmp/` folders `rails server` insists on making,
 and everything Rails writes goes to the app's own folder.
 
-GitHub builds it on every pull request that touches the desktop app, and on main
-(`.github/workflows/desktop.yml`, on `macos-15`), the way a release does: the app unsigned
+GitHub builds it on every pull request that touches the desktop app
+(`.github/workflows/desktop.yml`, on `macos-15`), the way a release does, and main is built by the
+release itself ("Releases"): the app unsigned
 (`tauri build --bundles app`), then signed by the release's own script as a dry run, ad hoc and with
 no secrets (see "Releases"), then the smoke test on the `.dmg` that made. The run's artifact,
 `Obelisk-macOS`, is that `.dmg`; `Obelisk-app` is the unsigned app a release signs. It caches `desktop/build/deps` and Cargo's build, each restored from the newest earlier run, since
@@ -133,18 +134,27 @@ To run the shell against a checkout instead of a built bundle, point it at any R
 
 ## Releases
 
-Status: built 2026-12-04, not yet run. A release is like a deploy: **nothing is released without
-Satoshi saying so in the thread**. Running the workflow is that word: the `release` environment
-opens to main only, with no approval step (Satoshi, 2026-12-05).
+Releases are fully automated (Satoshi, 2026-12-05). Every push to main that changes what the app is
+built from is released, with no one to approve it, and every installed Obelisk takes it the next
+time it opens. That is everything but the docs, the tests, the Storybook and the engine (the
+`paths` of `.github/workflows/release-desktop.yml`). The first release, `0.2.0`, was started by
+hand on 2026-12-05.
 
-A release is cut by running the **Release desktop** workflow (`.github/workflows/release-desktop.yml`)
-by hand on main with a version, say `0.2.0`, higher than the last (the updater ignores anything else):
+**The version** is the last release's with the patch one higher: `0.2.0`, then `0.2.1`, and so on,
+read from the highest `desktop-v` tag. To move the minor or major, run the workflow by hand with a
+version; the pushes after it count on from there:
 
-    gh workflow run release-desktop.yml --ref main -f version=0.2.0
+    gh workflow run release-desktop.yml --ref main -f version=0.3.0
 
-1. `check` refuses a version that is not semver, a ref that is not main, and a version already tagged.
+**One at a time.** Releases queue in one concurrency group. A release that is running finishes; one
+still waiting is replaced by a newer push's, so a burst of merges is one release, of the newest
+commit. A push that changes nothing in the app (docs only, say) is not released.
+
+1. `check` works out the version, and refuses one that is not semver, a ref that is not main, and a
+   version already tagged.
 2. `build` is `desktop.yml` with the version: the app is built at that version with the updater's
    settings in it, unsigned, and passes the same dry-run signing and smoke test as a pull request.
+   A failure here stops the release, so a build that does not start is never published.
 3. `release`, in the `release` environment, checks out only `.github/release/` and runs those scripts
    on the app `build` uploaded, checked against the digest it reported. It never runs repository code,
    so the code that holds the keys is the few scripts there. This is gemstone's boundary
@@ -156,8 +166,8 @@ by hand on main with a version, say `0.2.0`, higher than the last (the updater i
      updater downloads;
    - `sign-update.sh` signs the `.app.tar.gz` with the updater's key, bound to the version, and
      writes `latest.json`;
-   - `publish.sh` puts the four files up as this repository's release `desktop-v0.2.0`, which tags
-     the commit it was built from.
+   - `publish.sh` puts the four files up as this repository's release `desktop-v<version>`, which
+     tags the commit it was built from.
 
 ### Why the app is signed by a script, not by Tauri
 
@@ -236,9 +246,9 @@ The updater was tried end to end on 2026-12-04 with a throwaway key: a 0.0.1 bui
   the app at holocron-1 rather than to run PostgreSQL on the Mac.
 - **The Rust engine.** It writes to PostgreSQL only (`docs/engine.md`), so the app runs the Ruby feeds.
   It can join as a second child process once it writes SQLite too, or once the app uses holocron-1.
-- **A first release.** Until one is cut ("Releases"), the only builds are the pull requests' and
-  main's, signed ad hoc, so macOS stops them the first time: right-click Obelisk.app, Open, then Open
-  again. Those builds never update themselves; install a release once and it does from then on.
+- **A first install.** A pull request's build is signed ad hoc, so macOS stops them the first time: right-click Obelisk.app, Open, then Open
+  again. Those builds never update themselves; install a release's `.dmg` once and it does from then
+  on.
 - **Intel Macs.** Releases are built on Apple silicon (`macos-15`) for it alone (`darwin-aarch64` in
   `latest.json`).
 - **The rest of a Mac app.** The Dock brings back the running copy, but `open -n` would start a second

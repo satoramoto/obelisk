@@ -2,9 +2,10 @@
 # Developer ID, notarizes it, and publishes the .dmg and the updater's files as this repository's release
 # desktop-v<version>, where every released Obelisk looks for a newer version at launch.
 #
-# Run by hand only, on main, with a version. A release is like a deploy (AGENTS.md, "Deploys"): nothing is
-# released without Satoshi saying so in the thread. Running it is that word: the release environment opens to
-# main only, with no approval step (Satoshi, 2026-12-05).
+# Runs on every push to main that changes what the app is built from, with no one to approve it (Satoshi,
+# 2026-12-05: releases are fully automated). Its version is the last release's with the patch one higher;
+# run by hand, it takes a version to move the minor or major. Runs queue one at a time, and a run still
+# waiting is replaced by a newer push's, so a burst of merges is one release, of the newest commit.
 #
 # After gemstone's release.yml, whose boundary this keeps:
 # - build runs repository code (build-rails, cargo, the Tauri CLI) with no environment or secrets:
@@ -15,14 +16,26 @@
 #   certificate and its password, the notary key, and the updater's private key. It publishes with the
 #   job's own token.
 name: Release desktop
-run-name: "release desktop ${{ inputs.version }}"
+run-name: "release desktop ${{ inputs.version || format('of {0}', github.sha) }}"
 
 on:
+  # What goes into Obelisk.app: everything but the docs, the tests, the Storybook and the engine.
+  push:
+    branches: [ main ]
+    paths:
+      - "**"
+      - "!**/*.md"
+      - "!docs/**"
+      - "!test/**"
+      - "!engine/**"
+      - "!ui/**"
+      - "ui/src/live/**"
+      - "!.github/workflows/ci.yml"
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, e.g. 0.2.0 (higher than the last, or the updater ignores it)"
-        required: true
+        description: "Version to release, e.g. 1.0.0; empty for the last one's patch plus one"
+        required: false
         type: string
 
 permissions:
@@ -39,33 +52,47 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - env:
+      - id: version
+        env:
           VERSION: ${{ inputs.version }}
           REF: ${{ github.ref }}
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$REF" = refs/heads/main ] || { echo "::error::Releases are cut from main, not $REF"; exit 1; }
+          # The highest desktop-v tag; before the first release, the first is 0.2.0.
+          last=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/desktop-v" --jq '.[].ref | ltrimstr("refs/tags/desktop-v")' |
+            { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
+          if [ -z "$VERSION" ] && [ -z "$last" ]; then
+            VERSION=0.2.0
+          elif [ -z "$VERSION" ]; then
+            IFS=. read -r major minor patch <<< "$last"
+            VERSION=$major.$minor.$((patch + 1))
+          fi
           [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Not a version: $VERSION"; exit 1; }
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/desktop-v$VERSION" > /dev/null 2>&1; then
             echo "::error::desktop-v$VERSION is already released"; exit 1
           fi
+          echo "Releasing $VERSION (the last was $last)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
   build:
     needs: check
     uses: ./.github/workflows/desktop.yml
     with:
-      version: ${{ inputs.version }}
+      version: ${{ needs.check.outputs.version }}
 
   release:
-    needs: build
+    needs: [ check, build ]
     runs-on: macos-15
     timeout-minutes: 90
     environment: release
     permissions:
       contents: write # the desktop-v<version> release and its tag
     env:
-      OBELISK_VERSION: ${{ inputs.version }}
+      OBELISK_VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,7 +126,7 @@ jobs:
         run: bash .github/release/sign-update.sh "$RUNNER_TEMP/out" "$OBELISK_VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Obelisk-${{ inputs.version }}
+          name: Obelisk-${{ needs.check.outputs.version }}
           path: ${{ runner.temp }}/out
           if-no-files-found: error
       - name: Publish

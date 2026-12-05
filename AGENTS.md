@@ -53,6 +53,10 @@ live by a morph each second (`docs/desk.md`). Its parts are the Storybook's twin
 The target is edge-1, beside opal's plane. **Nothing is deployed without Satoshi saying so in the
 thread** (2026-12-01); deploy config may land in a pull request, a deploy may not run.
 
+The desktop app is not a deploy: it is released on every push to main that changes it, with no one to
+approve it, and installed copies update themselves (Satoshi, 2026-12-05; `docs/desktop.md`, "Releases").
+So what merges is what every installed Obelisk runs next.
+
 ## Pull requests merge themselves
 
 Satoshi, 2026-12-01: auto-merge from the start. A pull request is opened ready, with auto-merge on,

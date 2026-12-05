@@ -8,10 +8,9 @@
 # workflow with a version to build the app it then signs for real, in a job of its own.
 name: Desktop
 
+# A push to main is built by release-desktop.yml, which releases it.
 on:
   pull_request:
-  push:
-    branches: [ main ]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -36,7 +35,7 @@ concurrency:
 jobs:
   # Whether this pull request touches what the app is built from. `macos` is a required check on main,
   # so it runs on every pull request; when nothing here changed it is skipped, which counts as passing,
-  # and no macOS runner starts. On main, and when run by hand, it always builds.
+  # and no macOS runner starts. Run by hand, or by a release, it always builds.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
