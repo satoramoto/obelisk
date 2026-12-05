@@ -34,7 +34,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, e.g. 1.0.0; empty for the last one's patch plus one"
+        description: "Stable version above the last release, e.g. 1.0.0. Leave empty to increment the patch."
         required: false
         type: string
 
@@ -62,18 +62,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ "$REF" = refs/heads/main ] || { echo "::error::Releases are cut from main, not $REF"; exit 1; }
-          # The highest desktop-v tag; before the first release, the first is 0.2.0.
-          last=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/desktop-v" --jq '.[].ref | ltrimstr("refs/tags/desktop-v")' |
-            { grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true; } | sort -t . -k 1,1n -k 2,2n -k 3,3n | tail -n 1)
+          stable='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          # Every desktop release has a tag here. Taking the highest also catches downgrades.
+          last=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/desktop-v" --jq '.[].ref | ltrimstr("refs/tags/desktop-v")' |
+            { grep -E "$stable" || true; } | sort -V | tail -n 1)
           if [ -z "$VERSION" ] && [ -z "$last" ]; then
             VERSION=0.2.0
           elif [ -z "$VERSION" ]; then
             IFS=. read -r major minor patch <<< "$last"
             VERSION=$major.$minor.$((patch + 1))
           fi
-          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::Not a version: $VERSION"; exit 1; }
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/desktop-v$VERSION" > /dev/null 2>&1; then
-            echo "::error::desktop-v$VERSION is already released"; exit 1
+          [[ $VERSION =~ $stable ]] || { echo "::error::Not a stable version (x.y.z): $VERSION"; exit 1; }
+          if [ -n "$last" ] && { [ "$VERSION" = "$last" ] || [ "$(printf '%s\n%s\n' "$last" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]; }; then
+            echo "::error::$VERSION must be higher than $last"; exit 1
           fi
           echo "Releasing $VERSION (the last was $last)"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

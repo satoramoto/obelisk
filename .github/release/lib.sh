@@ -25,7 +25,7 @@ dry_run() {
   [ "${OBELISK_DRY_RUN:-false}" = true ]
 }
 
-# A version as the updater compares them: semver, no leading v.
+# A release version: stable semver (x.y.z), no leading v. Prereleases have no channel (release-desktop.yml).
 valid_version() {
-  [[ $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+  [[ $1 =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
 }

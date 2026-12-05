@@ -134,24 +134,18 @@ To run the shell against a checkout instead of a built bundle, point it at any R
 
 ## Releases
 
-Releases are fully automated (Satoshi, 2026-12-05). Every push to main that changes what the app is
-built from is released, with no one to approve it, and every installed Obelisk takes it the next
-time it opens. That is everything but the docs, the tests, the Storybook and the engine (the
-`paths` of `.github/workflows/release-desktop.yml`). The first release, `0.2.0`, was started by
-hand on 2026-12-05.
+Every push to main that matches the `paths` filter in `.github/workflows/release-desktop.yml` starts
+a release automatically. Installed copies download the update in the background and install it on
+the next launch after the download finishes.
 
-**The version** is the last release's with the patch one higher: `0.2.0`, then `0.2.1`, and so on,
-read from the highest `desktop-v` tag. To move the minor or major, run the workflow by hand with a
-version; the pushes after it count on from there:
+The first version is `0.2.0`. After that, the workflow increments the patch of the highest
+`desktop-v` tag. To move the minor or major, run the workflow by hand with that version.
 
     gh workflow run release-desktop.yml --ref main -f version=0.3.0
 
-**One at a time.** Releases queue in one concurrency group. A release that is running finishes; one
-still waiting is replaced by a newer push's, so a burst of merges is one release, of the newest
-commit. A push that changes nothing in the app (docs only, say) is not released.
+A running release finishes. A newer qualifying push replaces any release still waiting in the queue.
 
-1. `check` works out the version, and refuses one that is not semver, a ref that is not main, and a
-   version already tagged.
+1. `check` requires main and a stable `x.y.z` version higher than any existing desktop release tag.
 2. `build` is `desktop.yml` with the version: the app is built at that version with the updater's
    settings in it, unsigned, and passes the same dry-run signing and smoke test as a pull request.
    A failure here stops the release, so a build that does not start is never published.
@@ -166,8 +160,8 @@ commit. A push that changes nothing in the app (docs only, say) is not released.
      updater downloads;
    - `sign-update.sh` signs the `.app.tar.gz` with the updater's key, bound to the version, and
      writes `latest.json`;
-   - `publish.sh` puts the four files up as this repository's release `desktop-v<version>`, which
-     tags the commit it was built from.
+   - `publish.sh` publishes the four files as `desktop-v<version>`, marks the release latest,
+     and tags the commit it was built from.
 
 ### Why the app is signed by a script, not by Tauri
 
@@ -216,13 +210,23 @@ update every installed Obelisk will take, so it lives only in 1Password and the 
 ## Updates
 
 A released Obelisk checks for a newer version each time it opens (`desktop/src/update.rs`, with
-`tauri-plugin-updater`). While the splash shows, before Rails starts, it fetches
-`https://github.com/satoramoto/obelisk/releases/latest/download/latest.json`. If that names a
-higher version, the splash says "Updating Obelisk to 0.2.0…", the app downloads the `.app.tar.gz`,
-checks its signature against the public key it was built with, replaces itself, and restarts into the
-new version. Nothing reads from the bundle while it is replaced, since Rails has not started. Offline,
-or with a bundle that cannot be replaced (opened from the `.dmg`), it starts the version it has. The
-check gives up after ten seconds; a download after ten minutes.
+`tauri-plugin-updater`), and a download never holds up the Desk. While the splash shows it fetches
+`https://github.com/satoramoto/obelisk/releases/latest/download/latest.json`, giving up after ten
+seconds. If that names a higher version:
+
+- **Not downloaded yet:** Rails starts at once, and the `.app.tar.gz` downloads behind the Desk. Its
+  signature is checked against the public key the app was built with, and it is kept in the app's
+  folder (`updates/`), written whole under another name and then renamed, so a launch never reads
+  half a file. A download that fails, or is cut short by quitting, starts over at the next launch.
+- **Downloaded:** before Rails starts, the splash says "Updating Obelisk to 0.2.0…", the archive is
+  checked against its signature again, the bundle is replaced, and the app restarts into the new
+  version: seconds, from the disk. Nothing reads from the bundle while it is replaced, since Rails
+  has not started. If `latest.json` has moved past the downloaded version, the old download is
+  dropped and the new one fetched.
+
+A bundle that cannot be replaced is never updated, and so downloads nothing: one opened from the
+`.dmg` (a read-only volume), one Gatekeeper translocated, or one in a folder the user cannot write
+to, which would otherwise mean a password prompt. Offline, the app starts the version it has.
 
 The signature covers the version as well as the file, and the app is built with
 `requireSignedVersion`, so a `latest.json` that pairs a new version number with an older genuine
@@ -233,10 +237,14 @@ address and `requireSignedVersion`) with `tauri build --config`; `tauri.conf.jso
 (`update.rs` tests that), so a pull request's build, a local build and `cargo run` never ask the
 network, and the plugin is not even loaded.
 
-This repository is public (2026-12-05), so the app downloads from its releases with no token.
+This repository is public (2026-12-05), so the app downloads from its releases with no token. The
+app reads whichever release is marked latest, so a release of anything else here must be made with
+`--latest=false`, or every installed Obelisk would look for `latest.json` in it and find none.
 
-The updater was tried end to end on 2026-12-04 with a throwaway key: a 0.0.1 build, opened, found
-0.0.2 in a `latest.json` served on 127.0.0.1, installed it and restarted as 0.0.2.
+The updater was tried end to end with a throwaway key and a `latest.json` served on 127.0.0.1: on
+2026-12-05 a 0.0.1 build served the Desk in 4 seconds while 0.0.2 downloaded behind it; opened again,
+it installed 0.0.2 from the disk in 4 seconds and restarted into it; and opened from its read-only
+`.dmg` it served the Desk in 4 seconds and asked the update server nothing.
 
 ## What the desktop app does not have yet
 
