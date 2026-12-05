@@ -4,13 +4,25 @@ class Account::KrakenTest < ActiveSupport::TestCase
   # Kraken's own worked example (docs.kraken.com, Spot REST authentication).
   SECRET = "kQH5HW/8p1uGOVjbgWA7FunAmGO8lsSUXNsu3eow76sz84Q18fWxnyRzBHCd3pd5nE9qa99HAZtuZuj6F1huXg==".freeze
 
-  def account(*pages)
+  PROBES = [ Account::Kraken::WITHDRAW_METHODS, Account::Kraken::ADD_ORDER ].freeze
+
+  # Answers the guard's probes from `probes` (refused, as for a query-only key, unless given), AssetPairs
+  # with the saved pairs, and the rest with the next saved page. Probes asked go in @probed, the rest in @asked.
+  def account(*pages, probes: {})
     @asked = []
+    @probed = []
     transport = lambda { |uri, request|
+      next probe(uri.path, request, probes) if PROBES.include?(uri.path)
+
       @asked << [ uri, request ]
       uri.path == Account::Kraken::PAIRS ? saved("kraken/asset_pairs") : pages.shift
     }
     Account::Kraken.new(api_key: "key", private_key: SECRET, transport: transport, pause: ->(_) {})
+  end
+
+  def probe(path, request, probes)
+    @probed << [ path, request ]
+    probes.fetch(path) { saved("kraken/permission_denied") }
   end
 
   test "signs as Kraken's worked example does" do
@@ -41,6 +53,36 @@ class Account::KrakenTest < ActiveSupport::TestCase
     account(saved("kraken/trades_history_last")).sync!
 
     assert_includes @asked.last.last.body, "start=1688900000"
+  end
+
+  test "a query-only key is refused withdrawals, then an order that is only validated, before anything is read" do
+    kraken = account(saved("kraken/trades_history_last"))
+    kraken.sync!
+    order = @probed.last.last
+
+    assert_equal PROBES, @probed.map(&:first)
+    assert_includes order.body, "validate=true"
+    assert_includes order.body, "volume=0&"
+    assert_equal kraken.sign(Account::Kraken::ADD_ORDER, order.body[/nonce=(\d+)/, 1], order.body), order["API-Sign"]
+  end
+
+  test "a key that can withdraw is refused without being sent an order, and reads nothing" do
+    probes = { Account::Kraken::WITHDRAW_METHODS => { "error" => [], "result" => [] } }
+    error = assert_raises(Account::Error) { account(saved("kraken/trades_history_last"), probes:).sync! }
+
+    assert_match "the key can withdraw", error.message
+    assert_equal [ Account::Kraken::WITHDRAW_METHODS ], @probed.map(&:first)
+    assert_empty @asked
+  end
+
+  test "any answer to the order but Permission denied means the key can trade" do
+    [ { "error" => [ "EGeneral:Invalid arguments:volume" ] }, { "error" => [], "result" => {} } ].each do |answer|
+      probes = { Account::Kraken::ADD_ORDER => answer }
+      error = assert_raises(Account::Error) { account(probes:).sync! }
+
+      assert_match "the key can trade", error.message
+      assert_empty @asked
+    end
   end
 
   test "an error Kraken answers in a 200 stops the sync" do

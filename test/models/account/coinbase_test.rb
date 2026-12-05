@@ -4,12 +4,15 @@ class Account::CoinbaseTest < ActiveSupport::TestCase
   KEY = OpenSSL::PKey::EC.generate("prime256v1")
   NAME = "organizations/org-id/apiKeys/key-id".freeze
 
-  # Answers each request with the next saved page, keeping what was asked.
-  def account(*pages)
+  # Answers the key's permissions with `permissions` and each request for fills with the next saved page,
+  # keeping what was asked for fills in @asked and for permissions in @checked.
+  def account(*pages, permissions: saved("coinbase/key_permissions"))
     @asked = []
+    @checked = []
     transport = lambda { |uri, request|
-      @asked << [ uri, request ]
-      pages.shift
+      checking = uri.path == Account::Coinbase::PERMISSIONS
+      checking ? @checked << request : @asked << [ uri, request ]
+      checking ? permissions : pages.shift
     }
     Account::Coinbase.new(key_name: NAME, private_key: KEY.to_pem, transport: transport, pause: ->(_) {})
   end
@@ -55,6 +58,33 @@ class Account::CoinbaseTest < ActiveSupport::TestCase
       OpenSSL::ASN1::Integer.new(OpenSSL::BN.new(n, 2))
     end)
     assert KEY.verify("SHA256", der.to_der, token.rpartition(".").first)
+  end
+
+  test "asks Coinbase what the key may do before reading a fill, signed for that path" do
+    account(saved("coinbase/historical_fills")).sync!
+    claims = @checked.first["Authorization"].split(".")[1]
+
+    assert_equal 1, @checked.size
+    assert_equal "GET api.coinbase.com/api/v3/brokerage/key_permissions",
+                 JSON.parse(Base64.urlsafe_decode64(claims + ("=" * (-claims.size % 4))))["uri"]
+  end
+
+  test "a key that can trade or transfer reads nothing and is refused, saying how to replace it" do
+    { "can_trade" => true, "can_transfer" => true }.each do |power, value|
+      permissions = saved("coinbase/key_permissions").merge(power => value)
+      error = assert_raises(Account::Error) { account(saved("coinbase/historical_fills"), permissions:).sync! }
+
+      assert_match "not view-only (#{power})", error.message
+      assert_match "make a View key", error.message
+      assert_empty @asked
+    end
+  end
+
+  test "an answer that leaves out can_trade or can_transfer is refused" do
+    permissions = saved("coinbase/key_permissions").except("can_transfer")
+    error = assert_raises(Account::Error) { account(permissions:).sync! }
+
+    assert_match "(can_transfer)", error.message
   end
 
   test "reads the key as Coinbase gives it, or as two variables, and nothing without one" do

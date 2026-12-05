@@ -7,6 +7,14 @@ class Account::Kraken
   HOST = "api.kraken.com".freeze
   TRADES = "/0/private/TradesHistory".freeze
   PAIRS = "/0/public/AssetPairs".freeze
+  # Kraken has no call that says what a key may do, so the guard asks two things a query-only key is
+  # refused: the withdrawal methods (a read that needs Withdraw) and an order Kraken only validates and
+  # never trades (`validate`), for no volume besides (Create & modify orders).
+  WITHDRAW_METHODS = "/0/private/WithdrawMethods".freeze
+  ADD_ORDER = "/0/private/AddOrder".freeze
+  NO_ORDER = { pair: "XBTUSD", type: "buy", ordertype: "market", volume: "0", validate: true }.freeze
+  # Kraken's answer to a key without the permission an endpoint needs.
+  DENIED = "EGeneral:Permission denied".freeze
   PAGE = 100
   # A history call costs 2 of the starter tier's 15 points, which come back at 0.33 a second.
   PAUSE = 6
@@ -30,9 +38,22 @@ class Account::Kraken
 
   # Saves every trade since the newest one saved (all of them, the first time): how many were new.
   def sync!(since: Fill.newest(venue))
+    check_query_only!
     names = coins
     pages(since).sum do |trades|
       Fill.record!(venue, trades.filter_map { |txid, trade| Fill.from_kraken(txid, trade, names) })
+    end
+  end
+
+  # Refuses a key that can withdraw or trade, before it reads anything. Only Kraken's DENIED passes; any
+  # other answer, an error or a result, means the key may. Withdraw is asked first, so a key that can
+  # withdraw is never sent an order at all.
+  def check_query_only!
+    { "withdraw" => [ WITHDRAW_METHODS, {} ], "trade" => [ ADD_ORDER, NO_ORDER ] }.each do |power, (path, params)|
+      next if call(path, params)["error"] == [ DENIED ]
+
+      raise Account::Error, "kraken: the key can #{power}, so Obelisk will not use it. Delete it under Settings, " \
+                            "Connections & API, and make one that can only query (docs/cost-basis.md, \"The keys\")."
     end
   end
 
@@ -73,13 +94,16 @@ class Account::Kraken
     { with_cursor: true, limit: PAGE, start: since&.to_r&.floor, cursor: cursor }.compact
   end
 
-  def post(path, params)
+  def post(path, params) = answer(call(path, params))
+
+  # Kraken's whole answer to a signed POST, errors and all.
+  def call(path, params)
     nonce = next_nonce
     body = URI.encode_www_form({ nonce: nonce }.merge(params))
     request = Net::HTTP::Post.new(path, "API-Key" => @api_key, "API-Sign" => sign(path, nonce, body),
                                         "Content-Type" => "application/x-www-form-urlencoded")
     request.body = body
-    answer(@transport.call(URI::HTTPS.build(host: HOST, path: path), request))
+    @transport.call(URI::HTTPS.build(host: HOST, path: path), request)
   end
 
   # Kraken's errors come back in a 200, in `error`.

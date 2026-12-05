@@ -5,6 +5,7 @@ require "openssl"
 class Account::Coinbase
   HOST = "api.coinbase.com".freeze
   FILLS = "/api/v3/brokerage/orders/historical/fills".freeze
+  PERMISSIONS = "/api/v3/brokerage/key_permissions".freeze
   PAGE = 250
   # Coinbase allows 30 private requests a second; a sync needs far fewer.
   PAUSE = 0.2
@@ -29,7 +30,19 @@ class Account::Coinbase
 
   # Saves every fill since the newest one saved (all of them, the first time): how many were new.
   def sync!(since: Fill.newest(venue))
+    check_view_only!
     pages(since).sum { |fills| Fill.record!(venue, fills.filter_map { |fill| Fill.from_coinbase(fill) }) }
+  end
+
+  # Refuses a key that can do more than view, before it reads anything: Coinbase's own answer for the key
+  # (GET key_permissions) must say can_trade and can_transfer are false. A field it leaves out counts as true.
+  def check_view_only!
+    permissions = get(PERMISSIONS)
+    powers = %w[can_trade can_transfer].reject { |power| permissions[power] == false }
+    return if powers.empty?
+
+    raise Account::Error, "coinbase: the key is not view-only (#{powers.join(", ")}), so Obelisk will not use it. " \
+                          "Delete it at portal.cdp.coinbase.com and make a View key (docs/cost-basis.md, \"The keys\")."
   end
 
   # Each page of fills, as Coinbase sent them, until a page comes back without a cursor to the next.
@@ -37,7 +50,7 @@ class Account::Coinbase
     Enumerator.new do |out|
       cursor = nil
       loop do
-        page = fetch(query(since, cursor))
+        page = get(FILLS, query(since, cursor))
         out << page.fetch("fills", [])
         break if (cursor = page["cursor"]).blank? || page.fetch("fills", []).empty?
 
@@ -60,9 +73,9 @@ class Account::Coinbase
     { product_types: "SPOT", limit: PAGE, start_sequence_timestamp: since&.utc&.iso8601(6), cursor: cursor }.compact
   end
 
-  def fetch(params)
-    uri = URI::HTTPS.build(host: HOST, path: FILLS, query: URI.encode_www_form(params))
-    request = Net::HTTP::Get.new(uri, "Authorization" => "Bearer #{token("GET", FILLS)}",
+  def get(path, params = {})
+    uri = URI::HTTPS.build(host: HOST, path: path, query: params.presence && URI.encode_www_form(params))
+    request = Net::HTTP::Get.new(uri, "Authorization" => "Bearer #{token("GET", path)}",
                                       "Accept" => "application/json")
     @transport.call(uri, request)
   end
