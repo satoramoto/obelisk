@@ -1,18 +1,18 @@
 # Releases the desktop app (docs/desktop.md, "Releases"): builds Obelisk.app at a version, signs it with the
-# Developer ID, notarizes it, and publishes the .dmg and the updater's files on satoramoto/obelisk-releases,
-# where every released Obelisk looks for a newer version at launch.
+# Developer ID, notarizes it, and publishes the .dmg and the updater's files as this repository's release
+# desktop-v<version>, where every released Obelisk looks for a newer version at launch.
 #
 # Run by hand only, on main, with a version. A release is like a deploy (AGENTS.md, "Deploys"): nothing is
 # released without Satoshi saying so in the thread, and the release environment asks for their approval.
 #
 # After gemstone's release.yml, whose boundary this keeps:
-# - build runs repository code (build-rails, cargo, the Tauri CLI) with no environment, secrets or id-token:
+# - build runs repository code (build-rails, cargo, the Tauri CLI) with no environment or secrets:
 #   it is desktop.yml, called with the version.
 # - release runs in the release environment, checks out only .github/release/, and runs those scripts on the
 #   artifact build made, checked against the digest build reported. It never runs repository code.
-# - release reads its secrets from AWS Secrets Manager, one per command (with-secrets.sh), assuming
-#   arn:aws:iam::604439173067:role/github/obelisk-release over GitHub OIDC: the Apple certificate and notary
-#   key under shared/, as gemstone signs with, and Obelisk's own under obelisk/release/.
+# - release reads its secrets from the release environment, each in the one step that needs it: the Apple
+#   certificate and its password, the notary key, and the updater's private key. It publishes with the
+#   job's own token.
 name: Release desktop
 run-name: "release desktop ${{ inputs.version }}"
 
@@ -32,7 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OBELISK_RELEASES_REPO: satoramoto/obelisk-releases
+  OBELISK_RELEASES_REPO: ${{ github.repository }}
 
 jobs:
   check:
@@ -62,8 +62,7 @@ jobs:
     timeout-minutes: 90
     environment: release
     permissions:
-      contents: write # the desktop-v<version> tag on this repository
-      id-token: write # the AWS role
+      contents: write # the desktop-v<version> release and its tag
     env:
       OBELISK_VERSION: ${{ inputs.version }}
     steps:
@@ -82,36 +81,21 @@ jobs:
         run: |
           [[ $DIGEST =~ ^[0-9a-f]{64}$ ]] || { echo "::error::build reported no digest"; exit 1; }
           echo "$DIGEST  $RUNNER_TEMP/in/Obelisk.app.tar" | shasum -a 256 -c
-      - id: aws
-        name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
-        with:
-          output-env-credentials: false
-          output-credentials: true
-          role-to-assume: arn:aws:iam::604439173067:role/github/obelisk-release
-          role-session-name: obelisk-${{ github.run_id }}
-          aws-region: us-east-1
-      # The certificate has no password, which apple-actions/import-codesign-certs rejects (gemstone).
       - name: Import certificate
         env:
-          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
-          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
-        run: bash .github/release/with-secrets.sh APPLE_SIGNING_CERTIFICATE=shared/APPLE_SIGNING_CERTIFICATE -- bash .github/release/import-certificate.sh
+          APPLE_SIGNING_CERTIFICATE: ${{ secrets.APPLE_SIGNING_CERTIFICATE }}
+          APPLE_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_SIGNING_CERTIFICATE_PASSWORD }}
+        run: bash .github/release/import-certificate.sh
       - name: Sign and notarize
         env:
-          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
-          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
           APPLE_NOTARY_KEY_ID: ${{ vars.APPLE_NOTARY_KEY_ID }}
           APPLE_NOTARY_ISSUER_ID: ${{ vars.APPLE_NOTARY_ISSUER_ID }}
-        run: bash .github/release/with-secrets.sh APPLE_NOTARY_KEY=shared/APPLE_NOTARY_KEY -- bash .github/release/sign-macos.sh "$RUNNER_TEMP/in/Obelisk.app.tar" "$RUNNER_TEMP/out"
+          APPLE_NOTARY_KEY: ${{ secrets.APPLE_NOTARY_KEY }}
+        run: bash .github/release/sign-macos.sh "$RUNNER_TEMP/in/Obelisk.app.tar" "$RUNNER_TEMP/out"
       - name: Sign the update
         env:
-          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
-          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
-        run: bash .github/release/with-secrets.sh TAURI_SIGNING_PRIVATE_KEY=obelisk/release/TAURI_SIGNING_PRIVATE_KEY -- bash .github/release/sign-update.sh "$RUNNER_TEMP/out" "$OBELISK_VERSION"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: bash .github/release/sign-update.sh "$RUNNER_TEMP/out" "$OBELISK_VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Obelisk-${{ inputs.version }}
@@ -119,16 +103,9 @@ jobs:
           if-no-files-found: error
       - name: Publish
         env:
-          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
-          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
-          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
-          COMMIT: ${{ github.sha }}
-        run: bash .github/release/with-secrets.sh GH_TOKEN=obelisk/release/RELEASES_TOKEN -- bash .github/release/publish.sh "$RUNNER_TEMP/out" "$OBELISK_VERSION" "$COMMIT"
-      - name: Tag
-        env:
           GH_TOKEN: ${{ github.token }}
           COMMIT: ${{ github.sha }}
-        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/desktop-v$OBELISK_VERSION" -f "sha=$COMMIT" > /dev/null
+        run: bash .github/release/publish.sh "$RUNNER_TEMP/out" "$OBELISK_VERSION" "$COMMIT"
       - name: Delete keychain
         if: always()
         run: security delete-keychain build.keychain 2> /dev/null || true

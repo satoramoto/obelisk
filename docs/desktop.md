@@ -155,8 +155,8 @@ by hand on main with a version, say `0.2.0`, higher than the last (the updater i
      updater downloads;
    - `sign-update.sh` signs the `.app.tar.gz` with the updater's key, bound to the version, and
      writes `latest.json`;
-   - `publish.sh` puts the four files up as release `v0.2.0` on `satoramoto/obelisk-releases`, and the
-     workflow tags this repository `desktop-v0.2.0`.
+   - `publish.sh` puts the four files up as this repository's release `desktop-v0.2.0`, which tags
+     the commit it was built from.
 
 ### Why the app is signed by a script, not by Tauri
 
@@ -179,34 +179,34 @@ would refuse every extension Ruby loads; the dry run alone also turns that off
 
 ### Where the keys are
 
-In AWS Secrets Manager (us-east-1), read by the release job one secret per command through
-`with-secrets.sh`, copied from gemstone, after assuming the role
-`arn:aws:iam::604439173067:role/github/obelisk-release` over GitHub OIDC:
+In the `release` environment's secrets on GitHub, which only a run of this workflow on main can read,
+after the environment's reviewer approves it. Each is handed to the one step that needs it. Their
+source is 1Password (the Agents vault): `bin/release-secrets` copies them there, reading each with
+`op read` and passing it to `gh secret set` on standard input, so no value is printed or kept on disk.
 
-| Secret or variable | What it is | |
+| Secret or variable | What it is | From 1Password |
 | --- | --- | --- |
-| `shared/APPLE_SIGNING_CERTIFICATE` | the Developer ID Application certificate, a base64 `.p12` with no password | gemstone's, shared |
-| `shared/APPLE_NOTARY_KEY` | the App Store Connect API key (`.p8`) notarytool signs in with | gemstone's, shared |
-| `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID` | that key's ids: repository variables, as in gemstone | |
-| `obelisk/release/TAURI_SIGNING_PRIVATE_KEY` | the updater's minisign private key, no password | Obelisk's own |
-| `obelisk/release/RELEASES_TOKEN` | a token that may write releases on `satoramoto/obelisk-releases`, and nothing else | Obelisk's own |
-| `OBELISK_UPDATER_PUBKEY` | the updater's public key: a repository variable, built into each release | |
+| `APPLE_SIGNING_CERTIFICATE` | the Developer ID Application certificate, a base64 `.p12` | "Apple Signing Cert p12" |
+| `APPLE_SIGNING_CERTIFICATE_PASSWORD` | its password | "Apple Developer Cert Password" |
+| `APPLE_NOTARY_KEY` | the App Store Connect API key (`.p8`) notarytool signs in with | "Apple App Store Connect notarize-ci key" |
+| `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID` | that key's ids: repository variables | the same item's fields |
+| `TAURI_SIGNING_PRIVATE_KEY` | the updater's minisign private key, no password | "Obelisk updater key" |
+| `OBELISK_UPDATER_PUBKEY` | the updater's public key: a repository variable, built into each release | the same item |
 
-The updater's keys are Obelisk's alone, not `shared/`: a key that can sign an update for one app
-should not be able to sign one for another. Made with the Tauri CLI, then the private key put in
-Secrets Manager and the public key in the variable:
+Publishing needs no token of its own: the job's `GITHUB_TOKEN` writes this repository's releases.
 
-    npx @tauri-apps/cli@2.13.0 signer generate --ci --password "" -w ~/.tauri/obelisk.key
+The updater's keys are Obelisk's alone: a key that can sign an update for one app should not be able
+to sign one for another. `bin/release-secrets` makes them with the Tauri CLI the first time and puts
+both halves in that 1Password item; the private key is written nowhere else.
 
-Lose the private key and the apps already installed can never update again: keep a copy in
-1Password. A stolen one can sign an update every installed Obelisk will take, so it lives only in
-Secrets Manager and 1Password.
+Lose the private key and the apps already installed can never update again. A stolen one can sign an
+update every installed Obelisk will take, so it lives only in 1Password and the `release` environment.
 
 ## Updates
 
 A released Obelisk checks for a newer version each time it opens (`desktop/src/update.rs`, with
 `tauri-plugin-updater`). While the splash shows, before Rails starts, it fetches
-`https://github.com/satoramoto/obelisk-releases/releases/latest/download/latest.json`. If that names a
+`https://github.com/satoramoto/obelisk/releases/latest/download/latest.json`. If that names a
 higher version, the splash says "Updating Obelisk to 0.2.0…", the app downloads the `.app.tar.gz`,
 checks its signature against the public key it was built with, replaces itself, and restarts into the
 new version. Nothing reads from the bundle while it is replaced, since Rails has not started. Offline,
@@ -222,11 +222,7 @@ address and `requireSignedVersion`) with `tauri build --config`; `tauri.conf.jso
 (`update.rs` tests that), so a pull request's build, a local build and `cargo run` never ask the
 network, and the plugin is not even loaded.
 
-`satoramoto/obelisk-releases` is public because the app downloads from it with no token, while this
-repository is private. A release there publishes the app, and with it the Rails app's source in
-`Contents/Resources/rails/app`. If that should not be public, the updater can read from anywhere that
-serves a file over HTTPS without a token, such as an S3 bucket behind the release role; only the address
-in `desktop.yml` and `publish.sh` change.
+This repository is public (2026-12-05), so the app downloads from its releases with no token.
 
 The updater was tried end to end on 2026-12-04 with a throwaway key: a 0.0.1 build, opened, found
 0.0.2 in a `latest.json` served on 127.0.0.1, installed it and restarted as 0.0.2.
