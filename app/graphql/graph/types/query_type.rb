@@ -28,6 +28,12 @@ module Graph
         argument :query, String, required: false, default_value: ""
         argument :quote, String, "A quote currency, or All.", required: false, default_value: "All"
       end
+      field :relative_movement, [ RelativeMovementType ],
+            "Watched coins versus a benchmark using closed minute candles on one exchange. Ours.", null: false do
+        argument :exchange, String, required: false, default_value: "coinbase"
+        argument :benchmark, String, required: false, default_value: "BTC-USD"
+        argument :hours, Integer, "Window in hours, from 1 to 168.", required: false, default_value: 24
+      end
       field :cost_basis, CostBasisType, "Satoshi's lots and gains from their own fills, under one strategy.",
             null: false do
         argument :strategy, StrategyType, required: false, default_value: "fifo"
@@ -50,6 +56,13 @@ module Graph
       def feeds = Feed.ordered.to_a
       def watchlist = Pair.watched
       def catalog(query:, quote:) = PairCatalog.new(query: query, quote: quote).rows
+
+      def relative_movement(**options)
+        RelativeMovement.new(**options).rows
+      rescue ArgumentError => e
+        raise GraphQL::ExecutionError, e.message
+      end
+
       def cost_basis(strategy:, pooling:) = CostBasis.new(Fill.chronological, strategy: strategy, pooling: pooling)
     end
   end
