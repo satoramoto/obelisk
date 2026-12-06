@@ -28,7 +28,7 @@ export function appBarView({ layouts, layout, connected = venues, editing = fals
     h('span', { class: 'ob-spacer' }),
     h('span', { class: 'ob-app-bar__status', 'data-live': live ? 'true' : 'false' },
       h('span', { class: 'ob-app-bar__status-dot' }),
-      h('span', { class: 'ob-app-bar__status-word' }, live ? 'Live' : 'Partial'),
+      h('span', { class: 'ob-app-bar__status-word' }, live ? 'Live' : connected.length ? 'Partial' : 'Offline'),
       h('span', { class: 'ob-num ob-secondary' }, venues.map((v) => `· ${connected.includes(v) ? v : v + '×'}`).join(' ')),
     ),
     h('span', { class: 'ob-app-bar__badge' }, 'Read-only'),

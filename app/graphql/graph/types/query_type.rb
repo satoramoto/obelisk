@@ -34,6 +34,16 @@ module Graph
         argument :benchmark, String, required: false, default_value: "BTC-USD"
         argument :hours, Integer, "Window in hours, from 1 to 168.", required: false, default_value: 24
       end
+      field :pair_movement, PairMovementType, "All watched pairs on one venue and quote, at a closed resolution.",
+            null: false do
+        argument :exchange, String, required: false, default_value: "coinbase"
+        argument :quote, String, required: false, default_value: "USD"
+        argument :interval, String, "Candle size: 1m, 5m, 15m, 1H, 4H or 1D.", required: false, default_value: "5m"
+        argument :hours, Integer, "Window in hours, 1–720; aligned to UTC candle boundaries.",
+                 required: false, default_value: 168
+        argument :threshold_bps, Float, "Symmetric tracking band in log-return basis points, 0–1000.",
+                 required: false, default_value: 10
+      end
       field :cost_basis, CostBasisType, "Satoshi's lots and gains from their own fills, under one strategy.",
             null: false do
         argument :strategy, StrategyType, required: false, default_value: "fifo"
@@ -59,6 +69,12 @@ module Graph
 
       def relative_movement(**options)
         RelativeMovement.new(**options).rows
+      rescue ArgumentError => e
+        raise GraphQL::ExecutionError, e.message
+      end
+
+      def pair_movement(**options)
+        PairMovement.new(options)
       rescue ArgumentError => e
         raise GraphQL::ExecutionError, e.message
       end

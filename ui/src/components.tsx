@@ -54,3 +54,12 @@ export const Desk = live(deskView, 'Desk');
 
 import { relativeMovementView } from './widgets/RelativeMovement/RelativeMovement.model';
 export const RelativeMovement = part(relativeMovementView, 'RelativeMovement');
+
+import { stateTagView } from './parts/StateTag/StateTag.model';
+import { relativeMatrixView } from './parts/RelativeMatrix/RelativeMatrix.model';
+import { transitionMatrixView } from './parts/TransitionMatrix/TransitionMatrix.model';
+import { markovView } from './widgets/Markov/Markov.model';
+export const StateTag = part(stateTagView, 'StateTag');
+export const RelativeMatrix = part(relativeMatrixView, 'RelativeMatrix');
+export const TransitionMatrix = part(transitionMatrixView, 'TransitionMatrix');
+export const Markov = part(markovView, 'Markov');

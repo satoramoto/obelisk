@@ -18,7 +18,7 @@ export interface OrderBookProps extends PanelChrome {
   asks: [number, number][];
   /** Bids from the spread out, as [price, size]. */
   bids: [number, number][];
-  last: number;
+  last: number | null;
   lastChange: number;
   step: number;
   /** Each venue's share of visible depth, in percent; shown when aggregated. */
@@ -46,7 +46,7 @@ export function orderBookView({
   const askTotals = cumulative([...asks].reverse()).reverse();
   const bidTotals = cumulative(bids);
   const deepest = Math.max(...askTotals, ...bidTotals);
-  const spread = asks[asks.length - 1][0] - bids[0][0];
+  const spread = asks.length && bids.length ? asks[asks.length - 1][0] - bids[0][0] : null;
   return panelView(
     { title: 'Order Book', symbol, link, width, height, expanded, menu },
     toolbarView(
@@ -59,9 +59,9 @@ export function orderBookView({
       asks.map(([p, s], i) => bookRowView({ side: 'ask', price: p, size: s, total: askTotals[i], depth: askTotals[i] / deepest, decimals })),
     ),
     h('div', { class: 'ob-order-book__spread' },
-      h('span', { class: `ob-order-book__last ob-num ob-${direction(lastChange)}` }, price(last, decimals)),
+      h('span', { class: `ob-order-book__last ob-num ob-${direction(lastChange)}` }, last === null ? '—' : price(last, decimals)),
       h('span', { class: 'ob-spacer' }),
-      h('span', { class: 'ob-order-book__spread-size ob-num' }, `Spread ${price(spread, decimals)}`),
+      h('span', { class: 'ob-order-book__spread-size ob-num' }, `Spread ${spread === null ? '—' : price(spread, decimals)}`),
     ),
     h('div', { class: 'ob-order-book__side', role: 'rowgroup', 'aria-label': 'Bids' },
       bids.map(([p, s], i) => bookRowView({ side: 'bid', price: p, size: s, total: bidTotals[i], depth: bidTotals[i] / deepest, decimals })),

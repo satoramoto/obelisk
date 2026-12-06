@@ -11,6 +11,8 @@ class Market < ApplicationRecord
 
   scope :watched, -> { joins("INNER JOIN watches ON watches.base = markets.base AND watches.quote = markets.quote") }
 
+  scope :quoted_in, ->(quote) { where(quote: quote) }
+
   scope :on, ->(exchange) { where(exchange: exchange) }
   scope :trading, ->(base, quote) { where(base: base.upcase, quote: quote.upcase) }
   scope :with_ticker, -> { eager_load(:ticker) }

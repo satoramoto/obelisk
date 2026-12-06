@@ -89,6 +89,7 @@ jobs:
       - run: npx -y npm@11 ci
       - run: npm test
       - run: npm run typecheck
+      - run: npm run build:storybook
 
   # The Rust engine (docs/engine.md): style, lints and unit tests, then its store test against the schema
   # Rails builds on the TimescaleDB image, so a migration that changes a column the engine writes fails here.

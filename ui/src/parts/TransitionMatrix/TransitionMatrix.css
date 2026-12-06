@@ -1,0 +1,8 @@
+.ob-transition-matrix { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 12px; }
+.ob-transition-matrix th { text-align: left; font-weight: 400; padding: 6px 0; color: var(--text-secondary); }
+.ob-transition-matrix thead th { text-align: center; }
+.ob-transition-matrix td { text-align: center; padding: 15px 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent-default) var(--probability), var(--bg-raised)); }
+.ob-transition-matrix strong { display: block; font-size: 21px; font-weight: 500; color: var(--text-primary); }
+.ob-transition-matrix small { display: block; margin-top: 5px; font-size: 11px; color: var(--text-secondary); }
+.ob-transition-matrix tr[data-current="true"] th { box-shadow: inset 2px 0 var(--accent-default); padding-left: 10px; }
+.ob-transition-matrix td small { color: var(--text-primary); }
