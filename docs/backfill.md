@@ -70,3 +70,21 @@ The backfill uses the numeric trade ID to break timestamp ties when choosing a m
 close. Live verification on 2026-12-06 used 5,144 Coinbase BTC-USD trades for 2026-12-05 17:00 UTC,
 through the backfill and GraphQL candle field. The open, high, low, close, volume and trade count
 matched the source executions ordered by timestamp and trade ID.
+
+## Live progress and queue order
+
+The Desk's top-right Backfill control follows the latest run started by either
+`backfill:trades` or desktop catch-up. Progress is saved after every page and market,
+and the Desk refreshes it each second. Trades read include trades already present.
+Minutes added are reported when a market finishes. Completion counts markets whose
+reader finished, including readers that exhausted the exchange's available history.
+
+Prioritize moves one queued market, or all queued markets of a pair, ahead of other
+queued work within each venue. An active market finishes first. Queue edits and
+claims lock the same run so simultaneous updates preserve counters and order.
+Priorities belong to that run. Starting another run gives it a new queue.
+The GraphQL `backfill` field exposes the same progress and fixed UTC time window.
+
+An interrupted run is marked stopped when the process can handle the interruption.
+A hard kill cannot save a final status. The run's `updatedAt` gives the last saved
+progress time. A new run creates fresh progress.

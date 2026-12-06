@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Desk } from '../components';
+import { BackfillPreview } from './BackfillPreview';
 const meta: Meta<typeof Desk> = {
   title: 'Layouts/Desk',
   component: Desk,
@@ -57,3 +58,5 @@ export const Markov: StoryObj<typeof Desk> = {
     layout: 'Markov'
   }
 };
+
+export const DeskBackfill: StoryObj = { name: 'Desk · Backfill', render: () => <BackfillPreview /> };

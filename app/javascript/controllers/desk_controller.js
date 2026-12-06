@@ -37,6 +37,11 @@ export default class extends Controller {
 
   click(event) {
     const target = event.target
+    if (target.closest(".ob-backfill__trigger")) {
+      event.preventDefault()
+      return this.choose({ backfill: this.param("backfill") === "open" ? null : "open" })
+    }
+    if (target.closest(".ob-backfill")) return
     const widget = target.closest("[data-widget]")?.dataset.widget
     const layout = target.closest(".ob-app-bar__layouts .ob-tab")
     if (layout) return this.choose({ layout: layout.textContent === "Desk" ? null : layout.textContent, expand: null })
@@ -93,6 +98,25 @@ export default class extends Controller {
     const url = on ? `/watches?pair=${encodeURIComponent(pair)}` : `/watches/${encodeURIComponent(pair)}`
     await fetch(url, { method: on ? "POST" : "DELETE", headers: { "X-CSRF-Token": token } })
     this.element.dispatchEvent(new CustomEvent("refresh:now"))
+  }
+
+  async prioritize(event) {
+    if (!event.target.closest(".ob-backfill")) return
+    event.preventDefault()
+    const feedback = this.element.querySelector("#backfill-feedback")
+    const data = new FormData(event.target, event.submitter)
+    data.set("run_id", this.element.querySelector(".ob-backfill-bar").dataset.runId)
+    try {
+      const response = await fetch("/backfill/priorities", {
+        method: "POST",
+        headers: { "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content },
+        body: data
+      })
+      if (!response.ok) throw new Error("Priority could not be changed. The market may have started reading.")
+      this.element.dispatchEvent(new CustomEvent("refresh:now"))
+    } catch (error) {
+      if (feedback) feedback.textContent = error.message
+    }
   }
 
   tablist(tab) {

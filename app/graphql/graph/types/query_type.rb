@@ -63,6 +63,10 @@ module Graph
               .chronological.limit(limit.clamp(1, MAX)).to_a
       end
 
+      field :backfill, BackfillRunType, "Latest backfill progress, counted in markets, trades and minutes."
+
+      def backfill = BackfillRun.latest
+
       def feeds = Feed.ordered.to_a
       def watchlist = Pair.watched
       def catalog(query:, quote:) = PairCatalog.new(query: query, quote: quote).rows
