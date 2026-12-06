@@ -2,7 +2,8 @@
 
 The design is in `ARCHITECTURE.md` (factor models, Markov regimes, the what-if simulator, and the
 cross-asset hypothesis with gold, oil and grain). Decided 2026-12-01: all of it in Ruby and Rails, no
-Python. Relative movement is available through GraphQL. The broader factor models, regimes and\nsimulator remain in the design.
+Python. Relative movement is available through GraphQL. The broader factor models, regimes and
+simulator remain in the design.
 
 - **One price history for everything.** `candles` holds a bar a market an interval. A commodity is a
   `markets` row too, with `asset_class` `commodity` and its own `exchange` (the source it is read

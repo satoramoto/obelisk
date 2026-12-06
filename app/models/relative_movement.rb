@@ -25,10 +25,11 @@ class RelativeMovement
 
   private
 
-  def markets = @markets ||= Market.watched.on(@exchange).ordered.to_a
+  def watched = Market.watched.on(@exchange)
+  def markets = @markets ||= watched.ordered.to_a
 
   def series
-    @series ||= Candle.minutes.of(Market.where(id: markets.map(&:id))).between(from, to).chronological
+    @series ||= Candle.minutes.of(watched).between(from, to).chronological
                       .pluck(:market_id, :opened_at, :close).group_by(&:first)
                       .transform_values { |rows| rows.to_h { |_, at, close| [ at, close ] } }
   end
