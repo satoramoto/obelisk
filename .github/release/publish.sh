@@ -15,8 +15,32 @@ for file in "$name.dmg" "$name.app.tar.gz" "$name.app.tar.gz.sig" latest.json; d
   [ -f "$out/$file" ] || die "No $file in $out"
 done
 
-# latest.json goes up with the rest, in one release, so /releases/latest never points at a release
-# without it. A version already released is refused rather than replaced. The release makes its tag.
-gh release create "desktop-v$version" --repo "$OBELISK_RELEASES_REPO" --target "$commit" \
-  --title "Obelisk $version" --notes "Obelisk $version, built from $commit." --latest \
-  "$out/$name.dmg" "$out/$name.app.tar.gz" "$out/$name.app.tar.gz.sig" "$out/latest.json"
+# gh uploads into a draft and publishes only after all four files arrive. On failure it removes
+# that draft. Retry the whole command only for GitHub 5xx responses, and stop if cleanup failed;
+# another create could otherwise leave a second draft. Existing published releases stay refused.
+publish_logs=$(mktemp -d)
+trap 'rm -rf "$publish_logs"' EXIT
+attempt=1
+while true; do
+  if gh release create "desktop-v$version" --repo "$OBELISK_RELEASES_REPO" --target "$commit" \
+    --title "Obelisk $version" --notes "Obelisk $version, built from $commit." --latest \
+    "$out/$name.dmg" "$out/$name.app.tar.gz" "$out/$name.app.tar.gz.sig" "$out/latest.json" \
+    >"$publish_logs/output" 2>"$publish_logs/error"; then
+    cat "$publish_logs/output"
+    cat "$publish_logs/error" >&2
+    exit 0
+  else
+    status=$?
+  fi
+  cat "$publish_logs/output"
+  cat "$publish_logs/error" >&2
+  if [ "$attempt" -ge 4 ] ||
+    ! grep -Eq 'HTTP 5[0-9]{2}([^0-9]|$)' "$publish_logs/error" ||
+    grep -Eq 'HTTP [1-4][0-9]{2}([^0-9]|$)|cleaning up draft failed' "$publish_logs/error"; then
+    exit "$status"
+  fi
+  delay=$((2 ** attempt))
+  echo "::warning::GitHub returned a server error; retrying publish in ${delay}s (attempt $((attempt + 1))/4)" >&2
+  sleep "$delay"
+  attempt=$((attempt + 1))
+done

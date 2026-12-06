@@ -161,7 +161,9 @@ A running release finishes. A newer qualifying push replaces any release still w
    - `sign-update.sh` signs the `.app.tar.gz` with the updater's key, bound to the version, and
      writes `latest.json`;
    - `publish.sh` publishes the four files as `desktop-v<version>`, marks the release latest,
-     and tags the commit it was built from.
+     and tags the commit it was built from. GitHub HTTP 5xx failures are retried up to three times
+     after 2, 4 and 8 seconds. Other failures stop immediately, including a failed cleanup of a
+     partial draft; the script never replaces an existing published release.
 
 ### Why the app is signed by a script, not by Tauri
 
