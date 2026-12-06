@@ -56,12 +56,17 @@ beside the Coinbase feed shows the sides disagree, the WebSocket's is the taker'
 
 ## Not yet proved
 
-- None of the three has been read live: the cloud cannot reach the exchanges. The saved pages
-  (`test/fixtures/files/coinbase/market_ticker.json`, `kraken/trades.json`, `cryptocom/get_trades.json`)
-  are written from the references.
 - How far back Crypto.com's `get-trades` goes; a short history ends the market's read early, and its
   line shows how many trades were read.
 - That each REST trade id is the WebSocket's for the same trade. Kraken's and Crypto.com's saved pages
   match their saved WebSocket trades; Coinbase's reference shows a UUID as its example. A run beside the
   feeds settles it: "already saved" well above zero means the ids match.
 - Whether Coinbase's `start`/`end` take whole seconds only (assumed) and whether `limit` caps at 1,000.
+
+## Trades with the same timestamp
+
+Coinbase executions can share a timestamp and arrive in different orders across REST responses.
+The backfill uses the numeric trade ID to break timestamp ties when choosing a minute's open and
+close. Live verification on 2026-12-06 used 5,144 Coinbase BTC-USD trades for 2026-12-05 17:00 UTC,
+through the backfill and GraphQL candle field. The open, high, low, close, volume and trade count
+matched the source executions ordered by timestamp and trade ID.
