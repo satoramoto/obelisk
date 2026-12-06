@@ -10,7 +10,16 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_055926) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_210000) do
+  create_table "backfill_runs", force: :cascade do |t|
+    t.datetime "from", null: false
+    t.datetime "to", null: false
+    t.string "state", default: "reading", null: false
+    t.json "markets", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
   create_table "book_snapshots", force: :cascade do |t|
     t.integer "market_id", null: false
     t.json "bids", default: [], null: false

@@ -1,6 +1,6 @@
 // App Bar: the mark, saved layouts as tabs (+ adds one), the venues' connection, the read-only
 // badge, the Edit layout toggle and the signed-in person.
-import { h } from '../../view';
+import { h, type ElementNode } from '../../view';
 import { icon, obeliskMark } from '../../icons';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import { venues, type Venue } from '../../parts/VenueTag/VenueTag.model';
@@ -13,9 +13,10 @@ export interface AppBarProps {
   editing?: boolean;
   initial?: string;
   width?: number;
+  backfill?: ElementNode;
 }
 
-export function appBarView({ layouts, layout, connected = venues, editing = false, initial = 'S', width }: AppBarProps) {
+export function appBarView({ layouts, layout, connected = venues, editing = false, initial = 'S', width, backfill }: AppBarProps) {
   const live = connected.length === venues.length;
   return h(
     'header',
@@ -32,6 +33,7 @@ export function appBarView({ layouts, layout, connected = venues, editing = fals
       h('span', { class: 'ob-num ob-secondary' }, venues.map((v) => `· ${connected.includes(v) ? v : v + '×'}`).join(' ')),
     ),
     h('span', { class: 'ob-app-bar__badge' }, 'Read-only'),
+    backfill,
     h('button', { type: 'button', class: 'ob-button', 'aria-pressed': editing ? 'true' : 'false' }, icon('layout', 14), editing ? 'Done' : 'Edit layout'),
     h('span', { class: 'ob-app-bar__avatar', 'aria-label': 'Account' }, initial),
   );

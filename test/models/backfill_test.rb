@@ -58,6 +58,15 @@ class BackfillTest < ActiveSupport::TestCase
     assert_equal NOW - 72.hours, Backfill.missed(now: NOW).from
   end
 
+  test "progress records the real reader counters and terminal state" do
+    result = backfill(coinbase_tape, trades: false).run.sole
+    run = BackfillRun.latest
+    assert_equal "complete", run.state
+    assert_equal result.fetched, run.markets.sole["trades"]
+    assert_equal result.candles, run.markets.sole["minutes"]
+    assert_equal "complete", run.markets.sole["state"]
+  end
+
   test "a whole minute of candles for each minute read, but the first and the one still open" do
     result = stub_const(Exchange::Coinbase, :HISTORY_PAGE, 50) { backfill(coinbase_tape, trades: false).run.sole }
     candles = Candle.minutes.chronological

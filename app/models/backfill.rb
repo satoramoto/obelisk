@@ -53,20 +53,38 @@ class Backfill
   # Backfills every market, then the bars; one Result a market.
   def run
     Market.watch!(exchanges)
+    @run = BackfillRun.begin!(exchanges, from: from, to: to)
     ids = Market.ids_by_key
-    results = Sync do |task|
-      exchanges.map { |exchange| task.async { exchange_results(exchange, ids) } }.flat_map(&:wait)
-    end
-    Timescale.refresh_bars!(from) if @refresh && results.any? { |result| result.saved.positive? }
+    results = read_exchanges(ids)
+    refresh_bars(results)
+    @run.finish!
     results
+  rescue StandardError, Interrupt
+    @run&.stop!
+    raise
   end
 
   private
 
-  def exchange_results(exchange, ids)
-    exchange.symbols.map do |symbol|
-      market(exchange, symbol, ids.fetch([ exchange.name, symbol ])).tap { |result| @log.call(result.to_s) }
+  def read_exchanges(ids)
+    Sync do |task|
+      exchanges.map { |exchange| task.async { exchange_results(exchange, ids) } }.flat_map(&:wait)
     end
+  end
+
+  def refresh_bars(results)
+    Timescale.refresh_bars!(from) if @refresh && results.any? { |result| result.saved.positive? }
+  end
+
+  def exchange_results(exchange, ids)
+    results = []
+    while (symbol = @run.claim!(exchange.name))
+      result = market(exchange, symbol, ids.fetch([ exchange.name, symbol ]))
+      @run.record!(result, finished: true)
+      @log.call(result.to_s)
+      results << result
+    end
+    results
   end
 
   # One market: its history a page at a time, each page's new trades saved as it comes, and its
@@ -94,5 +112,6 @@ class Backfill
     result.fetched += prints.size
     minutes.add(prints)
     result.tally(@lock.synchronize { Trade.fill!(prints, market_id: market_id) }) if @trades
+    @run.record!(result)
   end
 end

@@ -9,6 +9,7 @@ import { markovSample } from '../fixtures/markov';
 import { relativeMovementView } from '../widgets/RelativeMovement/RelativeMovement.model';
 import { relativeRows } from '../fixtures/relative';
 import { h } from '../view';
+import { backfillProgressView, type BackfillProgressProps } from '../widgets/BackfillProgress/BackfillProgress.model';
 import type { PanelChrome } from '../parts/Panel/Panel.model';
 import { appBarView } from '../widgets/AppBar/AppBar.model';
 import { marketStripView } from '../widgets/MarketStrip/MarketStrip.model';
@@ -28,6 +29,7 @@ export type DeskLayout = 'Desk' | 'Arbitrage' | 'Markov';
 
 export interface DeskProps {
   editing?: boolean;
+  backfill?: BackfillProgressProps;
   expanded?: DeskWidget;
   menu?: DeskWidget;
   /** Desk, or Arbitrage: one coin across exchanges (the edge, its gaps, each book's lean). */
@@ -48,7 +50,7 @@ const LEAN_H = 380;
 /** An expanded widget: the Desk's width inside its gutters, the main area's height. */
 const FULL = { width: 1920 - GAP * 2, height: MAIN_H };
 
-export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: DeskProps) {
+export function deskView({ editing = false, expanded, menu, backfill, layout = 'Desk' }: DeskProps) {
   const markets = watchlist.map((row) => row.symbol);
   const chrome = (name: DeskWidget, size: { width: number; height: number }, offer: PanelChrome['menu'] = { linkable: true }) => ({
     ...(expanded === name ? FULL : size),
@@ -71,7 +73,7 @@ export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: D
   return h(
     'div',
     { class: 'ob-desk', 'data-editing': editing ? 'true' : undefined },
-    appBarView({ layouts: ['Desk', 'Arbitrage', 'Markov'], layout, editing }),
+    appBarView({ layouts: ['Desk', 'Arbitrage', 'Markov'], layout, editing, backfill: backfill && backfillProgressView(backfill) }),
     h('div', { class: 'ob-desk__body' },
       marketStripView({ markets: strip }),
       h('div', { class: 'ob-desk__main' },

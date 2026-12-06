@@ -29,6 +29,7 @@ class Desk
   attr_reader :state
 
   def initialize(params = {}, now: Time.current)
+    @backfill_open = params["backfill"] == "open"
     @now = now
     @pairs = Pair.watched
     @state = Desk::State.new(params, @pairs.map(&:symbol))
@@ -37,7 +38,14 @@ class Desk
   # Changes whenever the feeds save anything: the page's ETag.
   def version
     [ Ticker, BookSnapshot, Candle, Feed, Listing, Dislocation ].map { |model| model.maximum(:updated_at)&.to_f } +
-      Watch.version + [ @now.to_i / refresh_period ]
+      Watch.version + [ backfill_run&.updated_at&.to_f, @now.to_i / refresh_period ]
+  end
+
+  def backfill_run = @backfill_run ||= BackfillRun.latest
+
+  def backfill
+    { markets: backfill_run&.markets || [], hours: backfill_run&.hours || 0,
+      open: @backfill_open }
   end
 
   def app_bar = { layouts: Desk::State::LAYOUTS, layout: state.layout, connected: connected }

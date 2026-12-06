@@ -11,6 +11,7 @@ Rails.application.routes.draw do
 
   # The Desk: every widget on the markets the feeds watch, live (DesksController).
   root "desks#show"
+  post "backfill/priorities", to: "backfill_priorities#create"
 
   # The pair browser's Watch toggle (WatchesController): the feeds follow the watchlist.
   resources :watches, only: %i[create destroy], param: :pair, constraints: { pair: %r{[^/]+} }
