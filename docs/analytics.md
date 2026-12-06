@@ -18,6 +18,9 @@ simulator remain in the design.
 
 ## Relative movement
 
+The Desk's **Relative to BTC** panel shows these calculations beside Market Compare, with 6H, 24H,
+72H and 7D windows, coverage and stale-data labels (`docs/desk.md`).
+
 `relativeMovement` compares watched coins with a watched benchmark on the same exchange and in the
 same quote currency. It defaults to Coinbase, BTC-USD, and the last 24 hours. The window accepts
 1–168 hours. The first implementation reads the minute candles already stored by the feeds and

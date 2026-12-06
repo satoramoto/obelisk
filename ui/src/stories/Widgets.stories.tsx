@@ -135,3 +135,19 @@ export const BookLeanPearl: StoryObj<typeof BookLean> = {
   render: (args) => <BookLean {...args} />,
   args: { symbol: 'PEARL', rows: leanRows, leads },
 };
+
+import { RelativeMovement } from '../components';
+import { relativeRows, relativeMissing } from '../fixtures/relative';
+
+export const RelativeToBtc: StoryObj<typeof RelativeMovement> = {
+  name: 'Relative to BTC', render: (args) => <RelativeMovement {...args} />,
+  args: { rows: relativeRows, period: '6H' },
+};
+export const RelativeInsufficient: StoryObj<typeof RelativeMovement> = {
+  name: 'Relative to BTC · incomplete history', render: (args) => <RelativeMovement {...args} />,
+  args: { rows: relativeMissing },
+};
+export const RelativeEmpty: StoryObj<typeof RelativeMovement> = {
+  name: 'Relative to BTC · no watched pairs', render: (args) => <RelativeMovement {...args} />,
+  args: { rows: [] },
+};

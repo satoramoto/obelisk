@@ -33,11 +33,17 @@ import { gapLogView } from './widgets/GapLog/GapLog.model';
 import { bookLeanView } from './widgets/BookLean/BookLean.model';
 import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, pairs, sampleCandles, strip, trades, watchlist } from './fixtures/sample';
 
+import { relativeMovementView } from './widgets/RelativeMovement/RelativeMovement.model';
+import { relativeRows, relativeMissing } from './fixtures/relative';
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 // Each case is a view and the props it is drawn with. Rails's test (test/helpers/parts_helper_test.rb)
 // draws the same props, read from goldens/props.json, and compares its markup with parts.json.
 const CASES: Record<string, [(props: any) => Node, object]> = {
+  'RelativeMovement:BTC': [relativeMovementView, { rows: relativeRows, period: '6H' }],
+  'RelativeMovement:missing': [relativeMovementView, { rows: relativeMissing }],
+  'RelativeMovement:empty': [relativeMovementView, { rows: [] }],
   'PanelHeader:linked': [panelHeaderView, { title: 'Order Book', symbol: 'BTC-USD', link: 'amber' }],
   'PanelHeader:unlinked': [panelHeaderView, { title: 'Positions & Balances' }],
   'PanelHeader:expanded-menu': [panelHeaderView, { title: 'Chart', symbol: 'ETH-USD', link: 'cyan', expanded: true, menu: { markets: ['BTC-USD', 'ETH-USD'], linkable: true } }],

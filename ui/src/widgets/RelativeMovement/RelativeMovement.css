@@ -1,0 +1,16 @@
+/* Relative movement shares the compact lower row with Market Compare. */
+.ob-relative__scroll { flex: 1; min-height: 0; overflow: auto; }
+.ob-relative__table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ob-relative__table thead { position: sticky; top: 0; background: var(--bg-panel); z-index: 1; }
+.ob-relative__table th, .ob-relative__table td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-default); }
+.ob-relative__table thead th { color: var(--text-tertiary); font-family: var(--font-sans); font-size: 11px; font-weight: 500; padding-top: 7px; padding-bottom: 7px; cursor: help; }
+.ob-relative__table th:first-child { text-align: left; padding-left: 12px; }
+.ob-relative__symbol { font-weight: 500; color: var(--text-primary); }
+.ob-relative__status { display: block; margin-top: 3px; font: 10px var(--font-sans); color: var(--text-tertiary); }
+.ob-relative__table [data-status="stale"] .ob-relative__status, .ob-relative__low { color: color-mix(in srgb, var(--accent-default) 80%, var(--text-primary)); }
+.ob-relative__primary { font-weight: 600; }
+.ob-relative__footer { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding: 9px 12px; border-top: 1px solid var(--border-default); color: var(--text-secondary); font-size: 10px; }
+.ob-relative__empty { flex: 1; display: flex; align-items: center; justify-content: center; margin: 0; padding: 24px; color: var(--text-tertiary); font-size: 12px; text-align: center; }
+.ob-relative__source, .ob-relative__table .ob-muted, .ob-relative__footer .ob-muted { color: var(--text-secondary); }
+
+.ob-relative__table .ob-up { color: color-mix(in srgb, var(--market-up) 80%, var(--text-primary)); }

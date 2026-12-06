@@ -22,7 +22,7 @@ class Desk
     "compare" => [ Widgets::MarketCompare, :compare ], "account" => [ Widgets::PositionsBalances, :positions ],
     "book" => [ Widgets::OrderBook, :book ], "trades" => [ Widgets::RecentTrades, :trades ],
     "edge" => [ Widgets::EdgeLadder, :edge ], "gaps" => [ Widgets::GapLog, :gaps ],
-    "lean" => [ Widgets::BookLean, :lean ]
+    "lean" => [ Widgets::BookLean, :lean ], "relative" => [ Widgets::RelativeMovement, :relative ]
   }.freeze
 
   attr_reader :state
@@ -36,7 +36,7 @@ class Desk
   # Changes whenever the feeds save anything: the page's ETag.
   def version
     [ Ticker, BookSnapshot, Candle, Feed, Listing, Dislocation ].map { |model| model.maximum(:updated_at)&.to_f } +
-      Watch.version
+      Watch.version + [ @now.to_i / 60 ]
   end
 
   def app_bar = { layouts: Desk::State::LAYOUTS, layout: state.layout, connected: connected }
@@ -81,6 +81,12 @@ class Desk
     rows = catalog.rows
     { rows: rows.map(&:to_h), query: state.browse_query, quote: quote, quotes: PairCatalog::QUOTES,
       note: browser_note(rows.size, catalog.size), attrs: { id: "desk-browse", "data-widget": "browse" } }
+  end
+
+  def relative
+    period = state.tab("relative-period", Desk::Relative::PERIODS.keys, "24H")
+    { **Desk::Relative.new(period, now: @now).props, **frame("relative", LOWER_W, LOWER_H),
+      attrs: { id: "desk-relative", "data-widget": "relative" } }
   end
 
   def positions

@@ -24,7 +24,7 @@
             <%= Widgets::PriceChart.html(@desk.chart) %>
             <div class="ob-desk__row">
               <%= Widgets::MarketCompare.html(@desk.compare) %>
-              <%= Widgets::PositionsBalances.html(@desk.positions) %>
+              <%= Widgets::RelativeMovement.html(@desk.relative) %>
             </div>
           </div>
           <div class="ob-desk__column">

@@ -14,3 +14,6 @@
 
 # The Rust engine's build output (docs/engine.md).
 /engine/target
+
+# macOS Finder metadata.
+.DS_Store
