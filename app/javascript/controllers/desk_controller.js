@@ -49,7 +49,7 @@ export default class extends Controller {
     const tab = target.closest(".ob-tab")
     if (tab && widget) return this.choose({ [`${widget}-${this.tablist(tab)}`]: tab.textContent })
     const dot = target.closest(".ob-link-dot")
-    if (dot && widget && widget !== "browse") return this.relink(widget, LINKS[(LINKS.indexOf(dot.dataset.link) + 1) % LINKS.length])
+    if (dot && widget && !["browse", "relative", "account"].includes(widget)) return this.relink(widget, LINKS[(LINKS.indexOf(dot.dataset.link) + 1) % LINKS.length])
     if (target.closest(".ob-watchlist__add")) return this.choose({ browse: "open" })
     if (target.closest(".ob-pair-browser__done")) return this.choose({ browse: null, "browse-q": null })
     const toggle = target.closest(".ob-pair-row__watch")

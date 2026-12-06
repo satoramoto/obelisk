@@ -19,3 +19,5 @@ export const DeskMenu: StoryObj = { name: 'Desk · Chart menu', render: () => <D
 /** The Arbitrage layout: one coin across exchanges. The edge at each size and its gaps in the middle,
  * each book's lean and the order book on the right. */
 export const DeskArbitrage: StoryObj = { name: 'Desk · Arbitrage', render: () => <Desk layout="Arbitrage" /> };
+
+export const DeskRelative: StoryObj = { name: 'Desk · Relative to BTC expanded', render: () => <Desk expanded="relative" /> };

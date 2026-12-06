@@ -1,7 +1,7 @@
 # The Desk
 
 The root page (`/`, `DesksController`) is the Figma file's Desk 1920: the App Bar, the Market Strip,
-the Watchlist, the Price Chart, Market Compare, Positions & Balances (a v2 slot), the Order Book and
+the Watchlist, the Price Chart, Market Compare, Relative to BTC, the Order Book and
 Recent Trades, at 1920 × 1080, zoomed to fit the window.
 
 ## How it is drawn
@@ -79,6 +79,24 @@ These are worked out here, not read from an exchange (AGENTS.md, "Data pipelines
 
 Recent Trades are the exchanges' own trades as sent (`trades`), merged newest
 first; the ≥ $50k tab keeps those whose price × size is at least $50,000 (that product is ours).
+
+## Relative to BTC
+
+The lower row beside Market Compare shows watched Coinbase USD coins against BTC-USD, using the
+same `RelativeMovement` model as GraphQL. BTC-USD must also be watched. The panel replaces the
+unused Positions & Balances slot; it expands using its header, like the other widgets.
+
+`relative-period=6H|24H|72H|7D` chooses the window (24H by default). Each row shows the change in
+the coin/BTC ratio, its USD return over the same observed endpoints, beta, correlation, and the
+fraction of possible minute returns actually observed. A positive ratio return means the coin
+outperformed BTC even when both USD prices fell. Column headings explain the figures on hover.
+
+Only closed, matched minutes are used. Each row carries its last matched close in UTC, stale data
+is labeled, and unavailable estimates remain dashes. Coverage below 80% is highlighted to draw
+attention to missing observations; that threshold is a display cue, not a statistical guarantee.
+Hovering a row shows both observed endpoints. The Desk's ETag also advances each minute so stale
+status updates even when the feeds stop saving. All figures are calculated by Obelisk; see
+`docs/analytics.md` for the calculation and its limits.
 
 ## Left open
 

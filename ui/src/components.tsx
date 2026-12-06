@@ -51,3 +51,6 @@ export const BookLean = part(bookLeanView, 'BookLean');
 
 import { deskView } from './layouts/Desk.model';
 export const Desk = live(deskView, 'Desk');
+
+import { relativeMovementView } from './widgets/RelativeMovement/RelativeMovement.model';
+export const RelativeMovement = part(relativeMovementView, 'RelativeMovement');

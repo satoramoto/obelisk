@@ -4,6 +4,8 @@
 //
 // `expanded` names the widget that fills the Desk under the strip (its header's Expand); `menu` the
 // widget whose menu is open (its More). Rails keeps both in the page's address (Desk::State).
+import { relativeMovementView } from '../widgets/RelativeMovement/RelativeMovement.model';
+import { relativeRows } from '../fixtures/relative';
 import { h } from '../view';
 import type { PanelChrome } from '../parts/Panel/Panel.model';
 import { appBarView } from '../widgets/AppBar/AppBar.model';
@@ -19,7 +21,7 @@ import { gapLogView } from '../widgets/GapLog/GapLog.model';
 import { bookLeanView } from '../widgets/BookLean/BookLean.model';
 import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
-export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean';
+export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean' | 'relative';
 export type DeskLayout = 'Desk' | 'Arbitrage';
 
 export interface DeskProps {
@@ -55,6 +57,7 @@ export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: D
     watchlist: () => watchlistView({ rows: watchlist, selected: 'BTC-USD', ...chrome('watchlist', { width: SIDE_W, height: MAIN_H }) }),
     chart: () => priceChartView({ symbol: 'BTC-USD', candles: sampleCandles(), ...chrome('chart', { width: CENTRE_W, height: CHART_H }, { markets, linkable: true }) }),
     compare: () => marketCompareView({ series: compare, ...chrome('compare', { width: LOWER_W, height: LOWER_H }) }),
+    relative: () => relativeMovementView({ rows: relativeRows, period: '6H', ...chrome('relative', { width: LOWER_W, height: LOWER_H }, {}) }),
     account: () => positionsBalancesView(chrome('account', { width: LOWER_W, height: LOWER_H }, {})),
     book: () => orderBookView({ ...book, ...chrome('book', { width: RIGHT_W, height: BOOK_H }, { markets, linkable: true }) }),
     edge: () => edgeLadderView({ symbol: 'PEARL', venues: edgeVenues, routes: edgeRoutes, ...chrome('edge', { width: CENTRE_W, height: EDGE_H }) }),
@@ -81,7 +84,7 @@ export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: D
             widgets.watchlist(),
             h('div', { class: 'ob-desk__column' },
               widgets.chart(),
-              h('div', { class: 'ob-desk__row' }, widgets.compare(), widgets.account()),
+              h('div', { class: 'ob-desk__row' }, widgets.compare(), widgets.relative()),
             ),
             h('div', { class: 'ob-desk__column' }, widgets.book(), widgets.trades()),
           ],

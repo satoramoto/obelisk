@@ -8,7 +8,7 @@ class Desk::State
   GROUP_DEFAULTS = { "amber" => 0, "cyan" => 0, "violet" => 1, "lime" => 2 }.freeze
   WIDGET_LINKS = { "watchlist" => "amber", "chart" => "amber", "book" => "amber", "trades" => "amber",
                    "compare" => "cyan", "edge" => "amber", "gaps" => "amber", "lean" => "amber" }.freeze
-  WIDGETS = %w[watchlist chart compare account book trades edge gaps lean].freeze
+  WIDGETS = %w[watchlist chart compare account book trades edge gaps lean relative].freeze
   # The Desk's layouts (`layout=Arbitrage`): the Desk, or one coin across exchanges.
   LAYOUTS = %w[Desk Arbitrage].freeze
 

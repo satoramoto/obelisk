@@ -21,7 +21,7 @@ npm run goldens            # rewrite the goldens after a deliberate markup or to
 | Tokens | `src/tokens/tokens.json` | The Figma Color collection (Dark and Light modes) and Dimension collection. `tokens.css` is written from it. Dark is the default; `data-theme="light"` on any ancestor switches. |
 | Icons | `src/icons.ts` | The file's `Icon/*` set and the Obelisk mark, exported from Figma, in `currentColor`. |
 | Parts | `src/parts/` | Panel (frame, toolbar, columns), Panel Header (link groups None, Amber, Cyan, Violet, Lime), Change Badge, Tabs, Venue Tag (CB, KR, CDC, GT), Ticker Item, Sparkline, Watchlist Row, Book Row, Trade Row. |
-| Widgets | `src/widgets/` | Price Chart, Order Book, Watchlist, Recent Trades, Market Strip, Market Compare, Positions & Balances (v2 slot), Order Ticket (v2 slot), App Bar, and the arbitrage widgets Edge Ladder, Gap Log and Book Lean (`docs/arbitrage.md`; drawn here first, not yet in Figma). |
+| Widgets | `src/widgets/` | Price Chart, Order Book, Watchlist, Recent Trades, Market Strip, Market Compare, Relative to BTC, Positions & Balances (v2 slot), Order Ticket (v2 slot), App Bar, and the arbitrage widgets Edge Ladder, Gap Log and Book Lean (`docs/arbitrage.md`; drawn here first, not yet in Figma). |
 | Layouts | `src/layouts/Desk.model.ts` | The Desk at 1920 × 1080, read-only and in Edit layout, and its Arbitrage layout (one coin across exchanges). |
 | Sample data | `src/fixtures/sample.ts` | The numbers the Figma widgets draw, with seeded series for candles, sparklines and compare lines. Not live data. |
 
