@@ -70,6 +70,21 @@ class BackfillTest < ActiveSupport::TestCase
     assert_nil result.error
   end
 
+  test "Coinbase executions at the same timestamp open and close in numeric trade ID order" do
+    at = Time.utc(2026, 12, 1, 18, 31)
+    prints = [ [ "10", 100.0 ], [ "9", 99.0 ], [ "11", 101.0 ] ].map do |id, price|
+      Print.new(key: %w[coinbase BTC-USD], at: at, price: price, size: 1.0, side: "buy", trade_id: id)
+    end
+    prints.permutation.each do |page|
+      minutes = Backfill::Minutes.new
+      page.each { |print| minutes.add([ print ]) }
+      candle = minutes.bars(FROM...NOW).sole
+
+      assert_equal [ 99.0, 101.0, 99.0, 101.0, 3.0, 3 ],
+                   candle.values_at(:open, :high, :low, :close, :volume, :trades)
+    end
+  end
+
   test "a minute that already has a candle keeps it" do
     market = Market.create!(exchange: "coinbase", symbol: "BTC-USD", base: "BTC", quote: "USD")
     Candle.create!(market: market, interval: 60, opened_at: Time.utc(2026, 12, 1, 18, 31), open: 1, high: 1, low: 1,

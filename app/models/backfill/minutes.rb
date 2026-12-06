@@ -18,7 +18,7 @@ class Backfill::Minutes
   # One minute's candle as its trades arrive.
   class Minute
     def initialize(print)
-      @first_at = @last_at = print.at
+      @first_order = @last_order = order(print)
       @open = @close = @high = @low = print.price
       @volume = 0.0
       @trades = 0
@@ -34,17 +34,25 @@ class Backfill::Minutes
 
     # An earlier trade opens the minute, a later one closes it.
     def reach(print)
-      opening(print) if print.at < @first_at
-      closing(print) if print.at > @last_at
+      position = order(print)
+      opening(print, position) if (position <=> @first_order).negative?
+      closing(print, position) if (position <=> @last_order).positive?
     end
 
-    def opening(print)
-      @first_at = print.at
+    # Coinbase's numeric IDs order executions that share a timestamp. Other exchanges retain
+    # their existing timestamp ordering until their trade ID ordering is established.
+    def order(print)
+      sequence = print.key.first == "coinbase" ? Integer(print.trade_id, exception: false) : nil
+      [ print.at, sequence || 0 ]
+    end
+
+    def opening(print, position)
+      @first_order = position
       @open = print.price
     end
 
-    def closing(print)
-      @last_at = print.at
+    def closing(print, position)
+      @last_order = position
       @close = print.price
     end
 
