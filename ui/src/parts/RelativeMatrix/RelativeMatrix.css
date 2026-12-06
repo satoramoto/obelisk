@@ -1,0 +1,10 @@
+.ob-relative-matrix__scroll { overflow: auto; max-width: 100%; }
+.ob-relative-matrix { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 12px; }
+.ob-relative-matrix th { font-weight: 500; text-align: center; padding: 8px; color: var(--text-secondary); white-space: nowrap; }
+.ob-relative-matrix th[scope="row"] { text-align: left; }
+.ob-relative-matrix td { padding: 0; }
+.ob-relative-matrix__cell { min-width: 78px; width: 100%; min-height: 54px; border: 1px solid transparent; border-radius: var(--radius-sm); font: inherit; color: var(--text-secondary); background: var(--bg-raised); cursor: pointer; }
+.ob-relative-matrix__cell[data-tone="up"] { color: color-mix(in srgb, var(--market-up) 70%, var(--text-primary)); background: color-mix(in srgb, var(--market-up) 12%, var(--bg-panel)); }
+.ob-relative-matrix__cell[data-tone="down"] { color: color-mix(in srgb, var(--market-down) 70%, var(--text-primary)); background: color-mix(in srgb, var(--market-down) 12%, var(--bg-panel)); }
+.ob-relative-matrix__cell[aria-pressed="true"] { border-color: var(--accent-default); box-shadow: inset 0 0 0 1px var(--accent-default); }
+.ob-relative-matrix__cell:disabled { background: transparent; color: var(--text-secondary); cursor: default; }

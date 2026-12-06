@@ -15,6 +15,7 @@ import type { LinkGroup } from '../../parts/PanelHeader/PanelHeader.model';
 export interface PriceChartProps extends PanelChrome {
   symbol: string;
   candles: Candle[];
+  empty?: string;
   interval?: string;
   intervals?: string[];
   /** 'Aggregated', or the venue the candles come from. */
@@ -83,12 +84,12 @@ export function priceChartView({
   width = 760,
   height = 460,
   decimals = 2,
-  expanded, menu,
+  expanded, menu, empty,
 }: PriceChartProps) {
   const last = candles[candles.length - 1];
-  const ohlc: [string, number, string?][] = [
+  const ohlc: [string, number, string?][] = last ? [
     ['O', last.open], ['H', last.high], ['L', last.low], ['C', last.close, last.close >= last.open ? 'ob-up' : 'ob-down'],
-  ];
+  ] : [];
   return panelView(
     { title: 'Chart', symbol, link, width, height, expanded, menu },
     toolbarView(
@@ -101,7 +102,7 @@ export function priceChartView({
       ),
     ),
     h('div', { class: 'ob-price-chart__body' },
-      priceChartPlot({ candles, smaPeriod, decimals, symbol, interval, source }),
+      candles.length ? priceChartPlot({ candles, smaPeriod, decimals, symbol, interval, source }) : h('p', { class: 'ob-empty' }, empty),
     ),
   );
 }

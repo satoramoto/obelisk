@@ -22,6 +22,7 @@ class Desk
     "compare" => [ Widgets::MarketCompare, :compare ], "account" => [ Widgets::PositionsBalances, :positions ],
     "book" => [ Widgets::OrderBook, :book ], "trades" => [ Widgets::RecentTrades, :trades ],
     "edge" => [ Widgets::EdgeLadder, :edge ], "gaps" => [ Widgets::GapLog, :gaps ],
+    "markov" => [ Widgets::Markov, :markov ],
     "lean" => [ Widgets::BookLean, :lean ], "relative" => [ Widgets::RelativeMovement, :relative ]
   }.freeze
 
@@ -36,7 +37,7 @@ class Desk
   # Changes whenever the feeds save anything: the page's ETag.
   def version
     [ Ticker, BookSnapshot, Candle, Feed, Listing, Dislocation ].map { |model| model.maximum(:updated_at)&.to_f } +
-      Watch.version + [ @now.to_i / 60 ]
+      Watch.version + [ @now.to_i / refresh_period ]
   end
 
   def app_bar = { layouts: Desk::State::LAYOUTS, layout: state.layout, connected: connected }
@@ -89,6 +90,11 @@ class Desk
       attrs: { id: "desk-relative", "data-widget": "relative" } }
   end
 
+  def markov
+    { **Desk::Markov.new(state, now: @now).props, **frame("markov", FULL_W, MAIN_H),
+      attrs: { id: "desk-markov", "data-widget": "markov" } }
+  end
+
   def positions
     { tab: state.tab("account-account", Widgets::PositionsBalances::TABS), **frame("account", LOWER_W, LOWER_H),
       attrs: { id: "desk-account", "data-widget": "account" } }
@@ -124,6 +130,8 @@ class Desk
     { width: full ? FULL_W : width, height: full ? MAIN_H : height, expanded: full,
       menu: state.menu == widget ? offer : nil }
   end
+
+  def refresh_period = state.markov? || state.expanded == "markov" ? 30 : 60
 
   def symbols = @pairs.map(&:symbol)
 

@@ -10,6 +10,16 @@ class Candle < ApplicationRecord
   scope :of, ->(markets) { where(market_id: markets.select(:id)) }
   scope :chronological, -> { order(:opened_at) }
 
+  # Only the final minute of each UTC bucket. The close is observed at opened_at + 60 seconds.
+  scope :at_closes, lambda { |seconds|
+    epoch = if connection.adapter_name == "PostgreSQL"
+              "CAST(EXTRACT(EPOCH FROM opened_at) AS bigint)"
+            else
+              "CAST(strftime('%s', opened_at) AS integer)"
+            end
+    where("(#{epoch} + 60) % ? = 0", seconds)
+  }
+
   # When the newest minute candle of any market opened: the last time the feeds or a backfill saved one.
   def self.last_minute = minutes.maximum(:opened_at)
 

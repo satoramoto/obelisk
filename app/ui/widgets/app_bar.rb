@@ -23,11 +23,17 @@ class Widgets::AppBar < Widget
        el("button", { type: "button", class: "ob-icon-button", "aria-label": "New layout" }, Icons.icon(:plus)))
   end
 
+  def status_word
+    return "Offline" if connected.empty?
+
+    connected.size == VENUES.size ? "Live" : "Partial"
+  end
+
   def status
     live = connected.size == VENUES.size
     el("span", { class: "ob-app-bar__status", "data-live": live.to_s },
        el("span", { class: "ob-app-bar__status-dot" }),
-       el("span", { class: "ob-app-bar__status-word" }, live ? "Live" : "Partial"),
+       el("span", { class: "ob-app-bar__status-word" }, status_word),
        el("span", { class: "ob-num ob-secondary" },
           VENUES.map { |venue| "· #{connected.include?(venue) ? venue : "#{venue}×"}" }.join(" ")))
   end

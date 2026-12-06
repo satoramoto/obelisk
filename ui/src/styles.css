@@ -26,3 +26,7 @@
 @import './widgets/BookLean/BookLean.css';
 @import './layouts/Desk.css';
 @import './widgets/RelativeMovement/RelativeMovement.css';
+@import './parts/StateTag/StateTag.css';
+@import './parts/RelativeMatrix/RelativeMatrix.css';
+@import './parts/TransitionMatrix/TransitionMatrix.css';
+@import './widgets/Markov/Markov.css';

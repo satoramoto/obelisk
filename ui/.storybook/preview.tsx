@@ -22,6 +22,6 @@ const preview: Preview = {
   },
   initialGlobals: { theme: 'dark' },
   decorators: [withTheme],
-  parameters: { layout: 'padded', controls: { expanded: true }, a11y: { test: 'todo' }, backgrounds: { disable: true } },
+  parameters: { options: { storySort: { order: ['Foundations', 'Parts', 'Widgets', 'Layouts'] } }, layout: 'padded', controls: { expanded: true }, a11y: { test: 'todo' }, backgrounds: { disable: true } },
 };
 export default preview;

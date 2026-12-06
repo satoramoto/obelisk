@@ -13,6 +13,7 @@ export interface RecentTradesProps extends PanelChrome {
   trades: Omit<TradeRowProps, 'large'>[];
   /** Quote notional at which a print counts as large; 50,000 draws "≥ $50k". */
   largeAt?: number;
+  empty?: string;
   /** Show only large prints. */
   largeOnly?: boolean;
   source?: string;
@@ -27,7 +28,7 @@ export function largeLabel(amount: number): string {
 
 export function recentTradesView({
   symbol, base, quote, trades, largeAt = 50_000, largeOnly = false, source = 'Aggregated', link = 'amber', width = 320, height = 440,
-  expanded, menu,
+  expanded, menu, empty,
 }: RecentTradesProps) {
   const rows = trades.map((trade) => ({ ...trade, large: trade.price * trade.size >= largeAt }));
   const shown = largeOnly ? rows.filter((row) => row.large) : rows;
@@ -39,6 +40,6 @@ export function recentTradesView({
       h('span', { class: 'ob-toolbar__note' }, source),
     ),
     columnsView([{ label: `Price ${quote}`, width: 100 }, { label: `Size ${base}`, width: 80, align: 'end' }, { label: '' }, { label: 'Venue', width: 30 }, { label: 'Time', width: 70, align: 'end' }]),
-    h('div', { class: 'ob-recent-trades__rows', role: 'rowgroup' }, shown.map(tradeRowView)),
+    !shown.length && empty ? h('p', { class: 'ob-empty' }, empty) : h('div', { class: 'ob-recent-trades__rows', role: 'rowgroup' }, shown.map(tradeRowView)),
   );
 }

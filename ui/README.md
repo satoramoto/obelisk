@@ -20,9 +20,9 @@ npm run goldens            # rewrite the goldens after a deliberate markup or to
 | --- | --- | --- |
 | Tokens | `src/tokens/tokens.json` | The Figma Color collection (Dark and Light modes) and Dimension collection. `tokens.css` is written from it. Dark is the default; `data-theme="light"` on any ancestor switches. |
 | Icons | `src/icons.ts` | The file's `Icon/*` set and the Obelisk mark, exported from Figma, in `currentColor`. |
-| Parts | `src/parts/` | Panel (frame, toolbar, columns), Panel Header (link groups None, Amber, Cyan, Violet, Lime), Change Badge, Tabs, Venue Tag (CB, KR, CDC, GT), Ticker Item, Sparkline, Watchlist Row, Book Row, Trade Row. |
-| Widgets | `src/widgets/` | Price Chart, Order Book, Watchlist, Recent Trades, Market Strip, Market Compare, Relative to BTC, Positions & Balances (v2 slot), Order Ticket (v2 slot), App Bar, and the arbitrage widgets Edge Ladder, Gap Log and Book Lean (`docs/arbitrage.md`; drawn here first, not yet in Figma). |
-| Layouts | `src/layouts/Desk.model.ts` | The Desk at 1920 × 1080, read-only and in Edit layout, and its Arbitrage layout (one coin across exchanges). |
+| Parts | `src/parts/` | Panel (frame, toolbar, columns), Panel Header (link groups None, Amber, Cyan, Violet, Lime), Change Badge, Tabs, Venue Tag (CB, KR, CDC, GT), Ticker Item, Sparkline, Watchlist Row, Book Row, Trade Row, State Tag, Relative Matrix and Transition Matrix. |
+| Widgets | `src/widgets/` | Price Chart, Order Book, Watchlist, Recent Trades, Market Strip, Market Compare, Relative to BTC, Markov chains, Positions & Balances (v2 slot), Order Ticket (v2 slot), App Bar, and the arbitrage widgets Edge Ladder, Gap Log and Book Lean (`docs/arbitrage.md`; drawn here first, not yet in Figma). |
+| Layouts | `src/layouts/Desk.model.ts` | The Desk at 1920 × 1080, read-only and in Edit layout, and its Arbitrage layout (one coin across exchanges) and Markov layout (all pairs on one venue and quote). |
 | Sample data | `src/fixtures/sample.ts` | The numbers the Figma widgets draw, with seeded series for candles, sparklines and compare lines. Not live data. |
 
 ## How a part is built
@@ -61,3 +61,33 @@ same change to its twin, in one pull request. That is opal's `RIGGING.md` patter
   run on a virtual DOM with no canvas, so they check the markup and leave the canvas out.
 - Open questions from the Figma cover still stand: USD, USDT and USDC normalization, whether
   Light mode ships, and the next widgets (Depth, Heatmap, Alerts).
+
+## Component stories
+
+The sidebar is **Foundations / Parts / Widgets / Layouts**, then the component, then its Docs page and
+named scenarios. Each component has its own CSF file in `src/stories`; shared widgets compose the same
+Panel, Tabs, VenueTag and other parts that Rails draws. The Markov layout adds reusable StateTag,
+RelativeMatrix and TransitionMatrix parts. No new UI framework or dependency was introduced.
+
+Follow the installed Storybook 10 conventions:
+
+- Typed `Meta` with `component`, `args`, descriptions and useful `argTypes`; use `satisfies` and
+  `StoryObj<typeof meta>` for new component stories. Controls should change the component being shown.
+- `autodocs` creates the component's documentation. Use `happy-path`, `empty`, `error`, `edge-case`
+  and `interaction` tags when they describe the scenario; do not fabricate an error state a part lacks.
+- Separate normal, missing, zero, stale, sparse and invalid-input states when they have distinct behavior.
+  Gallery stories may illustrate a token set, but a gallery is not a substitute for controllable states.
+- Use `play`, `storybook/test`, accessible queries and `step` for behavior. The Markov selection harness
+  supplies a deterministic missing-history response for a different pair; Rails still owns the real
+  query and navigation. It makes no network calls and never presents fixture changes as live analysis.
+- `stories.test.tsx` discovers every CSF file and uses portable `Story.run()` in both themes, including
+  its play function. Do not wrap the entire run in React `act`: that defers rendering until after play.
+  Browser accessibility scans remain necessary; virtual DOM tests do not measure layout or contrast.
+- New Markov parts use `a11y.test: 'error'`; existing stories keep their existing setting until verified.
+  `npm run build:storybook` also verifies the story index and generated docs compile.
+
+References: [CSF](https://storybook.js.org/docs/10/api/csf),
+[tags](https://storybook.js.org/docs/10/writing-stories/tags),
+[Autodocs](https://storybook.js.org/docs/10/writing-docs/autodocs),
+[interaction tests](https://storybook.js.org/docs/10/writing-tests/interaction-testing), and
+[portable stories](https://storybook.js.org/docs/10/api/portable-stories/portable-stories-vitest).

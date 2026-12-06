@@ -4,6 +4,8 @@
 //
 // `expanded` names the widget that fills the Desk under the strip (its header's Expand); `menu` the
 // widget whose menu is open (its More). Rails keeps both in the page's address (Desk::State).
+import { markovView } from '../widgets/Markov/Markov.model';
+import { markovSample } from '../fixtures/markov';
 import { relativeMovementView } from '../widgets/RelativeMovement/RelativeMovement.model';
 import { relativeRows } from '../fixtures/relative';
 import { h } from '../view';
@@ -21,8 +23,8 @@ import { gapLogView } from '../widgets/GapLog/GapLog.model';
 import { bookLeanView } from '../widgets/BookLean/BookLean.model';
 import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
-export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean' | 'relative';
-export type DeskLayout = 'Desk' | 'Arbitrage';
+export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean' | 'relative' | 'markov';
+export type DeskLayout = 'Desk' | 'Arbitrage' | 'Markov';
 
 export interface DeskProps {
   editing?: boolean;
@@ -54,6 +56,7 @@ export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: D
     menu: menu === name ? offer : undefined,
   });
   const widgets = {
+    markov: () => markovView({ ...markovSample, ...chrome('markov', FULL, {}) }),
     watchlist: () => watchlistView({ rows: watchlist, selected: 'BTC-USD', ...chrome('watchlist', { width: SIDE_W, height: MAIN_H }) }),
     chart: () => priceChartView({ symbol: 'BTC-USD', candles: sampleCandles(), ...chrome('chart', { width: CENTRE_W, height: CHART_H }, { markets, linkable: true }) }),
     compare: () => marketCompareView({ series: compare, ...chrome('compare', { width: LOWER_W, height: LOWER_H }) }),
@@ -68,12 +71,13 @@ export function deskView({ editing = false, expanded, menu, layout = 'Desk' }: D
   return h(
     'div',
     { class: 'ob-desk', 'data-editing': editing ? 'true' : undefined },
-    appBarView({ layouts: ['Desk', 'Arbitrage'], layout, editing }),
+    appBarView({ layouts: ['Desk', 'Arbitrage', 'Markov'], layout, editing }),
     h('div', { class: 'ob-desk__body' },
       marketStripView({ markets: strip }),
       h('div', { class: 'ob-desk__main' },
         expanded
           ? widgets[expanded]()
+          : layout === 'Markov' ? widgets.markov()
           : layout === 'Arbitrage'
           ? [
             widgets.watchlist(),

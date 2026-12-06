@@ -106,3 +106,15 @@ status updates even when the feeds stop saving. All figures are calculated by Ob
   PostgreSQL alike. TimescaleDB's `trade_bars_1s/1m/1h` (`docs/timescale.md`) hold history only from
   2026-12-02; the chart moves to them once a few days have built up.
 - Drag and resize in Edit layout, and saved layouts beyond the Desk.
+## Markov layout
+
+The App Bar's **Markov** tab (`layout=Markov`) opens the all-pairs relative matrix and a selected
+pair's first-order transition view. Click any off-diagonal cell to select its row asset and column
+benchmark. The diagonal is disabled; missing latest returns remain selectable so their history is
+still inspectable. Controls are `markov-interval`, `markov-window`, `markov-band`, `markov-venue` and
+`markov-quote`; selection uses `markov-asset` and `markov-benchmark`. All choices survive reloads.
+
+The view composes the shared Panel, Tabs and VenueTag with reusable RelativeMatrix, TransitionMatrix
+and StateTag parts. Sample counts, coverage, observed timestamps, and explicit missing slots accompany
+every chain. `docs/analytics.md` names the source, calculation and limitations. The existing Desk and
+Arbitrage layouts remain available from the same header.

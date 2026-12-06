@@ -36,11 +36,34 @@ import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows,
 import { relativeMovementView } from './widgets/RelativeMovement/RelativeMovement.model';
 import { relativeRows, relativeMissing } from './fixtures/relative';
 
+import { markovView } from './widgets/Markov/Markov.model';
+import { relativeMatrixView } from './parts/RelativeMatrix/RelativeMatrix.model';
+import { transitionMatrixView } from './parts/TransitionMatrix/TransitionMatrix.model';
+import { stateTagView } from './parts/StateTag/StateTag.model';
+import { markovSample, emptyChain, emptyTransitionRows, transitionRows, missingMatrix } from './fixtures/markov';
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 // Each case is a view and the props it is drawn with. Rails's test (test/helpers/parts_helper_test.rb)
 // draws the same props, read from goldens/props.json, and compares its markup with parts.json.
 const CASES: Record<string, [(props: any) => Node, object]> = {
+  'OrderBook:empty': [orderBookView, {...book, asks:[], bids:[], last:null, mix:undefined}],
+  'OrderBook:one-sided': [orderBookView, {...book, asks:[], mix:undefined}],
+  'PriceChart:empty': [priceChartView, {symbol:'BTC-USD', candles:[], empty:'No trades saved for this market yet.'}],
+  'RecentTrades:empty': [recentTradesView, {symbol:'BTC-USD', base:'BTC', quote:'USD', trades:[], empty:'No trades in the last 15 minutes.'}],
+  'Markov:populated': [markovView, markovSample],
+  'Markov:missing': [markovView, {...markovSample, chain:emptyChain,matrix:missingMatrix}],
+  'Markov:empty': [markovView, {...markovSample, symbols:[],matrix:[],asset:null,benchmark:null,chain:null}],
+  'Markov:invalid': [markovView, {...markovSample,asset:'BTC-USD',benchmark:'BTC-USD',chain:null}],
+  'RelativeMatrix:populated': [relativeMatrixView, {symbols:markovSample.symbols,matrix:markovSample.matrix,asset:markovSample.asset,benchmark:markovSample.benchmark}],
+  'TransitionMatrix:observed': [transitionMatrixView,{rows:transitionRows,current:'underperforming'}],
+  'TransitionMatrix:missing': [transitionMatrixView,{rows:emptyTransitionRows}],
+  'StateTag:tracking': [stateTagView,{state:'tracking'}],
+  'StateTag:outperforming': [stateTagView,{state:'outperforming'}],
+  'StateTag:underperforming': [stateTagView,{state:'underperforming'}],
+  'StateTag:missing': [stateTagView,{state:null}],
+  'AppBar:offline': [appBarView,{layouts:['Desk','Arbitrage','Markov'],layout:'Markov',connected:[]}],
+
   'RelativeMovement:BTC': [relativeMovementView, { rows: relativeRows, period: '6H' }],
   'RelativeMovement:missing': [relativeMovementView, { rows: relativeMissing }],
   'RelativeMovement:empty': [relativeMovementView, { rows: [] }],
