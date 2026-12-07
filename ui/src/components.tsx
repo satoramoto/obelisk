@@ -63,3 +63,6 @@ export const StateTag = part(stateTagView, 'StateTag');
 export const RelativeMatrix = part(relativeMatrixView, 'RelativeMatrix');
 export const TransitionMatrix = part(transitionMatrixView, 'TransitionMatrix');
 export const Markov = part(markovView, 'Markov');
+
+import { tradeHistoryView } from './widgets/TradeHistory/TradeHistory.model';
+export const TradeHistory = part(tradeHistoryView, 'TradeHistory');

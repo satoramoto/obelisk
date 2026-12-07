@@ -3,7 +3,7 @@ import type { Node } from './index';
 
 // Attribute names React spells differently: class, for, and SVG's hyphenated presentation
 // attributes (stroke-width → strokeWidth). data-* and aria-* stay as written.
-const RENAMED: Record<string, string> = { class: 'className', for: 'htmlFor', tabindex: 'tabIndex', viewbox: 'viewBox' };
+const RENAMED: Record<string, string> = { maxlength: 'maxLength', class: 'className', for: 'htmlFor', tabindex: 'tabIndex', viewbox: 'viewBox' };
 
 function reactName(name: string): string {
   if (RENAMED[name]) return RENAMED[name];

@@ -10,6 +10,8 @@
       <div class="ob-desk__main">
         <% if (expanded = @desk.expanded) %>
           <%= expanded.first.html(expanded.last) %>
+        <% elsif @desk.state.history? %>
+          <%= Widgets::TradeHistory.html(@desk.history) %>
         <% elsif @desk.state.markov? %>
           <%= Widgets::Markov.html(@desk.markov) %>
         <% elsif @desk.state.arbitrage? %>

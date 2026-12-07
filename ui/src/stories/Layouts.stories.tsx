@@ -60,3 +60,5 @@ export const Markov: StoryObj<typeof Desk> = {
 };
 
 export const DeskBackfill: StoryObj = { name: 'Desk · Backfill', render: () => <BackfillPreview /> };
+
+export const History: StoryObj<typeof Desk> = { tags: ['happy-path'], args: { layout: 'History' } };

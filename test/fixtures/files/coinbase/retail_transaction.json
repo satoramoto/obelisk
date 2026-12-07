@@ -1,0 +1,12 @@
+{
+  "id": "f6bb2b74-5b25-5a30-827e-cb6188391747",
+  "type": "buy",
+  "status": "completed",
+  "amount": { "amount": "0.001234567890123456", "currency": "BTC" },
+  "native_amount": { "amount": "123.45", "currency": "USD" },
+  "description": null,
+  "created_at": "2026-12-01T12:34:56Z",
+  "updated_at": "2026-12-01T12:34:56Z",
+  "resource": "transaction",
+  "resource_path": "/v2/accounts/a1/transactions/f6bb2b74-5b25-5a30-827e-cb6188391747"
+}

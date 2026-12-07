@@ -115,11 +115,11 @@ requests, and Rails owns everything Satoshi changes. The signers move to the eng
   compared with a live answer yet: the first real sync does that.
 - **Coinbase has two histories.** Advanced Trade fills cover orders placed in Advanced. Buys, sells and
   converts in the simple Coinbase app, and every send and receive, are v2 transactions, read with the
-  same view key, one account at a time. They are next.
+  same view key, one account at a time. Buys and sells now appear in the History layout; see below.
 
 ## The keys
 
-Each key is **read-only** and lives only in 1Password. Obelisk never stores a key: not in the
+Each key is **read-only** and comes from 1Password or the installed app’s macOS Keychain. Never put one in the
 repository, not in the database, not in Rails credentials.
 
 **Coinbase** (made 2026-12-03, ECDSA: `op://Opal/Coinbase Obelisk Read/x3c6lszjix7wleilh544bfcxty`). The portal makes Ed25519 keys unless told otherwise, and Coinbase refuses them. At portal.cdp.coinbase.com,
@@ -160,7 +160,7 @@ the cloud cannot reach the exchanges.
 
 ## What comes next
 
-1. **Coinbase app history and transfers**: v2 transactions (app buys and sells, sends, receives) and
+1. **Transfers and conversions**: remaining v2 transactions (sends, receives, conversions) and
    Kraken's Ledgers deposits and withdrawals, into `transfers`.
 2. **Transfers move lots.** A withdrawal from one exchange matched to a deposit on another (by
    `tx_hash`, else by coin, amount less fee and time) carries its lots across with their date and cost.
@@ -169,3 +169,40 @@ the cloud cannot reach the exchanges.
    72-hour backfill work.
 4. **A Desk widget**: open lots and realized gains with a FIFO / LIFO / HIFO toggle and unrealized gain
    at the live price, designed in Figma first.
+
+## Buy and sell history in the Desk
+
+Choose **History** in the app bar. Filter by exchange, Buy/Sell, or either currency; each page holds
+50 records, newest first. All amounts stay exact decimal strings. A zero fee means the source
+reported zero; a dash means it did not provide that field. The connection cards show the last
+successful full import and any error. Previously saved rows remain readable during outages.
+
+The desktop imports on launch and waits five minutes after each run before starting again. One
+failed venue or source does not prevent the other from importing, and failures retry next cycle.
+`bin/rails accounts:sync` performs the same import once for keys in its environment. Development web
+servers do not start this private worker automatically. Keys for the installed app come from the
+macOS Keychain entries described in [desktop.md](desktop.md#the-keys).
+
+| History source | Saved fields | Displayed value |
+| --- | --- | --- |
+| Coinbase Advanced Trade / Kraken | Existing `Fill` fields and original response | Quantity × execution price before fees, calculated by Obelisk |
+| Coinbase app `GET /v2/accounts/:id/transactions` | `id`, account id, `type`, `status`, signed `amount.amount` / `amount.currency`, `native_amount.amount` / `native_amount.currency`, `created_at`, original response | Magnitude of the reported native amount, in its reported currency |
+
+The [Coinbase transaction API](https://docs.cdp.coinbase.com/coinbase-app/track-apis/transactions)
+is read for every account, including zero balances. Only `buy` and `sell` records are imported here.
+`advanced_trade_fill` is excluded because the Advanced importer already owns those fills; transfers
+and conversions are separate future work. Regular transaction records do not supply a documented
+execution price or fee, so those fields stay absent. The native amount is not treated as an executed
+quote price, and these records do not enter the FIFO/LIFO/HIFO cost-basis engine.
+
+[Pagination](https://docs.cdp.coinbase.com/coinbase-app/api-architecture/pagination) follows `next_uri`
+until empty, with 100 records per page. Each v2 request waits 0.2 seconds; the importer re-reads the
+history each cycle so pending transactions can change status. Stable transaction IDs make repeats
+idempotent. Fill imports advance a durable timestamp only after every page succeeds, so a retry of a
+partly completed initial import still reads the older pages. Original signed amounts and messages remain in `account_transactions`; the UI displays
+positive magnitudes with the explicit Buy/Sell side. No floats enter the pipeline.
+
+`tradeHistory(venue:, side:, query:, page:, limit:)` exposes the same data via GraphQL: `entries`,
+`total`, `currentPage`, `pages`, and `accounts`. The read-only union uses one count, one bounded page
+query and one status query regardless of the number of records. Tests cover the source-to-GraphQL
+path, repeated imports, partial failures, exact amounts, and page/filter behavior.

@@ -44,6 +44,15 @@ module Graph
         argument :threshold_bps, Float, "Symmetric tracking band in log-return basis points, 0–1000.",
                  required: false, default_value: 10
       end
+      field :trade_history, TradeHistoryType, "Your private buys and sells, with exact quantities and source amounts.",
+            null: false do
+        argument :venue, String, required: false
+        argument :side, String, required: false
+        argument :query, String, required: false
+        argument :page, Integer, required: false, default_value: 1
+        argument :limit, Integer, required: false, default_value: 50
+      end
+
       field :cost_basis, CostBasisType, "Satoshi's lots and gains from their own fills, under one strategy.",
             null: false do
         argument :strategy, StrategyType, required: false, default_value: "fifo"
@@ -82,6 +91,8 @@ module Graph
       rescue ArgumentError => e
         raise GraphQL::ExecutionError, e.message
       end
+
+      def trade_history(**options) = AccountHistory.new(**options)
 
       def cost_basis(strategy:, pooling:) = CostBasis.new(Fill.chronological, strategy: strategy, pooling: pooling)
     end

@@ -91,3 +91,8 @@ References: [CSF](https://storybook.js.org/docs/10/api/csf),
 [Autodocs](https://storybook.js.org/docs/10/writing-docs/autodocs),
 [interaction tests](https://storybook.js.org/docs/10/writing-tests/interaction-testing), and
 [portable stories](https://storybook.js.org/docs/10/api/portable-stories/portable-stories-vitest).
+
+The **Widgets / Trade History** stories cover Coinbase Advanced, regular Coinbase app purchases and
+Kraken using fictional exact-decimal records. They include missing keys, empty history, importing,
+partial connections, retained rows after errors, pending purchases, narrow layouts and filter/paging
+interaction tests. **Layouts / Desk / History** shows the full layout.

@@ -42,11 +42,17 @@ import { transitionMatrixView } from './parts/TransitionMatrix/TransitionMatrix.
 import { stateTagView } from './parts/StateTag/StateTag.model';
 import { markovSample, emptyChain, emptyTransitionRows, transitionRows, missingMatrix } from './fixtures/markov';
 
+import { tradeHistoryView } from './widgets/TradeHistory/TradeHistory.model';
+import { historySample, historyDisconnected } from './fixtures/history';
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 // Each case is a view and the props it is drawn with. Rails's test (test/helpers/parts_helper_test.rb)
 // draws the same props, read from goldens/props.json, and compares its markup with parts.json.
 const CASES: Record<string, [(props: any) => Node, object]> = {
+  'TradeHistory:populated': [tradeHistoryView, historySample],
+  'TradeHistory:disconnected': [tradeHistoryView, {...historySample, rows:[], accounts:historyDisconnected}],
+  'TradeHistory:error': [tradeHistoryView, {...historySample, accounts:[{...historySample.accounts[0], state:'failed',error:'Request failed; retrying next cycle.'}],page:2,pages:3,total:123}],
   'OrderBook:empty': [orderBookView, {...book, asks:[], bids:[], last:null, mix:undefined}],
   'OrderBook:one-sided': [orderBookView, {...book, asks:[], mix:undefined}],
   'PriceChart:empty': [priceChartView, {symbol:'BTC-USD', candles:[], empty:'No trades saved for this market yet.'}],
