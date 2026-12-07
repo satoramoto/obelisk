@@ -27,7 +27,11 @@ class AccountSyncTest < ActiveSupport::TestCase
   end
 
   test "missing keys are visible and do not read private APIs" do
-    assert_equal({ "coinbase" => 0, "kraken" => 0 }, AccountSync.sync!(env: {}, writer: InlineWriter.new))
+    # InlineWriter stands in for the serial writer, so never multiplex one PG connection across fibers.
+    [ Account::Coinbase, Account::Kraken ].each do |adapter|
+      result = AccountSync.sync!(env: {}, writer: InlineWriter.new, adapters: [ adapter ])
+      assert_equal [ 0 ], result.values
+    end
     assert_equal(%w[not_connected not_connected], AccountSync.statuses({}).map { |row| row[:state] })
   end
 

@@ -19,6 +19,11 @@ class AccountTransaction < ApplicationRecord
       executed_at: Time.iso8601(transaction.fetch("created_at")), message: transaction }
   end
 
+  # Explicit updated_at avoids Rails comparing JSON values, which PostgreSQL json does not support.
+  def self.refresh!(rows)
+    upsert_all(rows.map { |row| row.merge(updated_at: Time.current) }, unique_by: :transaction_id)
+  end
+
   # A pending purchase can complete later. Re-reading updates the source record without duplicating it.
   # The return value counts new transactions only, not those whose status was refreshed.
   def self.record!(rows)
@@ -27,7 +32,7 @@ class AccountTransaction < ApplicationRecord
     rows.each { |row| new(row).validate! }
     transaction do
       added = insert_all(rows, unique_by: :transaction_id, returning: %i[id]).length
-      upsert_all(rows, unique_by: :transaction_id)
+      refresh!(rows)
       added
     end
   end
