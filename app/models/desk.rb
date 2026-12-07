@@ -100,7 +100,7 @@ class Desk
 
   def markov
     { **Desk::Markov.new(state, now: @now).props, **frame("markov", FULL_W, MAIN_H),
-      attrs: { id: "desk-markov", "data-widget": "markov" } }
+      guide_open: state.markov_guide?, attrs: { id: "desk-markov", "data-widget": "markov" } }
   end
 
   def positions

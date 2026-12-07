@@ -37,6 +37,7 @@ class Desk::State
 
   def layout = choice("layout", LAYOUTS, LAYOUTS.first)
   def markov? = layout == "Markov"
+  def markov_guide? = @params["markov-guide"] == "open"
   def markov_selection = @params.slice("markov-asset", "markov-benchmark")
 
   def arbitrage? = layout == "Arbitrage"
