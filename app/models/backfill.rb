@@ -76,11 +76,13 @@ class Backfill
     Timescale.refresh_bars!(from) if @refresh && results.any? { |result| result.saved.positive? }
   end
 
+  # All fibers share one progress record. A database write may yield while that record is dirty,
+  # so progress changes use the same mutex as candle and trade writes.
   def exchange_results(exchange, ids)
     results = []
-    while (symbol = @run.claim!(exchange.name))
+    while (symbol = @lock.synchronize { @run.claim!(exchange.name) })
       result = market(exchange, symbol, ids.fetch([ exchange.name, symbol ]))
-      @run.record!(result, finished: true)
+      @lock.synchronize { @run.record!(result, finished: true) }
       @log.call(result.to_s)
       results << result
     end
@@ -112,6 +114,6 @@ class Backfill
     result.fetched += prints.size
     minutes.add(prints)
     result.tally(@lock.synchronize { Trade.fill!(prints, market_id: market_id) }) if @trades
-    @run.record!(result)
+    @lock.synchronize { @run.record!(result) }
   end
 end
