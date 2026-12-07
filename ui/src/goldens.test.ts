@@ -52,6 +52,7 @@ const CASES: Record<string, [(props: any) => Node, object]> = {
   'PriceChart:empty': [priceChartView, {symbol:'BTC-USD', candles:[], empty:'No trades saved for this market yet.'}],
   'RecentTrades:empty': [recentTradesView, {symbol:'BTC-USD', base:'BTC', quote:'USD', trades:[], empty:'No trades in the last 15 minutes.'}],
   'Markov:populated': [markovView, markovSample],
+  'Markov:guide': [markovView, {...markovSample, guideOpen:true}],
   'Markov:missing': [markovView, {...markovSample, chain:emptyChain,matrix:missingMatrix}],
   'Markov:empty': [markovView, {...markovSample, symbols:[],matrix:[],asset:null,benchmark:null,chain:null}],
   'Markov:invalid': [markovView, {...markovSample,asset:'BTC-USD',benchmark:'BTC-USD',chain:null}],

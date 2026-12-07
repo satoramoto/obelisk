@@ -2,13 +2,15 @@
 class Widgets::Markov < Widget
   include Widgets::Markov::Detail
   include Widgets::Markov::History
+  include Widgets::Markov::Guide
 
   props :symbols, :matrix, :asset, :benchmark, :from, :to, :chain,
-        venue: "CB", quote: "USD", interval: "5m", window: "7D", band: "10bp", width: 1500, height: 850, attrs: {}
+        venue: "CB", quote: "USD", interval: "5m", window: "7D", band: "10bp", width: 1500, height: 850,
+        guide_open: false, attrs: {}
 
   def html
     panel("Relative Markov chains", controls, sources,
-          el("div", { class: "ob-markov__body" }, overview, detail),
+          el("div", { class: "ob-markov__body" }, guide, overview, detail),
           el("footer", { class: "ob-markov__footer" },
              "Calculated by Obelisk · same venue and quote · UTC boundaries · refreshes within 30 seconds"))
   end

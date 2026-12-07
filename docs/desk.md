@@ -118,3 +118,8 @@ The view composes the shared Panel, Tabs and VenueTag with reusable RelativeMatr
 and StateTag parts. Sample counts, coverage, observed timestamps, and explicit missing slots accompany
 every chain. `docs/analytics.md` names the source, calculation and limitations. The existing Desk and
 Arbitrage layouts remain available from the same header.
+
+Open **How to use and read this** above the matrix for a walkthrough of the controls, row-versus-column
+movement, state bands, transition probabilities and coverage. It includes worked examples and explains
+why missing data and small sample counts matter. `markov-guide=open` keeps the guide expanded across
+live refreshes, control changes and reloads; clicking the heading again closes it.

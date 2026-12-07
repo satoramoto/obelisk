@@ -30,6 +30,13 @@ class Desk::MarkovTest < ActiveSupport::TestCase
     assert_equal 168, props[:chain][:expected_samples]
   end
 
+  test "the reading guide stays open across refreshes and control changes" do
+    params = { layout: "Markov", "markov-guide" => "open", "markov-interval" => "1H" }
+    assert Desk.new(params, now: @now).markov[:guide_open]
+    assert Desk.new(params.merge("markov-interval" => "5m"), now: @now + 30).markov[:guide_open]
+    assert_not Desk.new(params.except("markov-guide"), now: @now).markov[:guide_open]
+  end
+
   test "switching venue cannot reuse the previous venue's chain" do
     watch([ Exchange::CryptoCom.new(%w[BTC_USD ETH_USD]) ])
     props = Desk.new({ "markov-venue" => "CDC" }, now: @now).markov

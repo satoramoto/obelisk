@@ -190,3 +190,50 @@ export const InvalidSelection: Story = {
     await expect(within(canvasElement).getByRole('alert')).toHaveTextContent('Choose two different markets');
   }
 };
+
+export const ReadingGuide: Story = {
+  tags: ['happy-path'],
+  args: { guideOpen: true },
+  parameters: {
+    docs: { description: { story: 'An in-app walkthrough of controls, relative movement, state bands, transition frequencies, coverage and limitations.' } }
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('heading', { name: '1. Set the comparison' })).toBeVisible();
+    await expect(c.getByText(/12 of 20 transitions/)).toBeVisible();
+    await expect(c.getByText(/Missing data breaks the chain/)).toBeVisible();
+  }
+};
+
+export const ToggleReadingGuide: Story = {
+  tags: ['interaction'],
+  play: async ({ canvasElement, step }) => {
+    const c = within(canvasElement);
+    const guide = c.getByText('How to use and read this');
+    const content = c.getByRole('heading', { name: '1. Set the comparison', hidden: true });
+    await step('Open the guide', async () => {
+      await expect(content).not.toBeVisible();
+      await userEvent.click(guide);
+      await expect(content).toBeVisible();
+    });
+    await step('Close the guide when finished reading', async () => {
+      await userEvent.click(guide);
+      await expect(content).not.toBeVisible();
+    });
+  }
+};
+
+export const GuideWithoutHistory: Story = {
+  tags: ['empty', 'edge-case'],
+  args: { guideOpen: true, chain: emptyChain, matrix: missingMatrix },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement);
+    await expect(c.getByRole('heading', { name: '5. Check the evidence' })).toBeVisible();
+    await expect(c.getByText('0.0% coverage')).toBeVisible();
+  }
+};
+
+export const NarrowReadingGuide: Story = {
+  tags: ['edge-case'],
+  args: { guideOpen: true, width: 900, height: 1000 }
+};

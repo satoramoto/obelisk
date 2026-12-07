@@ -1,4 +1,5 @@
 import { h } from '../../view';
+import { markovGuideView } from './Markov.guide';
 import { panelView, toolbarView, type PanelChrome } from '../../parts/Panel/Panel.model';
 import { tabsView } from '../../parts/Tabs/Tabs.model';
 import { venueTagView, type Venue } from '../../parts/VenueTag/VenueTag.model';
@@ -24,6 +25,7 @@ export interface ChainSummary {
 }
 export interface MarkovProps extends RelativeMatrixProps, PanelChrome {
   chain: ChainSummary | null;
+  guideOpen?: boolean;
   venue?: Venue;
   quote?: string;
   interval?: string;
@@ -124,7 +126,7 @@ export function markovView(props: MarkovProps) {
     class: 'ob-markov__note'
   }, quote)), h('div', {
     class: 'ob-markov__body'
-  }, h('section', {
+  }, markovGuideView(props.guideOpen), h('section', {
     class: 'ob-markov__overview',
     'aria-label': 'All pair comparisons'
   }, h('h2', {}, 'Every pair, one clock'), h('p', {

@@ -37,6 +37,10 @@ export default class extends Controller {
 
   click(event) {
     const target = event.target
+    if (target.closest(".ob-markov__guide-trigger")) {
+      event.preventDefault()
+      return this.choose({ "markov-guide": this.param("markov-guide") === "open" ? null : "open" })
+    }
     if (target.closest(".ob-backfill__trigger")) {
       event.preventDefault()
       return this.choose({ backfill: this.param("backfill") === "open" ? null : "open" })
