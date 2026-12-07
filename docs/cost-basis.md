@@ -196,7 +196,8 @@ execution price or fee, so those fields stay absent. The native amount is not tr
 quote price, and these records do not enter the FIFO/LIFO/HIFO cost-basis engine.
 
 [Pagination](https://docs.cdp.coinbase.com/coinbase-app/api-architecture/pagination) follows `next_uri`
-until empty, with 100 records per page. Each v2 request waits 0.2 seconds; the importer re-reads the
+until empty, with 100 records per page. The [v2 limit](https://docs.cdp.coinbase.com/coinbase-app/api-architecture/rate-limiting) is 10,000
+requests per hour. Each v2 request waits 0.4 seconds (at most 9,000 per hour before cycle waits); the importer re-reads the
 history each cycle so pending transactions can change status. Stable transaction IDs make repeats
 idempotent. Fill imports advance a durable timestamp only after every page succeeds, so a retry of a
 partly completed initial import still reads the older pages. Original signed amounts and messages remain in `account_transactions`; the UI displays

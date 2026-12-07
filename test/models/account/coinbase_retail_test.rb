@@ -65,7 +65,7 @@ class Account::CoinbaseRetailTest < ActiveSupport::TestCase
     assert_equal 2, @paths.count("/v2/accounts")
     assert_equal "a2", AccountTransaction.sole.account_id
     assert(@queries.drop(1).all? { |query| URI.decode_www_form(query).to_h["limit"] == "100" })
-    assert_equal [ Account::Coinbase::PAUSE ] * 3, @pauses
+    assert_equal [ Account::Coinbase::Retail::RETAIL_PAUSE ] * 3, @pauses
   end
 
   test "rejects repeated history cursors instead of looping forever" do

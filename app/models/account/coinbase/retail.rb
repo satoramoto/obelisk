@@ -1,6 +1,9 @@
 # Regular Coinbase app transactions are separate from Advanced Trade fills. Read zero-balance
 # accounts too: an asset sold in full still has history. Re-read to refresh pending transactions.
 module Account::Coinbase::Retail
+  # v2 permits 10,000 requests/hour; at most 9,000 here, before the five-minute cycle wait.
+  RETAIL_PAUSE = 0.4
+
   def sync_transactions!(save: AccountTransaction.method(:record!))
     check_view_only!
     v2_pages("/v2/accounts").sum do |accounts|
@@ -36,7 +39,7 @@ module Account::Coinbase::Retail
       raise Account::Error, "coinbase: unexpected history cursor"
     end
 
-    @pause.call(Account::Coinbase::PAUSE)
+    @pause.call(RETAIL_PAUSE)
     get(uri.path, URI.decode_www_form(uri.query || "").to_h.merge("limit" => "100"))
   end
 end
