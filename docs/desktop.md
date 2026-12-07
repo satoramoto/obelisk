@@ -25,6 +25,10 @@ The shell:
 
 ### What was missed while it was closed
 
+The shell also starts `bin/desktop accounts`: read-only personal buys and sells, on launch and every
+five minutes after the preceding import finishes. Missing keys show Not connected in **History**;
+source failures keep saved records and retry next cycle. See [cost-basis.md](cost-basis.md#buy-and-sell-history-in-the-desk).
+
 Nothing is saved while the app is closed, so each launch backfills the gap (`Backfill.missed`,
 `docs/backfill.md`): every watched market, from the newest minute candle any market has to the moment
 the feeds start, from the exchanges' public trade history. A first launch, or one more than three days

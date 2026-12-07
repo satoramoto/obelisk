@@ -57,10 +57,12 @@ export default class extends Controller {
     if (market && widget) return this.pick(widget, market.dataset.symbol)
     const comparison = target.closest("[data-markov-asset]")
     if (comparison) return this.choose({ "markov-asset": comparison.dataset.markovAsset, "markov-benchmark": comparison.dataset.markovBenchmark })
+    const historyPage = target.closest("[data-history-page]")
+    if (historyPage && !historyPage.disabled) return this.choose({ "history-page": historyPage.dataset.historyPage })
     const tab = target.closest(".ob-tab")
-    if (tab && widget) return this.choose({ [`${widget}-${this.tablist(tab)}`]: tab.textContent })
+    if (tab && widget) return this.choose({ [`${widget}-${this.tablist(tab)}`]: tab.textContent, ...(widget === "history" ? { "history-page": null } : {}) })
     const dot = target.closest(".ob-link-dot")
-    if (dot && widget && !["browse", "relative", "account", "markov"].includes(widget)) return this.relink(widget, LINKS[(LINKS.indexOf(dot.dataset.link) + 1) % LINKS.length])
+    if (dot && widget && !["browse", "relative", "account", "markov", "history"].includes(widget)) return this.relink(widget, LINKS[(LINKS.indexOf(dot.dataset.link) + 1) % LINKS.length])
     if (target.closest(".ob-watchlist__add")) return this.choose({ browse: "open" })
     if (target.closest(".ob-pair-browser__done")) return this.choose({ browse: null, "browse-q": null })
     const toggle = target.closest(".ob-pair-row__watch")
@@ -94,7 +96,7 @@ export default class extends Controller {
     const widget = event.target.closest("[data-widget]")?.dataset.widget
     if (!widget) return
     const value = event.target.value
-    this.typing = setTimeout(() => this.choose({ [`${widget}-q`]: value }), 200)
+    this.typing = setTimeout(() => this.choose({ [`${widget}-q`]: value, ...(widget === "history" ? { "history-page": null } : {}) }), 200)
   }
 
   async watch(pair, on) {

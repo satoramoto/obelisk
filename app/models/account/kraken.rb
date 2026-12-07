@@ -37,11 +37,11 @@ class Account::Kraken
   def venue = "kraken"
 
   # Saves every trade since the newest one saved (all of them, the first time): how many were new.
-  def sync!(since: Fill.newest(venue))
+  def sync!(since: Fill.newest(venue), save: ->(rows) { Fill.record!(venue, rows) })
     check_query_only!
     names = coins
     pages(since).sum do |trades|
-      Fill.record!(venue, trades.filter_map { |txid, trade| Fill.from_kraken(txid, trade, names) })
+      save.call(trades.filter_map { |txid, trade| Fill.from_kraken(txid, trade, names) })
     end
   end
 

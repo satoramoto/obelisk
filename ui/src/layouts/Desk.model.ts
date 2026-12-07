@@ -1,3 +1,5 @@
+import { tradeHistoryView } from '../widgets/TradeHistory/TradeHistory.model';
+import { historySample } from '../fixtures/history';
 // The Desk layout (Figma: Layouts / Desk 1920, read-only): Coinbase Advanced's arrangement on a
 // 12-column snap grid. Strip across the top, watchlist left, chart centre with compare and
 // positions under it, book and trades right. Sizes are the grid's at 1920 × 1080.
@@ -24,8 +26,8 @@ import { gapLogView } from '../widgets/GapLog/GapLog.model';
 import { bookLeanView } from '../widgets/BookLean/BookLean.model';
 import { book, compare, edgeRoutes, edgeVenues, gapHours, gaps, leads, leanRows, sampleCandles, strip, trades, watchlist } from '../fixtures/sample';
 
-export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean' | 'relative' | 'markov';
-export type DeskLayout = 'Desk' | 'Arbitrage' | 'Markov';
+export type DeskWidget = 'watchlist' | 'chart' | 'compare' | 'account' | 'book' | 'trades' | 'edge' | 'gaps' | 'lean' | 'relative' | 'markov' | 'history';
+export type DeskLayout = 'Desk' | 'Arbitrage' | 'Markov' | 'History';
 
 export interface DeskProps {
   editing?: boolean;
@@ -58,6 +60,7 @@ export function deskView({ editing = false, expanded, menu, backfill, layout = '
     menu: menu === name ? offer : undefined,
   });
   const widgets = {
+    history: () => tradeHistoryView({...historySample, ...chrome('history', FULL, {})}),
     markov: () => markovView({ ...markovSample, ...chrome('markov', FULL, {}) }),
     watchlist: () => watchlistView({ rows: watchlist, selected: 'BTC-USD', ...chrome('watchlist', { width: SIDE_W, height: MAIN_H }) }),
     chart: () => priceChartView({ symbol: 'BTC-USD', candles: sampleCandles(), ...chrome('chart', { width: CENTRE_W, height: CHART_H }, { markets, linkable: true }) }),
@@ -73,12 +76,13 @@ export function deskView({ editing = false, expanded, menu, backfill, layout = '
   return h(
     'div',
     { class: 'ob-desk', 'data-editing': editing ? 'true' : undefined },
-    appBarView({ layouts: ['Desk', 'Arbitrage', 'Markov'], layout, editing, backfill: backfill && backfillProgressView(backfill) }),
+    appBarView({ layouts: ['Desk', 'Arbitrage', 'Markov', 'History'], layout, editing, backfill: backfill && backfillProgressView(backfill) }),
     h('div', { class: 'ob-desk__body' },
       marketStripView({ markets: strip }),
       h('div', { class: 'ob-desk__main' },
         expanded
           ? widgets[expanded]()
+          : layout === 'History' ? widgets.history()
           : layout === 'Markov' ? widgets.markov()
           : layout === 'Arbitrage'
           ? [

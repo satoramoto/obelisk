@@ -10,7 +10,39 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_060000) do
+  create_table "account_syncs", force: :cascade do |t|
+    t.string "venue", null: false
+    t.string "state", default: "not_connected", null: false
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "last_synced_at"
+    t.datetime "fills_through"
+    t.integer "fills_added", default: 0, null: false
+    t.integer "transactions_added", default: 0, null: false
+    t.text "error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["venue"], name: "index_account_syncs_on_venue", unique: true
+  end
+
+  create_table "account_transactions", force: :cascade do |t|
+    t.string "account_id", null: false
+    t.string "transaction_id", null: false
+    t.string "kind", null: false
+    t.string "status", null: false
+    t.string "currency", null: false
+    t.text "amount", null: false
+    t.string "native_currency", null: false
+    t.text "native_amount", null: false
+    t.datetime "executed_at", null: false
+    t.json "message", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["executed_at"], name: "index_account_transactions_on_executed_at"
+    t.index ["transaction_id"], name: "index_account_transactions_on_transaction_id", unique: true
+  end
+
   create_table "backfill_runs", force: :cascade do |t|
     t.datetime "from", null: false
     t.datetime "to", null: false
@@ -95,6 +127,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_210000) do
     t.json "message", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["executed_at", "id"], name: "index_fills_on_executed_at_and_id"
     t.index ["executed_at"], name: "index_fills_on_executed_at"
     t.index ["venue", "fill_id"], name: "index_fills_on_venue_and_fill_id", unique: true
   end

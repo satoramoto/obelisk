@@ -3,6 +3,7 @@ require "openssl"
 # Satoshi's Coinbase account, through Advanced Trade's REST API with a CDP key that can only view
 # (docs/cost-basis.md). Reads every spot fill, newest first a page at a time, from the last one saved.
 class Account::Coinbase
+  include Account::Coinbase::Retail
   HOST = "api.coinbase.com".freeze
   FILLS = "/api/v3/brokerage/orders/historical/fills".freeze
   PERMISSIONS = "/api/v3/brokerage/key_permissions".freeze
@@ -29,9 +30,9 @@ class Account::Coinbase
   def venue = "coinbase"
 
   # Saves every fill since the newest one saved (all of them, the first time): how many were new.
-  def sync!(since: Fill.newest(venue))
+  def sync!(since: Fill.newest(venue), save: ->(rows) { Fill.record!(venue, rows) })
     check_view_only!
-    pages(since).sum { |fills| Fill.record!(venue, fills.filter_map { |fill| Fill.from_coinbase(fill) }) }
+    pages(since).sum { |fills| save.call(fills.filter_map { |fill| Fill.from_coinbase(fill) }) }
   end
 
   # Refuses a key that can do more than view, before it reads anything: Coinbase's own answer for the key

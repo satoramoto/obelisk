@@ -1,8 +1,8 @@
 // Rails, as child processes of the shell (docs/desktop.md, "What runs").
 //
 // The bundle carries Ruby and the app (desktop/bin/build-rails). The shell runs the app's bin/desktop
-// three ways: `prepare` makes or migrates the databases and exits, then `server` and `feeds` run until
-// the app quits.
+// `prepare` migrates the databases, then the server, feeds and account history run until the app
+// quits. Backfill exits after filling the missed market history.
 
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
@@ -63,10 +63,10 @@ impl Rails {
         }
     }
 
-    /// Starts the server and the feeds, which run until `Children::stop`, and the backfill of what was
+    /// Starts the server, feeds and private account history until `Children::stop`, plus backfill of what was
     /// missed while the app was closed, which exits once it is done or is stopped with the others.
     pub fn spawn(&self, keys: &[(String, String)], children: &Children) -> io::Result<()> {
-        for mode in ["server", "feeds", "backfill"] {
+        for mode in ["server", "feeds", "backfill", "accounts"] {
             let child = self.command(mode, keys)?.spawn()?;
             children.0.lock().unwrap().push(child);
         }

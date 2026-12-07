@@ -8,9 +8,9 @@ class Desk::State
   GROUP_DEFAULTS = { "amber" => 0, "cyan" => 0, "violet" => 1, "lime" => 2 }.freeze
   WIDGET_LINKS = { "watchlist" => "amber", "chart" => "amber", "book" => "amber", "trades" => "amber",
                    "compare" => "cyan", "edge" => "amber", "gaps" => "amber", "lean" => "amber" }.freeze
-  WIDGETS = %w[watchlist chart compare account book trades edge gaps lean relative markov].freeze
+  WIDGETS = %w[watchlist chart compare account book trades edge gaps lean relative markov history].freeze
   # The Desk's layouts (`layout=Arbitrage`): the Desk, or one coin across exchanges.
-  LAYOUTS = %w[Desk Arbitrage Markov].freeze
+  LAYOUTS = %w[Desk Arbitrage Markov History].freeze
 
   def initialize(params, symbols)
     @params = params.to_h.transform_keys(&:to_s)
@@ -36,7 +36,11 @@ class Desk::State
   def menu = choice("menu", WIDGETS, nil)
 
   def layout = choice("layout", LAYOUTS, LAYOUTS.first)
+  def history? = layout == "History"
+  def history_selection = @params.slice("history-venue", "history-side", "history-q", "history-page")
+
   def markov? = layout == "Markov"
+  def refresh_period = markov? || expanded == "markov" ? 30 : 60
   def markov_guide? = @params["markov-guide"] == "open"
   def markov_selection = @params.slice("markov-asset", "markov-benchmark")
 

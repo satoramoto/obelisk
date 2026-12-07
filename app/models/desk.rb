@@ -3,6 +3,7 @@
 # Each method gives one widget's props (app/ui/widgets), read from what the feeds saved and what the
 # person chose (Desk::State).
 class Desk
+  include Desk::HistoryLayout
   include Desk::ArbitrageLayout
 
   GAP = 8
@@ -22,7 +23,7 @@ class Desk
     "compare" => [ Widgets::MarketCompare, :compare ], "account" => [ Widgets::PositionsBalances, :positions ],
     "book" => [ Widgets::OrderBook, :book ], "trades" => [ Widgets::RecentTrades, :trades ],
     "edge" => [ Widgets::EdgeLadder, :edge ], "gaps" => [ Widgets::GapLog, :gaps ],
-    "markov" => [ Widgets::Markov, :markov ],
+    "markov" => [ Widgets::Markov, :markov ], "history" => [ Widgets::TradeHistory, :history ],
     "lean" => [ Widgets::BookLean, :lean ], "relative" => [ Widgets::RelativeMovement, :relative ]
   }.freeze
 
@@ -38,7 +39,7 @@ class Desk
   # Changes whenever the feeds save anything: the page's ETag.
   def version
     [ Ticker, BookSnapshot, Candle, Feed, Listing, Dislocation ].map { |model| model.maximum(:updated_at)&.to_f } +
-      Watch.version + [ backfill_run&.updated_at&.to_f, @now.to_i / refresh_period ]
+      Watch.version + history_version + [ backfill_run&.updated_at&.to_f, @now.to_i / state.refresh_period ]
   end
 
   def backfill_run = @backfill_run ||= BackfillRun.latest
@@ -138,8 +139,6 @@ class Desk
     { width: full ? FULL_W : width, height: full ? MAIN_H : height, expanded: full,
       menu: state.menu == widget ? offer : nil }
   end
-
-  def refresh_period = state.markov? || state.expanded == "markov" ? 30 : 60
 
   def symbols = @pairs.map(&:symbol)
 
