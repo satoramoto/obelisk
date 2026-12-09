@@ -234,6 +234,13 @@ A bundle that cannot be replaced is never updated, and so downloads nothing: one
 `.dmg` (a read-only volume), one Gatekeeper translocated, or one in a folder the user cannot write
 to, which would otherwise mean a password prompt. Offline, the app starts the version it has.
 
+While running, a released app also shows a clickable update icon button in the Desk's top bar (and
+**Obelisk → Check for Updates…** in the macOS menu bar). Clicking it triggers a check immediately;
+once a newer version is downloaded and verified, the button highlights with the new version badge
+and one click stops Rails cleanly and restarts into the update. The shell and Rails coordinate via
+`update-status.json` and `update-command.json` in `OBELISK_HOME`, keeping
+`desktop/capabilities/default.json` at zero webview permissions.
+
 The signature covers the version as well as the file, and the app is built with
 `requireSignedVersion`, so a `latest.json` that pairs a new version number with an older genuine
 archive is refused. TLS is the system's (`native-tls`), so no second TLS stack is compiled in.

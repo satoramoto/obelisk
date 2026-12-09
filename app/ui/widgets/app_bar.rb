@@ -3,12 +3,12 @@
 class Widgets::AppBar < Widget
   VENUES = Parts::VenueTag::VENUES
 
-  props :layouts, :layout, connected: VENUES, editing: false, initial: "S", width: nil, backfill: nil
+  props :layouts, :layout, connected: VENUES, editing: false, initial: "S", width: nil, backfill: nil, update: nil
 
   def html
     el("header", { class: "ob-app-bar", style: bar_width },
        logo, nav, el("span", { class: "ob-spacer" }), status, el("span", { class: "ob-app-bar__badge" }, "Read-only"),
-       backfill,
+       backfill, update,
        el("button", { type: "button", class: "ob-button", "aria-pressed": editing.to_s },
           Icons.icon(:layout, 14), editing ? "Done" : "Edit layout"),
        el("span", { class: "ob-app-bar__avatar", "aria-label": "Account" }, initial))

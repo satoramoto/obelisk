@@ -46,6 +46,8 @@ export default class extends Controller {
       return this.choose({ backfill: this.param("backfill") === "open" ? null : "open" })
     }
     if (target.closest(".ob-backfill")) return
+    const updateButton = target.closest(".ob-update-button")
+    if (updateButton && !updateButton.disabled) return this.checkUpdate()
     const widget = target.closest("[data-widget]")?.dataset.widget
     const layout = target.closest(".ob-app-bar__layouts .ob-tab")
     if (layout) return this.choose({ layout: layout.textContent === "Desk" ? null : layout.textContent, expand: null })
@@ -103,6 +105,12 @@ export default class extends Controller {
     const token = document.querySelector("meta[name=csrf-token]")?.content
     const url = on ? `/watches?pair=${encodeURIComponent(pair)}` : `/watches/${encodeURIComponent(pair)}`
     await fetch(url, { method: on ? "POST" : "DELETE", headers: { "X-CSRF-Token": token } })
+    this.element.dispatchEvent(new CustomEvent("refresh:now"))
+  }
+
+  async checkUpdate() {
+    const token = document.querySelector("meta[name=csrf-token]")?.content
+    await fetch("/desktop_update", { method: "POST", headers: { "X-CSRF-Token": token } })
     this.element.dispatchEvent(new CustomEvent("refresh:now"))
   }
 
