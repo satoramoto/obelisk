@@ -71,10 +71,15 @@ class Feed::Stream
 
   def open
     exchange.reset!
-    socket = @connect.call(exchange.url)
+    socket = connect_socket
     @tape.connected(exchange.name, at: @clock.now)
     subscribe(socket)
     socket
+  end
+
+  def connect_socket
+    headers = exchange.respond_to?(:ws_headers) ? exchange.ws_headers : {}
+    headers.any? ? @connect.call(exchange.url, headers: headers) : @connect.call(exchange.url)
   end
 
   def subscribe(socket)

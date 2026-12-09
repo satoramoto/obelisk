@@ -1,0 +1,12 @@
+{
+  "market": {
+    "ticker": "KXBTC-26DEC31-B100000",
+    "event_ticker": "KXBTC-26DEC31",
+    "title": "Will Bitcoin be above $100,000 on Dec 31, 2026?",
+    "status": "open",
+    "yes_bid": 61,
+    "yes_ask": 63,
+    "last_price": 62,
+    "volume_24h": 42150
+  }
+}

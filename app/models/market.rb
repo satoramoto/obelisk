@@ -3,6 +3,7 @@
 class Market < ApplicationRecord
   has_one :ticker, dependent: :destroy
   has_one :book_snapshot, dependent: :destroy
+  has_one :prediction_contract, dependent: :nullify
   has_many :candles, dependent: :delete_all
   has_many :trades, dependent: :delete_all
   has_many :quotes, dependent: :delete_all
@@ -31,11 +32,12 @@ class Market < ApplicationRecord
     rows = exchanges.flat_map do |exchange|
       exchange.symbols.map do |symbol|
         base, quote = exchange.pair(symbol)
-        { exchange: exchange.name, symbol: symbol, base: base, quote: quote, asset_class: "crypto", created_at: now,
-          updated_at: now }
+        asset_class = exchange.respond_to?(:asset_class) ? exchange.asset_class : "crypto"
+        { exchange: exchange.name, symbol: symbol, base: base, quote: quote, asset_class: asset_class,
+          created_at: now, updated_at: now }
       end
     end
-    upsert_all(rows, unique_by: %i[exchange symbol], update_only: %i[base quote]) if rows.any?
+    upsert_all(rows, unique_by: %i[exchange symbol], update_only: %i[base quote asset_class]) if rows.any?
   end
 
   # { [exchange, symbol] => id } for every market, as the Tape keys them.

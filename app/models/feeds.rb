@@ -36,6 +36,7 @@ class Feeds
   def initialize(exchanges, connect: WebSocketConnection.method(:connect), clock: Feed::Clock.new, **following)
     @exchanges = exchanges
     @connect = connect
+    @get = following.fetch(:get) { Catalog.method(:get) }
     @clock = clock
     @watchlist = following[:watchlist]
     @catalog = following[:catalog]
@@ -64,12 +65,20 @@ class Feeds
   private
 
   def react(task, writer, flushes)
-    streams = streamed.map { |exchange| Feed::Stream.new(exchange, tape: tape, connect: @connect, clock: @clock) }
+    streams = streamed.map { |exchange| runner_for(exchange) }
     fibers = streams.map { |stream| task.async { stream.run } }
     fibers << task.async { follow(streams, writer) } if @watchlist
     fibers << task.async { read_catalogs(writer) } if @catalog
     flush(writer, flushes)
     fibers.each(&:stop)
+  end
+
+  def runner_for(exchange)
+    if exchange.respond_to?(:polling?) && exchange.polling?
+      Feed::Poller.new(exchange, tape: tape, get: @get, clock: @clock)
+    else
+      Feed::Stream.new(exchange, tape: tape, connect: @connect, clock: @clock)
+    end
   end
 
   def flush(writer, flushes)
@@ -112,7 +121,10 @@ class Feeds
   # logged, and the listings saved before stay.
   def read_catalog(exchange, writer)
     listings = @catalog.read(exchange)
-    writer.ask { Listing.record!(exchange.name, listings) }
+    writer.ask do
+      Listing.record!(exchange.name, listings)
+      PredictionContract.record!(exchange.name, listings) if listings.any? { |row| row[:contract] }
+    end
   rescue StandardError => e
     Rails.logger.warn("#{exchange.name} catalog: #{e.class}: #{e.message}")
   end

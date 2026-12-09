@@ -35,7 +35,10 @@ class Catalog
   # the error that stopped it }. One exchange failing leaves the others' saved.
   def refresh!(exchanges = Exchange::NAMES.map { |name| Exchange.named(name, []) })
     exchanges.to_h do |exchange|
-      [ exchange.name, Listing.record!(exchange.name, read(exchange)) ]
+      listings = read(exchange)
+      saved = Listing.record!(exchange.name, listings)
+      PredictionContract.record!(exchange.name, listings) if listings.any? { |row| row[:contract] }
+      [ exchange.name, saved ]
     rescue StandardError => e
       [ exchange.name, "#{e.class}: #{e.message}" ]
     end

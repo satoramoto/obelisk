@@ -1,16 +1,17 @@
 require "async"
 
-# Reads TradeHistories back to their first trades (docs/history.md): an exchange's markets one after
-# another in the order given, each exchange in a fiber of its own in one reactor, a page at a time,
-# paced to the exchange: requests start Exchange::*#trades_pause apart. A page that fails after its
-# tries is counted and waited out (TradeHistory::RETRY), and the market goes on. Stops between pages
-# once `running` says so.
+# Reads TradeHistories until exhausted (docs/history.md): an exchange's markets one after another in
+# the order given, each exchange in a fiber of its own in one reactor, a page at a time, paced to the
+# exchange: requests start Exchange::*#trades_pause apart. A page that fails after its tries is
+# counted and waited out (TradeHistory::RETRY), and the market goes on. Stops between pages once
+# `running` says so.
 class TradeHistory::Reader
-  def initialize(get:, pause: ->(seconds) { sleep seconds }, running: -> { true }, log: ->(_line) {})
+  def initialize(get:, **options)
     @get = get
-    @pause = pause
-    @running = running
-    @log = log
+    @pause = options.fetch(:pause) { ->(seconds) { sleep seconds } }
+    @running = options.fetch(:running) { -> { true } }
+    @log = options.fetch(:log) { ->(_line) {} }
+    @refresh = options.fetch(:refresh) { Timescale.enabled? }
   end
 
   def read(histories)
@@ -25,7 +26,7 @@ class TradeHistory::Reader
   private
 
   def readable!(exchange)
-    raise ArgumentError, "#{exchange.name} has no trade history by id yet" unless exchange.respond_to?(:trades_before)
+    raise ArgumentError, "#{exchange.name} has no trade history reader yet" unless exchange.respond_to?(:trades_page)
   end
 
   def read_all(history)
@@ -48,7 +49,10 @@ class TradeHistory::Reader
   end
 
   def progress(history)
-    @log.call(history.to_s) if history.complete? || (history.pages % TradeHistory::LOG_EVERY).zero?
+    return unless history.complete? || (history.pages % TradeHistory::LOG_EVERY).zero?
+
+    @log.call(history.to_s)
+    Timescale.refresh_bars!(history.oldest_traded_at) if @refresh && history.oldest_traded_at
   end
 
   def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

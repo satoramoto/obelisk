@@ -1,0 +1,15 @@
+{
+  "event_type": "book",
+  "asset_id": "100000000001",
+  "market": "0xabc123def456",
+  "timestamp": "1796837412500",
+  "last_trade_price": "0.62",
+  "bids": [
+    { "price": "0.61", "size": "450.5" },
+    { "price": "0.60", "size": "1200" }
+  ],
+  "asks": [
+    { "price": "0.63", "size": "320" },
+    { "price": "0.64", "size": "800" }
+  ]
+}

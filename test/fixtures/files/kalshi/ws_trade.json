@@ -1,0 +1,13 @@
+{
+  "type": "trade",
+  "sid": 3,
+  "msg": {
+    "trade_id": "k-ws-1001",
+    "market_ticker": "KXBTC-26DEC31-B100000",
+    "yes_price": 63,
+    "no_price": 37,
+    "count": 30,
+    "taker_side": "yes",
+    "ts": 1796837418
+  }
+}

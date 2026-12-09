@@ -58,8 +58,21 @@ class Exchange::Kraken
   TRADES = "https://api.kraken.com/0/public/Trades".freeze
   HISTORY_PAGE = 1000
   REST_ASSETS = { "BTC" => "XBT", "DOGE" => "XDG" }.freeze
-  # Its public REST allows about one request a second.
+  # Its public REST allows about one request a second; lifetime history paces more gently.
   def history_pause = 1.0
+  def trades_pause = 2.0
+  def history_direction = "forward"
+
+  # One page of trades in the standardized TradeHistory contract, paging forward by `since` (nanoseconds).
+  def trades_page(symbol, get:, cursor: nil, direction: history_direction)
+    raise ArgumentError, "kraken only reads forward" unless direction == "forward"
+
+    since = cursor.presence || "0"
+    trades, last = History.attempt { fetch_trades(get, symbol, since) }
+    next_cursor = last&.to_s
+    exhausted = trades.size < HISTORY_PAGE || next_cursor.blank? || next_cursor == since.to_s
+    { prints: trades.map { |trade| rest_print(symbol, trade) }, next_cursor: next_cursor, exhausted: exhausted }
+  end
 
   # Pages of Prints over `span` (a Range of Times), oldest first.
   def history(symbol, span, get:, **)
@@ -78,8 +91,7 @@ class Exchange::Kraken
   def reset! = nil
 
   def read(message)
-    reader = READERS[message["channel"]]
-    return [] unless reader
+    return [] unless (reader = READERS[message["channel"]])
 
     (message["data"] || []).map { |item| send(reader, item, message["type"] == "snapshot") }
   end
@@ -100,8 +112,8 @@ class Exchange::Kraken
              change_24h: "change_pct" }.freeze
 
   def tick(ticker, _snapshot)
-    figures = TICKER.transform_values { |field| Exchange.number(ticker[field]) }
-    Tick.new(key: key(ticker["symbol"]), at: time(ticker), **figures)
+    Tick.new(key: key(ticker["symbol"]), at: time(ticker),
+             **TICKER.transform_values { |field| Exchange.number(ticker[field]) })
   end
 
   def book(book, snapshot)
@@ -110,10 +122,7 @@ class Exchange::Kraken
   end
 
   def time(item) = Exchange.time(item["timestamp"]) || @clock.call
-
-  def levels(levels)
-    (levels || []).map { |level| [ Exchange.number(level["price"]), Exchange.number(level["qty"]) ] }
-  end
+  def levels(levels) = (levels || []).map { |level| [ Exchange.number(level["price"]), Exchange.number(level["qty"]) ] }
 
   def to_print(trade, _snapshot)
     Print.new(key: key(trade["symbol"]), at: Exchange.time(trade["timestamp"]), price: Exchange.number(trade["price"]),
@@ -123,7 +132,7 @@ class Exchange::Kraken
   # One page from `since`: its trades before the span's end, and where the next page begins, nil when
   # this one is the last.
   def forward(get, symbol, span, since)
-    trades, last = History.attempt { trades_page(get, symbol, since) }
+    trades, last = History.attempt { fetch_trades(get, symbol, since) }
     prints = trades.map { |trade| rest_print(symbol, trade) }
     kept = prints.select { |print| print.at < span.end }
     done = trades.size < HISTORY_PAGE || kept.size < prints.size || last.to_i <= since
@@ -133,7 +142,7 @@ class Exchange::Kraken
   # One page of the REST trade history: its trades, and `last`. Kraken answers 200 with its error in
   # `error`, as for its rate limit, which raises here so History.attempt tries again. Times are read
   # as decimals, so a trade's time is its microsecond, as the WebSocket's is.
-  def trades_page(get, symbol, since)
+  def fetch_trades(get, symbol, since)
     query = { pair: rest_pair(symbol), since: since, count: HISTORY_PAGE }.to_query
     body = JSON.parse(get.call("#{TRADES}?#{query}"), decimal_class: BigDecimal)
     raise Catalog::Error, "kraken: #{body["error"].join(", ")}" if body["error"].present?

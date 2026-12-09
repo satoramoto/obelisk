@@ -1,0 +1,23 @@
+{
+  "cursor": "c2VjcmV0LWN1cnNvcg==",
+  "trades": [
+    {
+      "trade_id": "k-trade-902",
+      "ticker": "KXBTC-26DEC31-B100000",
+      "count": 45,
+      "yes_price": 62,
+      "no_price": 38,
+      "taker_side": "yes",
+      "created_time": "2026-12-09T17:30:12.500Z"
+    },
+    {
+      "trade_id": "k-trade-901",
+      "ticker": "KXBTC-26DEC31-B100000",
+      "count": 120,
+      "yes_price": 61,
+      "no_price": 39,
+      "taker_side": "no",
+      "created_time": "2026-12-09T17:29:45.000Z"
+    }
+  ]
+}
