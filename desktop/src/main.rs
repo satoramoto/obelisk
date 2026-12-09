@@ -12,6 +12,7 @@ mod update;
 use std::io;
 use std::thread;
 
+use tauri::menu::{Menu, MenuItem};
 use tauri::{AppHandle, Manager, RunEvent, Url};
 
 use rails::{Children, Rails};
@@ -24,8 +25,16 @@ fn main() {
     }
     let app = builder
         .manage(Children::default())
+        .manage(update::State::default())
+        .on_menu_event(|handle, event| {
+            if event.id() == update::MENU_ID {
+                update::check_now(handle.clone());
+            }
+        })
         .setup(|app| {
-            let rails = Rails::new(app.path().resource_dir()?, app.path().app_data_dir()?)?;
+            install_menu(app.handle())?;
+            let home = app.path().app_data_dir()?;
+            let rails = Rails::new(app.path().resource_dir()?, home.clone())?;
             // Rails takes a few seconds to boot: start it off the main thread, so the window draws
             // the splash meanwhile.
             let handle = app.handle().clone();
@@ -44,6 +53,7 @@ fn main() {
                 {
                     handle.restart();
                 }
+                update::watch_commands(handle.clone(), home);
                 match start(&rails, &handle) {
                     Ok(desk) => {
                         let _ = window.navigate(desk);
@@ -61,6 +71,25 @@ fn main() {
             handle.state::<Children>().stop();
         }
     });
+}
+
+/// Inserts "Check for Updates…" into the macOS application menu right below About.
+fn install_menu(handle: &AppHandle) -> tauri::Result<()> {
+    let menu = Menu::default(handle)?;
+    let configured = update::configured(handle.config());
+    let label = if configured {
+        "Check for Updates…"
+    } else {
+        "Updates Unavailable in Dev Build"
+    };
+    let item = MenuItem::with_id(handle, update::MENU_ID, label, configured, None::<&str>)?;
+    if let Some(first) = menu.items()?.into_iter().next()
+        && let Some(app_menu) = first.as_submenu()
+    {
+        let _ = app_menu.insert(&item, 1);
+    }
+    handle.set_menu(menu)?;
+    Ok(())
 }
 
 /// Prepares the databases, starts the server, the feeds and the backfill of what was missed, and

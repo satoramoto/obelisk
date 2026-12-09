@@ -39,15 +39,12 @@ class Desk
   # Changes whenever the feeds save anything: the page's ETag.
   def version
     [ Ticker, BookSnapshot, Candle, Feed, Listing, Dislocation ].map { |model| model.maximum(:updated_at)&.to_f } +
-      Watch.version + history_version + [ backfill_run&.updated_at&.to_f, @now.to_i / state.refresh_period ]
+      Watch.version + history_version +
+      [ backfill_run&.updated_at&.to_f, DesktopUpdate.version, @now.to_i / state.refresh_period ]
   end
 
   def backfill_run = @backfill_run ||= BackfillRun.latest
-
-  def backfill
-    { markets: backfill_run&.markets || [], hours: backfill_run&.hours || 0,
-      open: @backfill_open }
-  end
+  def backfill = { markets: backfill_run&.markets || [], hours: backfill_run&.hours || 0, open: @backfill_open }
 
   def app_bar = { layouts: Desk::State::LAYOUTS, layout: state.layout, connected: connected }
 

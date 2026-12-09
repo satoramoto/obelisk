@@ -4,3 +4,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg-app
 #desk { display: flex; justify-content: center; zoom: var(--desk-zoom, 1); }
 .ob-ticker-item, .ob-watchlist-row, .ob-link-dot, .ob-tab { cursor: pointer; }
 .ob-panel .ob-empty { padding: var(--space-md, 12px); }
+.ob-update-button { flex: none; cursor: pointer; }
+.ob-update-button[disabled] { cursor: wait; opacity: 0.7; }
+.ob-update-button[data-state="ready"] {
+  border-color: var(--accent-default);
+  background: var(--accent-subtle);
+  color: var(--accent-default);
+}
+.ob-update-button__label { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.ob-update-button__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ob-update-button[data-state="checking"] .ob-icon,
+.ob-update-button[data-state="downloading"] .ob-icon { animation: ob-spin 1s linear infinite; }
+@keyframes ob-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

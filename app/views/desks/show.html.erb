@@ -3,7 +3,9 @@
      data-action="click->desk#click input->desk#search keydown@window->desk#key submit->desk#prioritize">
   <div class="ob-desk">
     <div class="ob-backfill-bar" data-run-id="<%= @desk.backfill_run&.id %>">
-      <%= Widgets::AppBar.html(@desk.app_bar.merge(backfill: Widgets::BackfillProgress.html(@desk.backfill))) %>
+      <% update_button = (props = DesktopUpdate.current&.props) && Widgets::UpdateButton.html(props) %>
+      <%= Widgets::AppBar.html(@desk.app_bar.merge(backfill: Widgets::BackfillProgress.html(@desk.backfill),
+                                                   update: update_button)) %>
     </div>
     <div class="ob-desk__body">
       <%= Widgets::MarketStrip.html(@desk.strip) %>
