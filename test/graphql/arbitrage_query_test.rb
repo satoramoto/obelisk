@@ -45,6 +45,7 @@ class ArbitrageQueryTest < ActiveSupport::TestCase
   test "the fees are the person's, and an exchange left blank has none" do
     fees = Graph::Schema.execute(QUERY).to_h.dig("data", "arbitrage", "fees").to_h { |fee| fee.values_at("exchange", "bps") }
 
-    assert_equal({ "coinbase" => 0.0, "kraken" => 0.0, "cryptocom" => nil, "gate" => 20.0 }, fees)
+    assert_equal({ "coinbase" => 0.0, "kraken" => 0.0, "cryptocom" => nil, "gate" => 20.0,
+                   "kalshi" => nil, "polymarket" => 0.0 }, fees)
   end
 end

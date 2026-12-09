@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
-# Reads every market config/history.yml names back to its first trade, into `trades` (TradeHistory,
-# docs/history.md). Meant to run for days, beside the feeds; a restart picks up where it stopped.
+# Reads every watched market's lifetime trade history into `trades` (TradeHistory, docs/history.md).
+# Pass MODE=config to read config/history.yml instead (also used as fallback when nothing is watched).
+# Meant to run for days, beside the feeds; a restart picks up where it stopped.
 # SIGTERM or ^C stops it after the page in hand.
 require_relative "../config/environment"
 
@@ -9,7 +10,12 @@ abort "history: trades are kept on PostgreSQL only (OBELISK_DATABASE=postgres)."
 $stdout.sync = true
 running = true
 %w[TERM INT].each { |signal| trap(signal) { running = false } }
-histories = TradeHistory.for!(TradeHistory.configured)
+histories = if ENV["MODE"] == "config"
+              TradeHistory.for!(TradeHistory.configured)
+            else
+              watched = TradeHistory.for_watched!
+              watched.any? ? watched : TradeHistory.for!(TradeHistory.configured)
+            end
 histories.each { |history| puts history }
 TradeHistory.read!(histories, get: Catalog.method(:get), running: -> { running }, log: ->(line) { puts line })
 puts "history: stopped"

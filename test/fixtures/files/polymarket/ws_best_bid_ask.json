@@ -1,0 +1,8 @@
+{
+  "event_type": "best_bid_ask",
+  "asset_id": "100000000001",
+  "market": "0xabc123def456",
+  "best_bid": "0.62",
+  "best_ask": "0.635",
+  "timestamp": "1796837419000"
+}

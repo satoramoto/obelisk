@@ -1,0 +1,11 @@
+{
+  "event_type": "last_trade_price",
+  "asset_id": "100000000001",
+  "market": "0xabc123def456",
+  "price": "0.625",
+  "size": "150",
+  "side": "BUY",
+  "fee_rate_bps": "0",
+  "timestamp": "1796837418250",
+  "transaction_hash": "0xtx998877"
+}

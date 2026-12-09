@@ -1,0 +1,16 @@
+{
+  "type": "orderbook_snapshot",
+  "sid": 2,
+  "seq": 1,
+  "msg": {
+    "market_ticker": "KXBTC-26DEC31-B100000",
+    "yes": [
+      [61, 250],
+      [60, 500]
+    ],
+    "no": [
+      [37, 180],
+      [36, 400]
+    ]
+  }
+}

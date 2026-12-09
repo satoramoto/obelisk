@@ -1,0 +1,40 @@
+[
+  {
+    "id": "512340",
+    "question": "Will Bitcoin reach $100,000 before 2027?",
+    "conditionId": "0xabc123def456",
+    "slug": "will-bitcoin-reach-100000-before-2027",
+    "endDate": "2026-12-31T23:59:59Z",
+    "active": true,
+    "closed": false,
+    "outcomes": "[\"Yes\", \"No\"]",
+    "outcomePrices": "[\"0.62\", \"0.38\"]",
+    "clobTokenIds": "[\"100000000001\", \"100000000002\"]",
+    "events": [
+      {
+        "id": "evt-btc-100k",
+        "title": "Bitcoin 2026 Price Targets"
+      }
+    ]
+  },
+  {
+    "id": "512341",
+    "question": "Will the Fed cut rates in December 2026?",
+    "conditionId": "0xdef789012345",
+    "slug": "will-the-fed-cut-rates-dec-2026",
+    "endDate": "2026-12-18T19:00:00Z",
+    "closedTime": "2026-12-18T19:10:00Z",
+    "active": false,
+    "closed": true,
+    "umaResolutionStatus": "resolved",
+    "outcomes": ["Yes", "No"],
+    "outcomePrices": ["1", "0"],
+    "clobTokenIds": ["200000000001", "200000000002"],
+    "events": [
+      {
+        "id": "evt-fed-dec",
+        "title": "FOMC December 2026"
+      }
+    ]
+  }
+]

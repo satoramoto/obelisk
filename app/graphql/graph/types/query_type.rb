@@ -1,6 +1,8 @@
 module Graph
   module Types
     class QueryType < BaseObject
+      include TradingFoundationFields
+
       description "Everything Obelisk has saved about the markets it watches."
 
       field :markets, [ MarketType ], "Every market we watch, with its ticker, by pair then exchange.", null: false do

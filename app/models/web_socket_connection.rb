@@ -15,13 +15,13 @@ class WebSocketConnection
   class Closed < Error; end
 
   # Connects to a ws:// or wss:// URL and completes the opening handshake.
-  def self.connect(url, connect_timeout: 10)
+  def self.connect(url, connect_timeout: 10, headers: {})
     uri = URI.parse(url)
     tls = uri.scheme == "wss"
     port = uri.port || (tls ? 443 : 80)
     socket = Socket.tcp(uri.host, port, connect_timeout: connect_timeout)
     socket = secure(socket, uri.host) if tls
-    new(socket).tap { |web_socket| web_socket.handshake(uri) }
+    new(socket).tap { |web_socket| web_socket.handshake(uri, headers: headers) }
   rescue StandardError
     socket&.close
     raise
@@ -43,13 +43,15 @@ class WebSocketConnection
     @closed = false
   end
 
-  def handshake(uri)
+  def handshake(uri, headers: {})
     key = [ SecureRandom.random_bytes(16) ].pack("m0")
-    @io.write(request(uri, key))
+    @io.write(request(uri, key, headers: headers))
     status = @io.gets("\r\n").to_s
-    headers = read_headers
+    response_headers = read_headers
     raise Error, "handshake refused: #{status.strip}" unless status.start_with?("HTTP/1.1 101")
-    raise Error, "handshake answered the wrong key" unless headers["sec-websocket-accept"] == self.class.accept(key)
+    unless response_headers["sec-websocket-accept"] == self.class.accept(key)
+      raise Error, "handshake answered the wrong key"
+    end
 
     self
   end
@@ -82,10 +84,11 @@ class WebSocketConnection
 
   private
 
-  def request(uri, key)
+  def request(uri, key, headers: {})
     path = uri.request_uri
+    extra = headers.map { |name, value| "#{name}: #{value}" }
     [ "GET #{path} HTTP/1.1", "Host: #{uri.host}", "Upgrade: websocket", "Connection: Upgrade",
-      "Sec-WebSocket-Key: #{key}", "Sec-WebSocket-Version: 13", "", "" ].join("\r\n")
+      "Sec-WebSocket-Key: #{key}", "Sec-WebSocket-Version: 13", *extra, "", "" ].join("\r\n")
   end
 
   def read_headers

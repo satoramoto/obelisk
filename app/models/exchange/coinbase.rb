@@ -59,6 +59,16 @@ class Exchange::Coinbase
   # Its public REST is documented elsewhere at 10 requests a second; four a second leaves the feeds and
   # the backfill room under it.
   def trades_pause = 0.25
+  def history_direction = "backward"
+
+  # One page of trades in the standardized TradeHistory contract, paging backward by numeric trade id.
+  def trades_page(symbol, get:, cursor: nil, direction: history_direction)
+    raise ArgumentError, "coinbase only reads backward" unless direction == "backward"
+
+    prints = trades_before(symbol, cursor, get: get)
+    next_cursor = prints.map { |print| Integer(print.trade_id) }.min&.to_s
+    { prints: prints, next_cursor: next_cursor, exhausted: prints.size < TRADES_PAGE }
+  end
 
   # The page of trades just older than `trade_id` (the newest page when nil), newest first, as Prints.
   def trades_before(symbol, trade_id, get:)

@@ -8,7 +8,11 @@
 #   Advanced fees page.
 # gate: 20, the "fee" (0.2%) Gate's catalog gives every spot pair (GET /api/v4/spot/currency_pairs).
 # cryptocom: not known yet.
+# kalshi: variable contract-price fee schedule (not flat bps); leave blank unless overridden in backtests.
+# polymarket: 0 bps on standard CLOB markets.
 coinbase: 0
 kraken: 0
 cryptocom:
 gate: 20
+kalshi:
+polymarket: 0

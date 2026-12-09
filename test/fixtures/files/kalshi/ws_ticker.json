@@ -1,0 +1,12 @@
+{
+  "type": "ticker",
+  "sid": 1,
+  "msg": {
+    "market_ticker": "KXBTC-26DEC31-B100000",
+    "price": 62,
+    "yes_bid": 61,
+    "yes_ask": 63,
+    "volume": 42200,
+    "ts": 1796837412
+  }
+}

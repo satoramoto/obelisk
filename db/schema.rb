@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_060000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120200) do
   create_table "account_syncs", force: :cascade do |t|
     t.string "venue", null: false
     t.string "state", default: "not_connected", null: false
@@ -50,6 +50,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_060000) do
     t.json "markets", default: [], null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "backtest_equity_points", force: :cascade do |t|
+    t.integer "backtest_run_id", null: false
+    t.datetime "at", null: false
+    t.string "cash", null: false
+    t.string "positions_value", null: false
+    t.string "equity", null: false
+    t.float "drawdown_pct", default: 0.0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["backtest_run_id", "at"], name: "index_backtest_equity_points_on_backtest_run_id_and_at", unique: true
+    t.index ["backtest_run_id"], name: "index_backtest_equity_points_on_backtest_run_id"
+  end
+
+  create_table "backtest_runs", force: :cascade do |t|
+    t.string "strategy", null: false
+    t.json "params", default: {}, null: false
+    t.json "market_ids", default: [], null: false
+    t.datetime "from_at", null: false
+    t.datetime "to_at", null: false
+    t.string "split", default: "dev", null: false
+    t.string "status", default: "pending", null: false
+    t.string "initial_cash", default: "10000", null: false
+    t.json "summary", default: {}, null: false
+    t.text "error"
+    t.datetime "started_at"
+    t.datetime "finished_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_backtest_runs_on_status"
+    t.index ["strategy", "created_at"], name: "index_backtest_runs_on_strategy_and_created_at"
+  end
+
+  create_table "backtest_trades", force: :cascade do |t|
+    t.integer "backtest_run_id", null: false
+    t.integer "market_id", null: false
+    t.string "side", null: false
+    t.string "price", null: false
+    t.string "quantity", null: false
+    t.string "fee", default: "0", null: false
+    t.float "slippage_bps", default: 0.0, null: false
+    t.string "realized_pnl"
+    t.datetime "executed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["backtest_run_id", "executed_at"], name: "index_backtest_trades_on_backtest_run_id_and_executed_at"
+    t.index ["backtest_run_id"], name: "index_backtest_trades_on_backtest_run_id"
+    t.index ["market_id"], name: "index_backtest_trades_on_market_id"
   end
 
   create_table "book_snapshots", force: :cascade do |t|
@@ -156,6 +205,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_060000) do
     t.index ["exchange", "symbol"], name: "index_markets_on_exchange_and_symbol", unique: true
   end
 
+  create_table "prediction_contracts", force: :cascade do |t|
+    t.string "exchange", null: false
+    t.string "symbol", null: false
+    t.integer "market_id"
+    t.string "event_id", null: false
+    t.string "question", null: false
+    t.string "outcome", null: false
+    t.string "counterpart_symbol"
+    t.datetime "close_at"
+    t.datetime "resolved_at"
+    t.string "status", default: "open", null: false
+    t.string "settlement_price"
+    t.json "metadata", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["event_id"], name: "index_prediction_contracts_on_event_id"
+    t.index ["exchange", "symbol"], name: "index_prediction_contracts_on_exchange_and_symbol", unique: true
+    t.index ["market_id"], name: "index_prediction_contracts_on_market_id"
+    t.index ["status"], name: "index_prediction_contracts_on_status"
+  end
+
   create_table "quotes", id: false, force: :cascade do |t|
     t.integer "market_id", null: false
     t.datetime "sampled_at", null: false
@@ -196,6 +266,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_060000) do
     t.datetime "last_error_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "direction", default: "backward", null: false
+    t.string "cursor"
+    t.string "newest_cursor"
+    t.datetime "newest_traded_at"
+    t.boolean "source_exhausted", default: false, null: false
+    t.bigint "candles_added", default: 0, null: false
     t.index ["market_id"], name: "index_trade_histories_on_market_id", unique: true
   end
 
@@ -237,8 +313,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_060000) do
     t.index ["base", "quote"], name: "index_watches_on_base_and_quote", unique: true
   end
 
+  add_foreign_key "backtest_equity_points", "backtest_runs"
+  add_foreign_key "backtest_trades", "backtest_runs"
+  add_foreign_key "backtest_trades", "markets"
   add_foreign_key "book_snapshots", "markets"
   add_foreign_key "candles", "markets"
+  add_foreign_key "prediction_contracts", "markets"
   add_foreign_key "quotes", "markets"
   add_foreign_key "tickers", "markets"
   add_foreign_key "trade_histories", "markets"

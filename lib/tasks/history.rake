@@ -1,10 +1,12 @@
-# Each market's trade history, read back to its first trade by bin/history (docs/history.md).
+# Each market's trade history, read until exhausted by bin/history (docs/history.md).
 namespace :history do
-  desc "Show how far back each market's trades have been read, and with MISSING=1 how many ids are missing"
+  desc "Show how far each market's trades have been read, and with MISSING=1 how many ids are missing"
   task status: :environment do
-    TradeHistory.with_market.order(:id).each do |history|
+    TradeHistory.ordered.each do |history|
       puts history
-      puts "  #{history.missing} trade ids missing between the oldest and newest read" if ENV["MISSING"]
+      if ENV["MISSING"] && (gap = history.missing)
+        puts "  #{gap} trade ids missing between the oldest and newest read"
+      end
     end
   end
 end

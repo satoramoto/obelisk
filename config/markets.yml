@@ -16,3 +16,6 @@ cryptocom:
 # Gate is watched read-only for where coins trade against USDT (docs/feeds.md, "Gate"). A new database
 # watches nothing there; watch a USDT pair from the pair browser.
 gate: []
+# Prediction markets (docs/prediction-markets.md): watched on demand per contract.
+kalshi: []
+polymarket: []

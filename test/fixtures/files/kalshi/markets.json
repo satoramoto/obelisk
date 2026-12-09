@@ -1,0 +1,36 @@
+{
+  "cursor": "eyJ0aWNrZXIiOiJLWEJUQy0yNkRFQzMxLUIxMDAwMDAifQ==",
+  "markets": [
+    {
+      "ticker": "KXBTC-26DEC31-B100000",
+      "event_ticker": "KXBTC-26DEC31",
+      "title": "Will Bitcoin be above $100,000 on Dec 31, 2026?",
+      "subtitle": "$100,000 or above",
+      "yes_sub_title": "$100,000 or above",
+      "no_sub_title": "Below $100,000",
+      "status": "open",
+      "yes_bid": 61,
+      "yes_ask": 63,
+      "last_price": 62,
+      "volume_24h": 42150,
+      "close_time": "2026-12-31T23:59:00Z",
+      "expiration_time": "2027-01-01T00:05:00Z",
+      "result": ""
+    },
+    {
+      "ticker": "KXFED-26DEC-T425",
+      "event_ticker": "KXFED-26DEC",
+      "title": "Will the Fed cut rates in December 2026?",
+      "subtitle": "25 bps or more",
+      "status": "settled",
+      "yes_bid": 99,
+      "yes_ask": 100,
+      "last_price": 100,
+      "volume_24h": 18500,
+      "close_time": "2026-12-18T19:00:00Z",
+      "settlement_ts": "2026-12-18T19:05:00Z",
+      "settlement_value": 100,
+      "result": "yes"
+    }
+  ]
+}

@@ -33,7 +33,7 @@ class BackfillTest < ActiveSupport::TestCase
     Listing.list!("kraken", [ { symbol: "BTC/USD", base: "BTC", quote: "USD" } ])
     backfill = Backfill.watched(now: NOW)
 
-    assert_equal [ [], %w[BTC/USD], [], [] ], backfill.exchanges.map(&:symbols)
+    assert_equal [ [], %w[BTC/USD], [], [], [], [] ], backfill.exchanges.map(&:symbols)
     assert_equal [ NOW - 72.hours, NOW ], [ backfill.from, backfill.to ]
   end
 

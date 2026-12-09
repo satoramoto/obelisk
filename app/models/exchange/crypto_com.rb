@@ -38,6 +38,20 @@ class Exchange::CryptoCom
   TRADES = "https://api.crypto.com/exchange/v1/public/get-trades".freeze
   HISTORY_PAGE = 150
   def history_pause = 0.1
+  def trades_pause = 0.2
+  def history_direction = "backward"
+
+  # One page of trades in the standardized TradeHistory contract, paging backward by `end_ts` (nanoseconds).
+  def trades_page(symbol, get:, cursor: nil, direction: history_direction)
+    raise ArgumentError, "cryptocom only reads backward" unless direction == "backward"
+
+    prints = fetch_trades(symbol, cursor, get)
+    return { prints: [], next_cursor: nil, exhausted: true } if prints.empty?
+
+    oldest_ns = prints.map { |print| nanoseconds(print.at) }.min
+    stalled = cursor.present? && oldest_ns >= Integer(cursor)
+    { prints: prints, next_cursor: oldest_ns.to_s, exhausted: stalled || prints.size < HISTORY_PAGE }
+  end
 
   # Pages of Prints over `span` (a Range of Times), newest first.
   def history(symbol, span, get:, skipped: [ 0 ])
@@ -121,6 +135,12 @@ class Exchange::CryptoCom
   def to_print(_symbol, trade)
     Print.new(key: key(trade["i"]), at: Exchange.time(trade["t"]), price: Exchange.number(trade["p"]),
               size: Exchange.number(trade["q"]), side: trade["s"].to_s.downcase, trade_id: trade["d"].to_s)
+  end
+
+  def fetch_trades(symbol, cursor, get)
+    query = { instrument_name: symbol, count: HISTORY_PAGE, end_ts: (Integer(cursor) if cursor.present?) }.compact
+    body = History.attempt { JSON.parse(get.call("#{TRADES}?#{query.to_query}")) }
+    (body.dig("result", "data") || []).map { |trade| to_print(symbol, trade) }
   end
 
   def nanoseconds(time) = (time.to_r * 1_000_000_000).to_i
