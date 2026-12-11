@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="opal:mood" content="emergent" />
+  <meta name="opal:tagline" content="Isometric living metropolis deterministically projected from fleet signals" />
+  <title>SimCity · Opal Metropolis</title>
+  <style>
+    :root {
+      --bg: #080a10; --panel: rgba(12, 15, 22, 0.86); --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.22); --ink: #eef2f8; --muted: #8c96aa; --dim: #566074;
+      --calm: #34d399; --warn: #f59e0b; --bad: #f87171;
+      --dock-ink: var(--ink); --dock-dim: var(--dim); --dock-line: var(--line); --dock-line-strong: var(--line-strong);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+    :where(button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+
+    /* Quiet calm glance (top-left) */
+    .hud-top {
+      position: fixed; top: 18px; left: 20px; z-index: 20;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .hud-top > * { pointer-events: auto; }
+    .calm-pill {
+      display: inline-flex; align-items: center; gap: 10px; padding: 7px 12px;
+      border-radius: 6px; background: var(--panel); border: 1px solid var(--line);
+      backdrop-filter: blur(10px); font-size: 12px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--calm); }
+    [data-state="warn"] .dot { background: var(--warn); }
+    [data-state="bad"] .dot { background: var(--bad); }
+    .state-label { font-weight: 600; color: var(--calm); }
+    [data-state="warn"] .state-label { color: var(--warn); }
+    [data-state="bad"] .state-label { color: var(--bad); }
+    .sep { color: var(--dim); }
+    .hash { color: var(--dim); font-size: 11px; }
+
+    .legend {
+      display: inline-flex; gap: 12px; padding: 4px 10px; font-size: 10.5px; color: var(--muted);
+      background: rgba(10, 12, 18, 0.65); border-radius: 4px; width: fit-content;
+    }
+    .swatch { display: inline-block; width: 7px; height: 7px; border-radius: 1px; margin-right: 5px; }
+
+    /* Exception alert strip (only when non-empty) */
+    .alert-box {
+      position: fixed; top: 18px; right: 20px; z-index: 25; max-width: 390px;
+      background: var(--panel); border: 1px solid var(--line-strong); border-left: 3px solid var(--bad);
+      backdrop-filter: blur(12px); border-radius: 6px; padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .alert-box.warn { border-left-color: var(--warn); }
+    .alert-box:empty { display: none; }
+    .alert-kicker { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--bad); }
+    .alert-box.warn .alert-kicker { color: var(--warn); }
+    .alert-title { font-family: var(--sans); font-size: 13.5px; font-weight: 500; }
+    .alert-fact { font-size: 11px; color: var(--muted); line-height: 1.45; }
+    .alert-actions { display: flex; gap: 6px; margin-top: 4px; }
+
+    .btn {
+      font-size: 11px; padding: 5px 9px; border-radius: 4px; border: 1px solid var(--line-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.10); }
+    .btn.solid { background: var(--ink); color: #080a10; border-color: var(--ink); font-weight: 600; }
+    .btn.danger { background: var(--bad); color: #080a10; border-color: var(--bad); font-weight: 600; }
+    .btn.warn { background: var(--warn); color: #080a10; border-color: var(--warn); font-weight: 600; }
+
+    /* Tower inspector & Field Reveal drawers */
+    .drawer {
+      position: fixed; left: 20px; bottom: 48px; z-index: 24; width: 340px; max-width: calc(100vw - 40px);
+      background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(12px);
+      border-radius: 6px; padding: 12px 14px; font-size: 11.5px;
+    }
+    .drawer[hidden] { display: none; }
+    .drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .kv { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--line); }
+    .kv:last-child { border-bottom: none; }
+    .kv span:first-child { color: var(--muted); }
+
+    .field-drawer {
+      position: fixed; right: 20px; bottom: 48px; z-index: 24; width: 340px; max-width: calc(100vw - 40px);
+      background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(12px);
+      border-radius: 6px; padding: 12px 14px; font-size: 11px;
+    }
+    .field-drawer[hidden] { display: none; }
+    .toast { position: fixed; top: 82px; left: 20px; z-index: 26; font-size: 11.5px; color: var(--calm); }
+  </style>
+</head>
+<body data-state="calm">
+  <canvas id="cityCanvas" aria-label="Isometric Opal Metropolis"></canvas>
+
+  <div class="hud-top">
+    <div class="calm-pill">
+      <span class="dot"></span>
+      <span class="state-label" id="stateLabel">CALM</span>
+      <span class="sep">·</span>
+      <strong id="hudNet">+$418.40/hr</strong>
+      <span class="sep">·</span>
+      <span id="hudFleet">400/400</span>
+      <span class="sep">·</span>
+      <span id="hudRunway">64.2h</span>
+      <span class="sep">·</span>
+      <span class="hash" id="hudHash">#00000000</span>
+    </div>
+    <div class="legend">
+      <span><i class="swatch" style="background:#34d399"></i>Vast District</span>
+      <span><i class="swatch" style="background:#38bdf8"></i>Salad Waterfront</span>
+      <span><i class="swatch" style="background:#a78bfa"></i>Clore Quarter</span>
+      <span style="color:var(--dim)">click any tower · [f] field</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="alert-box" id="alertBox"></div>
+  <aside class="drawer" id="inspector" hidden></aside>
+  <aside class="field-drawer" id="fieldDrawer" hidden></aside>
+
+  <script type="module">
+    import { createOpal, mountDock } from '/worlds/shared/opal.js';
+    import { extractField, manifestCity, unit } from '/worlds/shared/field.js';
+
+    const canvas = document.getElementById('cityCanvas');
+    const ctx = canvas.getContext('2d');
+    const alertBox = document.getElementById('alertBox');
+    const inspector = document.getElementById('inspector');
+    const fieldDrawer = document.getElementById('fieldDrawer');
+    const toastEl = document.getElementById('toast');
+
+    const ui = {
+      snap: null,
+      field: null,
+      city: null,
+      selectedParcel: null,
+      showField: false,
+      paused: false,
+      confirming: false,
+      timeSec: 0,
+      lastFrame: performance.now(),
+      hitBoxes: [],
+    };
+
+    const DISTRICT_COLORS = {
+      Vast: { top: '#1d3a34', left: '#122623', right: '#0d1b19', win: '#34d399', beacon: '#34d399' },
+      Salad: { top: '#1a3242', left: '#11222e', right: '#0c1821', win: '#38bdf8', beacon: '#38bdf8' },
+      Clore: { top: '#2b2242', left: '#1d172e', right: '#141021', win: '#a78bfa', beacon: '#a78bfa' },
+    };
+
+    let toastTimer = null;
+    function whisper(msg) {
+      toastEl.textContent = msg;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.textContent = ''; }, 2600);
+    }
+
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function updateHud() {
+      const { snap, field } = ui;
+      if (!snap || !field) return;
+      document.body.dataset.state = snap.status;
+      document.getElementById('stateLabel').textContent =
+        snap.status === 'calm' ? 'ALL QUIET' : snap.status === 'warn' ? 'GRID NOTICE' : 'OUTAGE';
+      const sign = snap.money.netH >= 0 ? '+' : '−';
+      document.getElementById('hudNet').textContent = `${sign}$${Math.abs(snap.money.netH).toFixed(2)}/hr`;
+      document.getElementById('hudFleet').textContent = `${snap.fleet.earning}/${snap.fleet.target}`;
+      document.getElementById('hudRunway').textContent = snap.runway.hoursLeft != null ? `${snap.runway.hoursLeft.toFixed(1)}h` : '—';
+      document.getElementById('hudHash').textContent = `#${field.hash}`;
+
+      const ex = snap.exceptions[0];
+      if (ex) {
+        alertBox.className = `alert-box ${ex.severity}`;
+        const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+        alertBox.innerHTML = `
+          <div class="alert-kicker">${ex.tag}</div>
+          <div class="alert-title">${ex.title}</div>
+          <div class="alert-fact">${ex.fact}</div>
+          <div class="alert-actions">
+            ${ui.confirming ? `
+              <button class="btn ${ex.severity === 'bad' ? 'danger' : 'warn'}" data-yes>Confirm [y]</button>
+              <button class="btn" data-no>Cancel [n]</button>
+            ` : `<button class="btn solid" data-act>${primary.label} [enter]</button>`}
+          </div>
+        `;
+      } else {
+        alertBox.innerHTML = '';
+      }
+
+      if (ui.selectedParcel != null && ui.city) {
+        const p = ui.city.parcels[ui.selectedParcel];
+        inspector.hidden = false;
+        inspector.innerHTML = `
+          <div class="drawer-head"><span>Parcel · ${p.name}</span><button class="btn" data-close-insp>esc</button></div>
+          <div class="kv"><span>District</span><strong>${p.district}</strong></div>
+          <div class="kv"><span>Status</span><strong style="color:${p.state === 'outage' ? 'var(--bad)' : p.state === 'warming' || p.state === 'brownout' ? 'var(--warn)' : 'var(--calm)'}">${p.state}</strong></div>
+          <div class="kv"><span>Projected stories</span><strong>${p.stories} floors</strong></div>
+          <div class="kv"><span>Represented fleet</span><strong>${p.nodeCount} instances</strong></div>
+          <div class="kv"><span>Parcel net / hr</span><strong>+$${p.netH.toFixed(2)}</strong></div>
+          ${p.sampleNode ? `<div class="kv"><span>Anchor node</span><strong>${p.sampleNode.id} (${p.sampleNode.gpu})</strong></div>` : ''}
+        `;
+      } else {
+        inspector.hidden = true;
+      }
+
+      if (ui.showField) {
+        fieldDrawer.hidden = false;
+        fieldDrawer.innerHTML = `
+          <div class="drawer-head"><span>Field Reveal · Ten Billion Lives Pattern</span><button class="btn" data-close-field>f</button></div>
+          <div class="kv"><span>Semantic hash</span><strong>#${field.hash}</strong></div>
+          <div class="kv"><span>Conserved cells</span><strong>${field.conserved.earning} earn · ${field.conserved.warming} warm · ${field.conserved.exited} exit</strong></div>
+          <div class="kv"><span>Prosperity signal</span><strong>${field.signals.prosperity.toFixed(3)}</strong></div>
+          <div class="kv"><span>Reserve signal</span><strong>${field.signals.reserve.toFixed(3)} (${field.signals.runwayH.toFixed(1)}h)</strong></div>
+          <div class="kv"><span>Drift ratio</span><strong>${field.signals.driftRatio.toFixed(2)}×</strong></div>
+          <div class="kv"><span>Projected entities</span><strong>64 towers · ${ui.city.carCount} vehicles · 0 stored rows</strong></div>
+          <div class="kv"><span>Clock t</span><strong>${ui.timeSec.toFixed(1)}s ${ui.paused ? '(paused)' : ''}</strong></div>
+        `;
+      } else {
+        fieldDrawer.hidden = true;
+      }
+    }
+
+    function draw(now) {
+      const dt = Math.min(0.1, (now - ui.lastFrame) / 1000);
+      ui.lastFrame = now;
+      if (!ui.paused) ui.timeSec += dt;
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      ctx.clearRect(0, 0, W, H);
+
+      const field = ui.field;
+      const city = ui.city;
+      if (!field || !city) { requestAnimationFrame(draw); return; }
+
+      // Twilight sky gradient driven by reserve / fault state
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.38, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      if (field.status === 'bad') {
+        grad.addColorStop(0, '#1c1218');
+        grad.addColorStop(1, '#07080d');
+      } else if (field.status === 'warn') {
+        grad.addColorStop(0, '#1a1710');
+        grad.addColorStop(1, '#07080d');
+      } else {
+        grad.addColorStop(0, '#101b24');
+        grad.addColorStop(1, '#07090f');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Isometric projection parameters
+      const tileW = Math.min(54, Math.max(28, Math.min(W * 0.052, H * 0.072)));
+      const tileH = tileW * 0.52;
+      const storyH = tileW * 0.24;
+      const originX = W * 0.5;
+      const originY = H * 0.34;
+      const iso = (gx, gy, gz = 0) => [
+        originX + (gx - gy) * tileW,
+        originY + (gx + gy) * tileH - gz * storyH,
+      ];
+
+      // Ground base plinth
+      const g = city.grid;
+      const [pN, pE, pS, pW] = [iso(-0.4, -0.4), iso(g - 0.6, -0.4), iso(g - 0.6, g - 0.6), iso(-0.4, g - 0.6)];
+      ctx.beginPath();
+      ctx.moveTo(pN[0], pN[1]);
+      ctx.lineTo(pE[0], pE[1]);
+      ctx.lineTo(pS[0], pS[1]);
+      ctx.lineTo(pW[0], pW[1]);
+      ctx.closePath();
+      ctx.fillStyle = '#0c1018';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Subtle avenue grid lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      for (let i = 0; i <= g; i++) {
+        const a = iso(i - 0.5, -0.5);
+        const b = iso(i - 0.5, g - 0.5);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        const c = iso(-0.5, i - 0.5);
+        const d = iso(g - 0.5, i - 0.5);
+        ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
+      }
+
+      // Deterministic avenue traffic streams (pure function of i, t, field)
+      const speed = 0.22 + field.signals.prosperity * 0.28;
+      for (let c = 0; c < city.carCount; c++) {
+        const alongX = c % 2 === 0;
+        const lane = Math.floor(unit(0x51a7, 'lane', c) * (g - 1)) + 0.5;
+        const phase = (unit(0x51a7, 'car', c) + ui.timeSec * speed * (0.7 + unit(0x51a7, 'cs', c) * 0.6)) % g;
+        const pos = alongX ? iso(phase - 0.5, lane - 0.5, 0.08) : iso(lane - 0.5, phase - 0.5, 0.08);
+        ctx.fillStyle = alongX ? 'rgba(52, 211, 153, 0.72)' : 'rgba(251, 191, 36, 0.65)';
+        ctx.beginPath();
+        ctx.arc(pos[0], pos[1], 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Painter's order: draw 64 deterministic towers back-to-front
+      const hitBoxes = [];
+      const pad = 0.14;
+      for (let sum = 0; sum <= (g - 1) * 2; sum++) {
+        for (let gx = 0; gx < g; gx++) {
+          const gy = sum - gx;
+          if (gy < 0 || gy >= g) continue;
+          const p = city.parcels[gy * g + gx];
+          const pal = DISTRICT_COLORS[p.district];
+          const z = p.stories;
+          const isSel = ui.selectedParcel === p.index;
+
+          const bN = iso(gx - 0.5 + pad, gy - 0.5 + pad, 0);
+          const bE = iso(gx + 0.5 - pad, gy - 0.5 + pad, 0);
+          const bS = iso(gx + 0.5 - pad, gy + 0.5 - pad, 0);
+          const bW = iso(gx - 0.5 + pad, gy + 0.5 - pad, 0);
+
+          const tN = iso(gx - 0.5 + pad, gy - 0.5 + pad, z);
+          const tE = iso(gx + 0.5 - pad, gy - 0.5 + pad, z);
+          const tS = iso(gx + 0.5 - pad, gy + 0.5 - pad, z);
+          const tW = iso(gx - 0.5 + pad, gy + 0.5 - pad, z);
+
+          const outage = p.state === 'outage';
+          const brown = p.state === 'brownout';
+
+          // Left face
+          ctx.beginPath();
+          ctx.moveTo(bW[0], bW[1]); ctx.lineTo(bS[0], bS[1]); ctx.lineTo(tS[0], tS[1]); ctx.lineTo(tW[0], tW[1]); ctx.closePath();
+          ctx.fillStyle = outage ? '#2a1216' : brown ? '#231d12' : pal.left;
+          ctx.fill();
+
+          // Right face
+          ctx.beginPath();
+          ctx.moveTo(bS[0], bS[1]); ctx.lineTo(bE[0], bE[1]); ctx.lineTo(tE[0], tE[1]); ctx.lineTo(tS[0], tS[1]); ctx.closePath();
+          ctx.fillStyle = outage ? '#1c0c0f' : brown ? '#18140c' : pal.right;
+          ctx.fill();
+
+          // Deterministic lit windows on left & right facades
+          const cols = 3;
+          for (let fl = 1; fl < z; fl++) {
+            for (let col = 0; col < cols; col++) {
+              const u = (col + 0.5) / cols;
+              const onL = unit(p.windowSeed, fl, col, 'L') < p.litRatio;
+              if (onL) {
+                const wx = bW[0] + (bS[0] - bW[0]) * u;
+                const wy = bW[1] + (bS[1] - bW[1]) * u - fl * storyH;
+                ctx.fillStyle = outage ? 'rgba(248,113,113,0.4)' : brown ? 'rgba(245,158,11,0.55)' : pal.win;
+                ctx.globalAlpha = 0.62;
+                ctx.fillRect(wx - 1.4, wy - 1, 2.8, 2);
+                ctx.globalAlpha = 1;
+              }
+              const onR = unit(p.windowSeed, fl, col, 'R') < p.litRatio;
+              if (onR) {
+                const wx = bS[0] + (bE[0] - bS[0]) * u;
+                const wy = bS[1] + (bE[1] - bS[1]) * u - fl * storyH;
+                ctx.fillStyle = outage ? 'rgba(248,113,113,0.3)' : brown ? 'rgba(245,158,11,0.4)' : pal.win;
+                ctx.globalAlpha = 0.42;
+                ctx.fillRect(wx - 1.4, wy - 1, 2.8, 2);
+                ctx.globalAlpha = 1;
+              }
+            }
+          }
+
+          // Roof face
+          ctx.beginPath();
+          ctx.moveTo(tN[0], tN[1]); ctx.lineTo(tE[0], tE[1]); ctx.lineTo(tS[0], tS[1]); ctx.lineTo(tW[0], tW[1]); ctx.closePath();
+          ctx.fillStyle = outage ? '#4a181e' : brown ? '#3d2f16' : pal.top;
+          ctx.fill();
+          ctx.strokeStyle = isSel ? '#ffffff' : outage ? '#f87171' : 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = isSel ? 1.8 : 0.8;
+          ctx.stroke();
+
+          // Pulsing roof beacon on tall towers or faulted parcel
+          if (outage || p.stories >= 10) {
+            const pulse = 0.5 + 0.5 * Math.sin(ui.timeSec * (outage ? 6 : 2) + p.index);
+            const cx = (tN[0] + tS[0]) * 0.5;
+            const cy = (tN[1] + tS[1]) * 0.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 2, outage ? 4.5 + pulse * 4 : 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = outage ? `rgba(248, 113, 113, ${0.35 + pulse * 0.6})` : `rgba(52, 211, 153, ${0.3 + pulse * 0.45})`;
+            ctx.fill();
+          }
+
+          hitBoxes.push({ index: p.index, x: tS[0], topY: tN[1], botY: bS[1], leftX: bW[0], rightX: bE[0] });
+        }
+      }
+
+      ui.hitBoxes = hitBoxes;
+      if (ui.showField && !ui.paused) {
+        const tNode = fieldDrawer.querySelector('.kv:last-child strong');
+        if (tNode) tNode.textContent = `${ui.timeSec.toFixed(1)}s`;
+      }
+      requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      // Search front-to-back
+      for (let i = ui.hitBoxes.length - 1; i >= 0; i--) {
+        const b = ui.hitBoxes[i];
+        if (x >= b.leftX && x <= b.rightX && y >= b.topY && y <= b.botY) {
+          ui.selectedParcel = ui.selectedParcel === b.index ? null : b.index;
+          updateHud();
+          return;
+        }
+      }
+      ui.selectedParcel = null;
+      updateHud();
+    });
+
+    const opal = createOpal();
+    opal.subscribe((snap) => {
+      ui.snap = snap;
+      ui.field = extractField(snap);
+      ui.city = manifestCity(ui.field);
+      updateHud();
+    });
+    mountDock(opal, { currentId: 'simcity', hints: [['click', 'tower'], ['f', 'field'], ['space', 'pause'], ['esc', 'clear']] });
+
+    function resolveCurrent() {
+      const ex = ui.snap?.exceptions[0];
+      if (!ex) return;
+      const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+      ui.confirming = false;
+      const msg = opal.resolveException(ex.id, primary.id);
+      if (msg) whisper(`✓ ${msg}`);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-insp]')) { ui.selectedParcel = null; updateHud(); }
+      else if (e.target.closest('[data-close-field]')) { ui.showField = false; updateHud(); }
+      else if (e.target.closest('[data-act]')) { ui.confirming = true; updateHud(); }
+      else if (e.target.closest('[data-yes]')) resolveCurrent();
+      else if (e.target.closest('[data-no]')) { ui.confirming = false; updateHud(); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (ui.confirming) {
+        if (e.key === 'y' || e.key === 'Enter') { e.preventDefault(); resolveCurrent(); return; }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirming = false; updateHud(); return; }
+      }
+      if (e.key === 'f') { ui.showField = !ui.showField; updateHud(); }
+      else if (e.key === ' ') { e.preventDefault(); ui.paused = !ui.paused; updateHud(); }
+      else if (e.key === 'Escape') { ui.selectedParcel = null; ui.showField = false; updateHud(); }
+      else if (e.key === 'Enter' && ui.snap?.exceptions.length) { ui.confirming = true; updateHud(); }
+    });
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

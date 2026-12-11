@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="opal:tagline" content="Ambient 400-node horizon line + single-line command prompt" />
+  <title>The Lens</title>
+  <style>
+    :root {
+      --bg: #08090b; --surface: #0f1116; --surface-2: #161a22;
+      --line: #1d222c; --line-strong: #2f3646;
+      --ink: #eef1f6; --muted: #8892a4; --dim: #4c5566;
+      --calm: #2dd4a0; --warn: #f5a524; --bad: #f45d5d;
+      --dock-ink: var(--ink); --dock-dim: var(--dim); --dock-line: var(--line); --dock-line-strong: var(--line-strong);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+      font-family: var(--mono); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+    :where(button, input):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+
+    .stage { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px 80px; }
+    .stage.open { justify-content: flex-start; padding-top: 72px; }
+    .hud { width: 100%; max-width: 720px; }
+
+    .status-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 13px; }
+    .status-left { display: inline-flex; align-items: center; gap: 10px; }
+    .glyph { width: 22px; height: 22px; display: block; }
+    .glyph circle.r, .glyph path.m { fill: none; stroke: var(--calm); stroke-width: 1.6; stroke-linecap: round; }
+    .glyph circle.e { fill: var(--calm); }
+    [data-state="warn"] .glyph circle.r, [data-state="warn"] .glyph path.m { stroke: var(--warn); }
+    [data-state="warn"] .glyph circle.e { fill: var(--warn); }
+    [data-state="bad"] .glyph circle.r, [data-state="bad"] .glyph path.m { stroke: var(--bad); }
+    [data-state="bad"] .glyph circle.e { fill: var(--bad); }
+
+    .state-word { font-weight: 600; letter-spacing: 0.06em; color: var(--calm); }
+    [data-state="warn"] .state-word { color: var(--warn); }
+    [data-state="bad"] .state-word { color: var(--bad); }
+    .status-right { display: inline-flex; align-items: center; gap: 14px; color: var(--muted); }
+    .status-right strong { color: var(--ink); font-weight: 600; }
+
+    .horizon-wrap { padding: 8px 0; }
+    .horizon { display: flex; gap: 1px; height: 16px; align-items: center; }
+    .tick { flex: 1; height: 8px; background: var(--calm); opacity: 0.45; border-radius: 1px; transition: height 120ms ease, opacity 120ms ease; min-width: 1px; }
+    .tick:hover { height: 16px; opacity: 1; }
+    .tick.warming { height: 14px; background: var(--warn); opacity: 1; }
+    .tick.exit { height: 16px; background: var(--bad); opacity: 1; }
+    .horizon-hover { min-height: 18px; margin-top: 6px; display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+
+    .interrupt {
+      margin-top: 12px; padding: 14px 16px; background: var(--surface);
+      border: 1px solid var(--line-strong); border-left: 2px solid var(--bad);
+      border-radius: 4px; display: flex; flex-direction: column; gap: 8px; animation: drop 150ms ease-out;
+    }
+    .interrupt.warn { border-left-color: var(--warn); }
+    @keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .int-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--bad); letter-spacing: 0.06em; text-transform: uppercase; }
+    .interrupt.warn .int-head { color: var(--warn); }
+    .int-msg { font-size: 13px; color: var(--ink); font-family: var(--sans); }
+    .int-sub { font-size: 11.5px; color: var(--muted); }
+    .int-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+    .prompt-shell {
+      margin-top: 16px; display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px;
+    }
+    .prompt-shell:focus-within { border-color: var(--line-strong); }
+    .prompt-caret { color: var(--calm); font-weight: 700; user-select: none; }
+    [data-state="bad"] .prompt-caret { color: var(--bad); }
+    [data-state="warn"] .prompt-caret { color: var(--warn); }
+    .prompt-input { flex: 1; background: none; border: none; color: var(--ink); font: inherit; font-size: 13px; outline: none; }
+    .prompt-input::placeholder { color: var(--dim); }
+
+    .cmd-pills { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+    .pill { padding: 3px 8px; border-radius: 3px; color: var(--dim); border: 1px solid transparent; }
+    .pill:hover { color: var(--ink); background: var(--surface); border-color: var(--line); }
+    .pill[aria-pressed="true"] { color: var(--ink); background: var(--surface-2); border-color: var(--line-strong); }
+    .toast { margin-top: 10px; min-height: 16px; font-size: 11.5px; color: var(--calm); }
+
+    .lens { margin-top: 16px; border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 16px 18px; animation: drop 150ms ease-out; }
+    .lens[hidden] { display: none; }
+    .lens-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+    .btn { font-size: 11.5px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--ink); }
+    .btn:hover { background: var(--surface-2); }
+    .btn.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn.danger { background: var(--bad); color: #08090b; border-color: var(--bad); font-weight: 600; }
+    .btn.warn { background: var(--warn); color: #08090b; border-color: var(--warn); font-weight: 600; }
+
+    .metrics-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .m-box { display: flex; flex-direction: column; gap: 3px; }
+    .m-label { font-size: 10.5px; color: var(--dim); }
+    .m-val { font-size: 16px; color: var(--ink); font-weight: 600; }
+    .m-val.good { color: var(--calm); }
+    .m-val.warn { color: var(--warn); }
+    .m-sub { font-size: 10.5px; color: var(--muted); }
+
+    .list-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .list-table th { text-align: left; font-size: 10.5px; font-weight: 400; color: var(--dim); padding: 4px 6px 8px; border-bottom: 1px solid var(--line); }
+    .list-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    .list-table tr.active td { background: var(--surface-2); color: var(--ink); }
+    .list-table td.r, .list-table th.r { text-align: right; }
+    .list-table tr:last-child td { border-bottom: none; }
+  </style>
+</head>
+<body>
+  <main class="stage" id="stage" data-state="calm">
+    <div class="hud">
+      <div class="status-line">
+        <div class="status-left">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="r" cx="12" cy="12" r="10" />
+            <circle class="e" cx="8.5" cy="10" r="1.1" />
+            <circle class="e" cx="15.5" cy="10" r="1.1" />
+            <path class="m" id="glyphMouth" d="M 8 14.5 Q 12 17.5 16 14.5" />
+          </svg>
+          <span class="state-word" id="stateWord">SAFE</span>
+          <span style="color:var(--dim)" id="stateNote">· nothing needs you</span>
+        </div>
+        <div class="status-right">
+          <strong id="topNet">+$0.00/hr</strong>
+          <span id="topFleet">0/400</span>
+          <span id="topRunway">—</span>
+        </div>
+      </div>
+
+      <div class="horizon-wrap">
+        <div class="horizon" id="horizon" role="img" aria-label="Fleet horizon"></div>
+        <div class="horizon-hover">
+          <span id="horizonHover">hover any tick to inspect</span>
+          <span id="freshClock">connecting…</span>
+        </div>
+      </div>
+
+      <div id="interruptHost"></div>
+
+      <div class="prompt-shell">
+        <span class="prompt-caret" aria-hidden="true">›</span>
+        <input class="prompt-input" id="cmdInput" type="text" autocomplete="off" spellcheck="false"
+          placeholder="prove or act… (money, fleet, runway, exits, buy, clear)" aria-label="Command prompt" />
+        <span style="font-size:10.5px;color:var(--dim)">/</span>
+      </div>
+
+      <div class="cmd-pills">
+        <button class="pill" data-cmd="money">money</button>
+        <button class="pill" data-cmd="fleet">fleet</button>
+        <button class="pill" data-cmd="runway">runway</button>
+        <button class="pill" data-cmd="exits">exits</button>
+        <button class="pill" data-cmd="buy">buy (manual)</button>
+        <button class="pill" data-cmd="clear">clear</button>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <section class="lens" id="lens" hidden aria-label="Proof lens"></section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { createOpal, mountDock } from '/worlds/shared/opal.js';
+
+    const ui = { lens: null, lensQuery: '', rowIdx: 0, confirmingInterrupt: false, confirmingBuy: null, snap: null };
+    const stage = document.getElementById('stage');
+    const glyphMouth = document.getElementById('glyphMouth');
+    const stateWord = document.getElementById('stateWord');
+    const stateNote = document.getElementById('stateNote');
+    const topNet = document.getElementById('topNet');
+    const topFleet = document.getElementById('topFleet');
+    const topRunway = document.getElementById('topRunway');
+    const horizon = document.getElementById('horizon');
+    const horizonHover = document.getElementById('horizonHover');
+    const freshClock = document.getElementById('freshClock');
+    const interruptHost = document.getElementById('interruptHost');
+    const cmdInput = document.getElementById('cmdInput');
+    const lensEl = document.getElementById('lens');
+    const toastEl = document.getElementById('toast');
+
+    let toastT = null;
+    function flash(msg) {
+      toastEl.textContent = msg;
+      clearTimeout(toastT);
+      toastT = setTimeout(() => { toastEl.textContent = ''; }, 2600);
+    }
+
+    function runCommand(raw) {
+      const text = raw.trim().toLowerCase();
+      ui.confirmingBuy = null;
+      ui.rowIdx = 0;
+      if (!text || text === 'clear' || text === 'quiet' || text === 'q') {
+        ui.lens = null; ui.lensQuery = ''; cmdInput.value = ''; render(ui.snap); return;
+      }
+      const [cmd, ...rest] = text.split(/\s+/);
+      ui.lensQuery = rest.join(' ');
+      if (['money', 'rich', 'income', 'ledger'].includes(cmd)) ui.lens = 'money';
+      else if (['fleet', 'instances', 'nodes', 'vast', 'salad', 'clore'].includes(cmd)) {
+        ui.lens = 'fleet';
+        if (['vast', 'salad', 'clore'].includes(cmd)) ui.lensQuery = cmd;
+      } else if (['runway', 'credit', 'burn'].includes(cmd)) ui.lens = 'runway';
+      else if (['exits', 'exit', 'why'].includes(cmd)) ui.lens = 'exits';
+      else if (['buy', 'market', 'spot'].includes(cmd)) ui.lens = 'buy';
+      else { ui.lens = 'fleet'; ui.lensQuery = text; }
+      render(ui.snap);
+    }
+
+    function render(snap) {
+      ui.snap = snap;
+      const sev = snap.status;
+      stage.dataset.state = sev;
+      stage.classList.toggle('open', Boolean(ui.lens || snap.exceptions.length));
+
+      glyphMouth.setAttribute('d', sev === 'calm' ? 'M 8 14.5 Q 12 17.5 16 14.5' : sev === 'warn' ? 'M 8.5 15 L 15.5 15' : 'M 8.5 16.5 Q 12 13.8 15.5 16.5');
+      stateWord.textContent = sev === 'calm' ? 'SAFE' : sev === 'warn' ? 'NOTICE' : 'CHECK';
+      stateNote.textContent = sev === 'calm' ? '· nothing needs you' : '· 1 item below horizon';
+
+      const sign = snap.money.netH >= 0 ? '+' : '−';
+      topNet.textContent = `${sign}$${Math.abs(snap.money.netH).toFixed(2)}/hr`;
+      topFleet.textContent = `${snap.fleet.earning}/${snap.fleet.target}`;
+      topRunway.textContent = snap.runway.hoursLeft != null ? `${snap.runway.hoursLeft.toFixed(1)}h` : '—';
+      freshClock.textContent = `verified ${snap.secondsAgo}s ago · ${snap.host}`;
+
+      const nodes = snap.fleet.nodes;
+      const step = Math.max(1, Math.ceil(nodes.length / 200));
+      const sampled = nodes.filter((_, i) => i % step === 0);
+      horizon.innerHTML = sampled.map((n, i) => `<button class="tick ${n.status === 'earning' ? '' : n.status}" data-tick="${i * step}" aria-label="${n.id}"></button>`).join('');
+
+      const it = snap.exceptions[0];
+      if (it) {
+        const primary = it.actions.find((a) => a.primary) || it.actions[0];
+        interruptHost.innerHTML = `
+          <div class="interrupt ${it.severity}">
+            <div class="int-head"><span>${it.tag}</span><span>${snap.mode.toUpperCase()}</span></div>
+            <div class="int-msg">${it.title}</div>
+            <div class="int-sub">${it.fact}</div>
+            <div class="int-bar">
+              ${ui.confirmingInterrupt ? `
+                <button class="btn ${it.severity === 'bad' ? 'danger' : 'warn'}" data-int-yes>Confirm [y]</button>
+                <button class="btn" data-int-no>Cancel [n]</button>
+              ` : `
+                <button class="btn solid" data-int-act>${primary.label} [enter]</button>
+                <button class="btn" data-cmd="exits">Inspect proof</button>
+              `}
+            </div>
+          </div>
+        `;
+      } else {
+        interruptHost.innerHTML = '';
+      }
+
+      document.querySelectorAll('.pill').forEach((p) => p.setAttribute('aria-pressed', String(p.dataset.cmd === ui.lens)));
+      renderLens(snap);
+    }
+
+    function renderLens(snap) {
+      if (!ui.lens) { lensEl.hidden = true; lensEl.innerHTML = ''; return; }
+      lensEl.hidden = false;
+
+      if (ui.lens === 'money') {
+        const vals = (snap.money.history.length ? snap.money.history : [{ netH: snap.money.netH }]).map((h) => h.netH);
+        const min = Math.min(...vals) - 8;
+        const max = Math.max(...vals) + 8;
+        const pts = vals.map((v, i) => `${((i / Math.max(1, vals.length - 1)) * 680).toFixed(1)},${(64 - ((v - min) / Math.max(1, max - min)) * 52).toFixed(1)}`).join(' ');
+        lensEl.innerHTML = `
+          <div class="lens-head"><span>LENS · MONEY (LEDGER VS POOL)</span><button class="btn" data-cmd="clear">clear [esc]</button></div>
+          <div class="metrics-strip">
+            <div class="m-box"><span class="m-label">Ledger net</span><span class="m-val good">+$${snap.money.netH.toFixed(2)}/hr</span><span class="m-sub">~$${snap.money.dailyUsd.toLocaleString()}/day</span></div>
+            <div class="m-box"><span class="m-label">Earned / Billed</span><span class="m-val">$${snap.money.earnedH.toFixed(2)} / $${snap.money.billedH.toFixed(2)}</span><span class="m-sub">dashboard.money</span></div>
+            <div class="m-box"><span class="m-label">Pool cash paid</span><span class="m-val ${snap.money.poolPaidH && snap.money.poolPaidH / Math.max(1, snap.money.netH) > 1.5 ? 'warn' : ''}">${snap.money.poolPaidH != null ? `$${snap.money.poolPaidH.toFixed(2)}/hr` : 'Datadog'}</span><span class="m-sub">HeroMiners</span></div>
+          </div>
+          <svg viewBox="0 0 680 72" width="100%" height="72" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--calm)" stroke-width="1.6" /></svg>
+        `;
+      } else if (ui.lens === 'fleet') {
+        const q = ui.lensQuery.trim().toLowerCase();
+        const rows = snap.fleet.nodes.filter((n) => !q || n.id.toLowerCase().includes(q) || n.provider.toLowerCase().includes(q) || n.gpu.toLowerCase().includes(q)).slice(0, 10);
+        if (ui.rowIdx >= rows.length) ui.rowIdx = 0;
+        lensEl.innerHTML = `
+          <div class="lens-head"><span>LENS · FLEET ${q ? `("${q}")` : `(TOP 10 OF ${snap.fleet.nodes.length})`}</span><button class="btn" data-cmd="clear">clear [esc]</button></div>
+          <table class="list-table">
+            <thead><tr><th>Instance</th><th>Provider</th><th>Hardware</th><th>State</th><th class="r">Net / hr</th><th class="r">Held</th></tr></thead>
+            <tbody>${rows.map((r, i) => `<tr class="${i === ui.rowIdx ? 'active' : ''}"><td>${r.id}</td><td>${r.provider}</td><td>${r.gpu}</td><td style="color:${r.status === 'exit' ? 'var(--bad)' : r.status === 'warming' ? 'var(--warn)' : 'var(--calm)'}">${r.status}</td><td class="r">+$${r.netH.toFixed(2)}</td><td class="r">${r.uptimeH}h</td></tr>`).join('')}</tbody>
+          </table>
+        `;
+      } else if (ui.lens === 'runway') {
+        const h = snap.runway.hoursLeft;
+        lensEl.innerHTML = `
+          <div class="lens-head"><span>LENS · RUNWAY &amp; BURN</span><button class="btn" data-cmd="clear">clear [esc]</button></div>
+          <div class="metrics-strip">
+            <div class="m-box"><span class="m-label">Runway</span><span class="m-val ${h != null && h < 8 ? 'warn' : 'good'}">${h != null ? `${h.toFixed(1)} hours` : '—'}</span><span class="m-sub">credit ÷ burn</span></div>
+            <div class="m-box"><span class="m-label">Credit</span><span class="m-val">${snap.runway.creditUsd != null ? `$${Math.round(snap.runway.creditUsd).toLocaleString()}` : '—'}</span><span class="m-sub">account balance</span></div>
+            <div class="m-box"><span class="m-label">Burn</span><span class="m-val">$${snap.runway.burnH.toFixed(2)}/hr</span><span class="m-sub">live spend</span></div>
+          </div>
+        `;
+      } else if (ui.lens === 'exits') {
+        lensEl.innerHTML = `
+          <div class="lens-head"><span>LENS · EXITS (24H) · ENDED BY US: ${snap.exits.endedByUs}</span><button class="btn" data-cmd="clear">clear [esc]</button></div>
+          <table class="list-table">
+            <thead><tr><th>Time</th><th>Instance</th><th>Provider</th><th>Cause</th></tr></thead>
+            <tbody>${snap.exits.recent.map((e) => `<tr class="${e.unexplained ? 'active' : ''}"><td style="${e.unexplained ? 'color:var(--bad)' : ''}">${e.time}</td><td>${e.id}</td><td>${e.provider}</td><td style="${e.unexplained ? 'color:var(--bad)' : ''}">${e.cause}</td></tr>`).join('')}</tbody>
+          </table>
+        `;
+      } else if (ui.lens === 'buy') {
+        const offers = snap.spotOffers || [];
+        lensEl.innerHTML = `
+          <div class="lens-head"><span>LENS · MANUAL BUY (AUTOPILOT OFF · RYAN BUYS BY HAND)</span><button class="btn" data-cmd="clear">clear [esc]</button></div>
+          ${offers.length ? `
+            <table class="list-table">
+              <thead><tr><th>Offer</th><th>Provider</th><th>Hardware</th><th class="r">Rent/hr</th><th class="r">Est. Net/hr</th><th class="r">Action</th></tr></thead>
+              <tbody>${offers.map((o, i) => `<tr class="${i === ui.rowIdx ? 'active' : ''}"><td>${o.id}</td><td>${o.provider}</td><td>${o.gpu}</td><td class="r">$${o.rentH.toFixed(2)}</td><td class="r" style="color:var(--calm)">+$${o.estNetH.toFixed(2)} (${o.margin})</td><td class="r">${ui.confirmingBuy === o.id ? `<button class="btn solid" data-buy-yes="${o.id}">Confirm [y]</button> <button class="btn" data-buy-no>No</button>` : `<button class="btn" data-buy="${o.id}">Rent</button>`}</td></tr>`).join('')}</tbody>
+            </table>
+          ` : `<div style="font-size:12px;color:var(--muted)">Live manual buys stay on /vast. Switch to a sim mode (1–4) to preview the flow.</div>`}
+        `;
+      }
+    }
+
+    const opal = createOpal();
+    opal.subscribe(render);
+    mountDock(opal, { currentId: 'lens', hints: [['/', 'prompt'], ['j/k', 'rows'], ['enter', 'run'], ['esc', 'clear']] });
+
+    horizon.addEventListener('mouseover', (e) => {
+      const t = e.target.closest('[data-tick]');
+      if (!t || !ui.snap) return;
+      const inst = ui.snap.fleet.nodes[Number(t.dataset.tick)];
+      if (inst) horizonHover.textContent = `${inst.id} · ${inst.provider} · ${inst.gpu} · +$${inst.netH.toFixed(2)}/hr · ${inst.status}`;
+    });
+    horizon.addEventListener('mouseleave', () => {
+      if (ui.snap) horizonHover.textContent = `${ui.snap.fleet.earning} earning · hover any tick to inspect`;
+    });
+
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); runCommand(cmdInput.value); }
+      else if (e.key === 'Escape') { e.preventDefault(); cmdInput.blur(); runCommand('clear'); }
+    });
+
+    function resolveCurrent() {
+      const it = ui.snap?.exceptions[0];
+      if (!it) return;
+      const primary = it.actions.find((a) => a.primary) || it.actions[0];
+      ui.confirmingInterrupt = false;
+      const msg = opal.resolveException(it.id, primary.id);
+      if (msg) flash(`✓ ${msg}`);
+    }
+
+    document.addEventListener('click', (e) => {
+      const cmdBtn = e.target.closest('[data-cmd]');
+      if (cmdBtn) { cmdInput.value = cmdBtn.dataset.cmd === 'clear' ? '' : cmdBtn.dataset.cmd; runCommand(cmdBtn.dataset.cmd); return; }
+      if (e.target.closest('[data-int-act]')) { ui.confirmingInterrupt = true; render(ui.snap); return; }
+      if (e.target.closest('[data-int-yes]')) { resolveCurrent(); return; }
+      if (e.target.closest('[data-int-no]')) { ui.confirmingInterrupt = false; render(ui.snap); return; }
+      const buy = e.target.closest('[data-buy]');
+      if (buy) { ui.confirmingBuy = buy.dataset.buy; renderLens(ui.snap); return; }
+      const buyYes = e.target.closest('[data-buy-yes]');
+      if (buyYes) {
+        const o = opal.rentOffer(buyYes.dataset.buyYes);
+        ui.confirmingBuy = null;
+        if (o) flash(`✓ Rented ${o.id} (${o.gpu}, ${o.provider}) · +$${o.estNetH.toFixed(2)}/hr`);
+        return;
+      }
+      if (e.target.closest('[data-buy-no]')) { ui.confirmingBuy = null; renderLens(ui.snap); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === cmdInput) return;
+      if (ui.confirmingInterrupt) {
+        if (e.key === 'y' || e.key === 'Enter') { e.preventDefault(); resolveCurrent(); return; }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirmingInterrupt = false; render(ui.snap); return; }
+      }
+      if (ui.confirmingBuy) {
+        if (e.key === 'y' || e.key === 'Enter') { e.preventDefault(); document.querySelector('[data-buy-yes]')?.click(); return; }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirmingBuy = null; renderLens(ui.snap); return; }
+      }
+      if (e.key === '/') { e.preventDefault(); cmdInput.focus(); }
+      else if (e.key === 'Escape') runCommand('clear');
+      else if (e.key === 'j' || e.key === 'ArrowDown') { ui.rowIdx = Math.min(ui.rowIdx + 1, 9); renderLens(ui.snap); }
+      else if (e.key === 'k' || e.key === 'ArrowUp') { ui.rowIdx = Math.max(ui.rowIdx - 1, 0); renderLens(ui.snap); }
+      else if (e.key === 'Enter' && ui.snap?.exceptions.length && !ui.confirmingInterrupt) { ui.confirmingInterrupt = true; render(ui.snap); }
+    });
+  </script>
+</body>
+</html>

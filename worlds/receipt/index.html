@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="opal:tagline" content="Paper & ink audit slip — dotted leaders, red-ink stamps, unrolling tape" />
+  <title>The Receipt</title>
+  <style>
+    :root {
+      --paper: #f5f2eb; --paper-2: #ece7dc; --rule: #d9d3c6; --rule-strong: #bdb5a5;
+      --ink: #161513; --ink-mid: #4d4942; --ink-dim: #8a8377;
+      --good: #127a51; --warn: #a65208; --warn-bg: rgba(166, 82, 8, 0.09);
+      --bad: #bf2b1d; --bad-bg: rgba(191, 43, 29, 0.08);
+      --dock-ink: var(--ink); --dock-dim: var(--ink-dim); --dock-line: var(--rule); --dock-line-strong: var(--ink);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", system-ui, sans-serif;
+    }
+    [data-theme="dark"] {
+      --paper: #121210; --paper-2: #1a1916; --rule: #2a2824; --rule-strong: #413e37;
+      --ink: #ece8df; --ink-mid: #a6a094; --ink-dim: #6c665c;
+      --good: #34c98b; --warn: #f09a36; --warn-bg: rgba(240, 154, 54, 0.11);
+      --bad: #f26457; --bad-bg: rgba(242, 100, 87, 0.11);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%; background: var(--paper); color: var(--ink);
+      font-family: var(--mono); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+      transition: background 220ms ease, color 220ms ease;
+    }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+    :where(button, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+
+    .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 56px 20px 84px; }
+    .page.unrolled { justify-content: flex-start; padding-top: 52px; }
+    .slip { width: 100%; max-width: 500px; }
+
+    .slip-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 16px; border-bottom: 1px solid var(--ink); margin-bottom: 24px;
+      font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-mid);
+    }
+    .brand-group { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; }
+    .ink-face { width: 24px; height: 24px; display: block; }
+    .ink-face circle.ring, .ink-face path.mouth { fill: none; stroke: var(--good); stroke-width: 1.7; stroke-linecap: round; }
+    .ink-face circle.eye { fill: var(--good); }
+    [data-state="warn"] .ink-face circle.ring, [data-state="warn"] .ink-face path.mouth { stroke: var(--warn); }
+    [data-state="warn"] .ink-face circle.eye { fill: var(--warn); }
+    [data-state="bad"] .ink-face circle.ring, [data-state="bad"] .ink-face path.mouth { stroke: var(--bad); }
+    [data-state="bad"] .ink-face circle.eye { fill: var(--bad); }
+
+    .stamp { border: 1.5px solid var(--bad); background: var(--bad-bg); padding: 14px 16px; margin-bottom: 24px; animation: stampIn 160ms ease-out; }
+    .stamp.warn { border-color: var(--warn); background: var(--warn-bg); }
+    @keyframes stampIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .stamp-kicker { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bad); font-weight: 600; margin-bottom: 8px; }
+    .stamp.warn .stamp-kicker { color: var(--warn); }
+    .stamp-title { font-family: var(--sans); font-size: 14.5px; font-weight: 550; margin: 0 0 6px; line-height: 1.35; }
+    .stamp-detail { font-size: 11.5px; color: var(--ink-mid); margin: 0 0 12px; line-height: 1.5; }
+    .stamp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .ink-btn { font-size: 11.5px; padding: 6px 10px; border: 1px solid var(--rule-strong); background: var(--paper); }
+    .ink-btn:hover { background: var(--paper-2); border-color: var(--ink); }
+    .ink-btn.solid { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+    .ink-btn.danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .ink-btn.warn-btn { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+    .hero { margin-bottom: 24px; }
+    .hero-label { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 6px; }
+    .hero-num { font-family: var(--sans); font-size: 40px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 6px; }
+    .hero-num span.unit { font-size: 18px; font-weight: 400; color: var(--ink-dim); margin-left: 4px; }
+    .hero-sub { font-size: 12px; color: var(--ink-mid); display: flex; align-items: center; gap: 8px; }
+    .pill-calm { color: var(--good); font-weight: 600; }
+
+    .leaders { display: flex; flex-direction: column; border-top: 1px dashed var(--rule-strong); border-bottom: 1px dashed var(--rule-strong); padding: 10px 0; margin-bottom: 18px; }
+    .leader-row { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 7px 6px; margin: 0 -6px; font-size: 12.5px; text-align: left; border-radius: 3px; }
+    .leader-row:hover, .leader-row.cursor, .leader-row[aria-expanded="true"] { background: var(--paper-2); }
+    .leader-key { color: var(--ink-mid); white-space: nowrap; font-size: 11.5px; letter-spacing: 0.03em; }
+    .leader-dots { flex: 1; border-bottom: 1px dotted var(--rule-strong); transform: translateY(-3px); min-width: 18px; }
+    .leader-val { font-weight: 600; white-space: nowrap; }
+    .leader-val.good { color: var(--good); }
+    .leader-val.warn { color: var(--warn); }
+    .leader-val.bad { color: var(--bad); }
+
+    .signoff { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11.5px; color: var(--ink-dim); }
+    .unroll-link { color: var(--ink-mid); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule-strong); }
+    .unroll-link:hover { color: var(--ink); text-decoration-color: var(--ink); }
+    .audit-whisper { margin-top: 14px; font-size: 11.5px; color: var(--good); min-height: 16px; }
+
+    .tape { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--ink); display: flex; flex-direction: column; gap: 24px; animation: stampIn 180ms ease-out; }
+    .tape[hidden] { display: none; }
+    .tape-section h2 { margin: 0 0 10px; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-dim); display: flex; justify-content: space-between; }
+    .sub-rows { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .sub-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted var(--rule); }
+    .sub-row:last-child { border-bottom: none; }
+    .sub-row span:first-child { color: var(--ink-mid); }
+    .ink-chart { width: 100%; height: 68px; margin-top: 10px; display: block; }
+    .dot-matrix { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; margin-top: 8px; }
+    .mdot { aspect-ratio: 1; border-radius: 1px; background: var(--good); opacity: 0.72; transition: transform 90ms ease; }
+    .mdot:hover, .mdot.sel { opacity: 1; transform: scale(1.35); box-shadow: 0 0 0 1px var(--ink); }
+    .mdot.warming { background: var(--warn); opacity: 0.95; }
+    .mdot.exit { background: var(--bad); opacity: 1; }
+    .dot-caption { margin-top: 8px; font-size: 11px; color: var(--ink-mid); min-height: 16px; }
+    .auto-log { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; color: var(--ink-mid); }
+    .auto-log div { display: flex; gap: 10px; }
+    .auto-log time { color: var(--ink-dim); flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <main class="page" id="page" data-state="calm">
+    <article class="slip" aria-label="Opal live receipt">
+      <header class="slip-head">
+        <span class="brand-group">
+          <svg class="ink-face" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="ring" cx="12" cy="12" r="10" />
+            <circle class="eye" cx="8.5" cy="10" r="1.1" />
+            <circle class="eye" cx="15.5" cy="10" r="1.1" />
+            <path class="mouth" id="inkMouth" d="M 8 14.5 Q 12 17.8 16 14.5" />
+          </svg>
+          <span id="slipBrand">OPAL · LIVE SLIP</span>
+        </span>
+        <span id="utcClock">00:00:00 UTC</span>
+      </header>
+
+      <div id="stampHost"></div>
+
+      <section class="hero">
+        <div class="hero-label">Net profit rate (ledger)</div>
+        <h1 class="hero-num"><span id="heroNet">+$0.00</span><span class="unit">/ hr</span></h1>
+        <div class="hero-sub">
+          <span class="pill-calm" id="calmWord">SAFE</span>
+          <span>·</span>
+          <span id="dailyEst">—</span>
+        </div>
+      </section>
+
+      <section class="leaders" aria-label="Key figures">
+        <button class="leader-row" data-idx="0" data-sec="fleet" aria-expanded="false">
+          <span class="leader-key">FLEET HELD</span><span class="leader-dots" aria-hidden="true"></span><span class="leader-val good" id="lFleet">—</span>
+        </button>
+        <button class="leader-row" data-idx="1" data-sec="money" aria-expanded="false">
+          <span class="leader-key">POOL CASH PAID</span><span class="leader-dots" aria-hidden="true"></span><span class="leader-val" id="lPool">—</span>
+        </button>
+        <button class="leader-row" data-idx="2" data-sec="runway" aria-expanded="false">
+          <span class="leader-key">ACCOUNT RUNWAY</span><span class="leader-dots" aria-hidden="true"></span><span class="leader-val" id="lRunway">—</span>
+        </button>
+        <button class="leader-row" data-idx="3" data-sec="auto" aria-expanded="false">
+          <span class="leader-key">UNEXPLAINED EXITS (24H)</span><span class="leader-dots" aria-hidden="true"></span><span class="leader-val good" id="lExits">0</span>
+        </button>
+      </section>
+
+      <div class="signoff">
+        <span id="signoffNote">Nothing requires you. Safe to close.</span>
+        <button class="unroll-link" id="toggleTapeBtn">unroll proof [space]</button>
+      </div>
+
+      <div class="audit-whisper" id="auditWhisper" role="status" aria-live="polite"></div>
+      <section class="tape" id="tape" hidden aria-label="Full audit tape"></section>
+    </article>
+  </main>
+
+  <script type="module">
+    import { createOpal, mountDock } from '/worlds/shared/opal.js';
+
+    const ui = { unrolled: false, focusSection: null, cursor: 0, selectedNode: null, confirming: false, snap: null };
+    const page = document.getElementById('page');
+    const inkMouth = document.getElementById('inkMouth');
+    const utcClock = document.getElementById('utcClock');
+    const stampHost = document.getElementById('stampHost');
+    const heroNet = document.getElementById('heroNet');
+    const calmWord = document.getElementById('calmWord');
+    const dailyEst = document.getElementById('dailyEst');
+    const lFleet = document.getElementById('lFleet');
+    const lPool = document.getElementById('lPool');
+    const lRunway = document.getElementById('lRunway');
+    const lExits = document.getElementById('lExits');
+    const signoffNote = document.getElementById('signoffNote');
+    const toggleTapeBtn = document.getElementById('toggleTapeBtn');
+    const auditWhisper = document.getElementById('auditWhisper');
+    const tape = document.getElementById('tape');
+
+    function render(snap) {
+      ui.snap = snap;
+      const sev = snap.status;
+      page.dataset.state = sev;
+      page.classList.toggle('unrolled', ui.unrolled || snap.exceptions.length > 0);
+      utcClock.textContent = `${new Date().toISOString().slice(11, 19)} UTC`;
+
+      inkMouth.setAttribute('d', sev === 'calm' ? 'M 8 14.5 Q 12 17.8 16 14.5' : sev === 'warn' ? 'M 8.5 15.2 L 15.5 15.2' : 'M 8.5 16.5 Q 12 13.8 15.5 16.5');
+      calmWord.textContent = sev === 'calm' ? 'SAFE' : sev === 'warn' ? '1 NOTICE' : 'NEEDS YOU';
+      calmWord.style.color = sev === 'calm' ? 'var(--good)' : sev === 'warn' ? 'var(--warn)' : 'var(--bad)';
+      signoffNote.textContent = sev === 'calm' ? 'Nothing requires you. Safe to close.' : 'Item stamped above.';
+
+      const sign = snap.money.netH >= 0 ? '+' : '−';
+      heroNet.textContent = `${sign}$${Math.abs(snap.money.netH).toFixed(2)}`;
+      dailyEst.textContent = `~$${snap.money.dailyUsd.toLocaleString()} / day at current hold`;
+
+      lFleet.textContent = `${snap.fleet.earning} / ${snap.fleet.target} earning`;
+      lFleet.className = `leader-val ${snap.exits.unexplained ? 'bad' : snap.fleet.earning >= snap.fleet.target ? 'good' : 'warn'}`;
+
+      lPool.textContent = snap.money.poolPaidH != null ? `$${snap.money.poolPaidH.toFixed(2)} / hr` : 'Datadog';
+      lPool.className = `leader-val ${snap.money.poolPaidH && snap.money.poolPaidH / Math.max(1, snap.money.netH) > 1.5 ? 'warn' : ''}`;
+
+      lRunway.textContent = snap.runway.hoursLeft != null
+        ? `${snap.runway.hoursLeft.toFixed(1)} hours (${snap.runway.creditUsd != null ? `$${Math.round(snap.runway.creditUsd).toLocaleString()}` : '—'})`
+        : '—';
+      lRunway.className = `leader-val ${snap.runway.hoursLeft != null && snap.runway.hoursLeft < 8 ? 'warn' : ''}`;
+
+      lExits.textContent = String(snap.exits.unexplained);
+      lExits.className = `leader-val ${snap.exits.unexplained ? 'bad' : 'good'}`;
+
+      toggleTapeBtn.textContent = ui.unrolled ? 'fold proof [esc]' : 'unroll proof [space]';
+      document.querySelectorAll('.leader-row').forEach((r, i) => {
+        r.classList.toggle('cursor', i === ui.cursor);
+        r.setAttribute('aria-expanded', String(ui.unrolled && (!ui.focusSection || ui.focusSection === r.dataset.sec)));
+      });
+
+      const ex = snap.exceptions[0];
+      if (ex) {
+        const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+        stampHost.innerHTML = `
+          <section class="stamp ${ex.severity}">
+            <div class="stamp-kicker"><span>${ex.tag}</span><span>${snap.mode.toUpperCase()}</span></div>
+            <p class="stamp-title">${ex.title}</p>
+            <p class="stamp-detail">${ex.fact}</p>
+            <div class="stamp-actions">
+              ${ui.confirming ? `
+                <button class="ink-btn ${ex.severity === 'bad' ? 'danger' : 'warn-btn'}" data-yes>Confirm [y]</button>
+                <button class="ink-btn" data-no>Cancel [n]</button>
+              ` : `
+                <button class="ink-btn solid" data-act>${primary.label} [enter]</button>
+                <button class="ink-btn" data-unroll>Unroll receipts</button>
+              `}
+            </div>
+          </section>
+        `;
+      } else {
+        stampHost.innerHTML = '';
+      }
+      renderTape(snap);
+    }
+
+    function renderTape(snap) {
+      if (!ui.unrolled) { tape.hidden = true; tape.innerHTML = ''; return; }
+      tape.hidden = false;
+      const vals = (snap.money.history.length ? snap.money.history : [{ netH: snap.money.netH }]).map((h) => h.netH);
+      const min = Math.min(...vals) - 6;
+      const max = Math.max(...vals) + 6;
+      const pts = vals.map((v, i) => `${((i / Math.max(1, vals.length - 1)) * 480).toFixed(1)},${(60 - ((v - min) / Math.max(1, max - min)) * 50).toFixed(1)}`).join(' ');
+      const sel = ui.selectedNode != null ? snap.fleet.nodes[ui.selectedNode] : null;
+      const show = (sec) => !ui.focusSection || ui.focusSection === sec;
+
+      tape.innerHTML = `
+        ${show('money') ? `
+          <div class="tape-section">
+            <h2><span>01 · Income reconciliation</span><span>24h trend</span></h2>
+            <div class="sub-rows">
+              <div class="sub-row"><span>Ledger earned</span><strong>$${snap.money.earnedH.toFixed(2)} / hr</strong></div>
+              <div class="sub-row"><span>Ledger billed (rent)</span><strong>$${snap.money.billedH.toFixed(2)} / hr</strong></div>
+              <div class="sub-row"><span>Ledger net</span><strong style="color:var(--good)">+$${snap.money.netH.toFixed(2)} / hr</strong></div>
+              <div class="sub-row"><span>Pool paid cash</span><strong>${snap.money.poolPaidH != null ? `$${snap.money.poolPaidH.toFixed(2)} / hr` : 'Datadog'}</strong></div>
+            </div>
+            <svg class="ink-chart" viewBox="0 0 480 68" preserveAspectRatio="none"><line x1="0" y1="62" x2="480" y2="62" stroke="var(--rule)" stroke-dasharray="2 3" /><polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="1.5" /></svg>
+          </div>
+        ` : ''}
+        ${show('fleet') ? `
+          <div class="tape-section">
+            <h2><span>02 · Fleet hold matrix</span><span>${snap.fleet.nodes.length} nodes</span></h2>
+            <div class="dot-matrix">${snap.fleet.nodes.map((n, i) => `<button class="mdot ${n.status === 'earning' ? '' : n.status} ${ui.selectedNode === i ? 'sel' : ''}" data-dot="${i}" title="${n.id} (${n.gpu})"></button>`).join('')}</div>
+            <div class="dot-caption">${sel ? `${sel.id} · ${sel.provider} · ${sel.gpu} · +$${sel.netH.toFixed(2)}/hr · ${sel.status}` : 'Click any square to inspect an individual host.'}</div>
+          </div>
+        ` : ''}
+        ${show('runway') ? `
+          <div class="tape-section">
+            <h2><span>03 · Provider spend</span><span>burn $${snap.runway.burnH.toFixed(2)}/hr</span></h2>
+            <div class="sub-rows">${snap.fleet.providers.map((p) => `<div class="sub-row"><span>${p.name} (${p.count} running)</span><strong>$${p.spendH.toFixed(2)} / hr</strong></div>`).join('')}</div>
+          </div>
+        ` : ''}
+        ${show('auto') ? `
+          <div class="tape-section">
+            <h2><span>04 · Handled automatically</span><span>ended by us: ${snap.exits.endedByUs}</span></h2>
+            <div class="auto-log">${snap.auditLog.map((item) => `<div><time>${item.time}</time><span>${item.msg}</span></div>`).join('')}</div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    const opal = createOpal();
+    opal.subscribe(render);
+    mountDock(opal, { currentId: 'receipt', hints: [['space', 'unroll'], ['j/k', 'row'], ['t', 'ink'], ['esc', 'fold']] });
+
+    function confirmResolve() {
+      const ex = ui.snap?.exceptions[0];
+      if (!ex) return;
+      const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+      ui.confirming = false;
+      const msg = opal.resolveException(ex.id, primary.id);
+      if (msg) {
+        auditWhisper.textContent = `✓ ${new Date().toISOString().slice(11, 16)} UTC · ${msg}`;
+        setTimeout(() => { if (auditWhisper.textContent.includes(msg)) auditWhisper.textContent = ''; }, 3000);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#toggleTapeBtn')) { ui.unrolled = !ui.unrolled; ui.focusSection = null; render(ui.snap); return; }
+      const row = e.target.closest('.leader-row');
+      if (row) {
+        ui.cursor = Number(row.dataset.idx);
+        const sec = row.dataset.sec;
+        if (ui.unrolled && ui.focusSection === sec) { ui.unrolled = false; ui.focusSection = null; }
+        else { ui.unrolled = true; ui.focusSection = sec; }
+        render(ui.snap);
+        return;
+      }
+      const dot = e.target.closest('[data-dot]');
+      if (dot) { ui.selectedNode = Number(dot.dataset.dot); renderTape(ui.snap); return; }
+      if (e.target.closest('[data-act]')) { ui.confirming = true; render(ui.snap); return; }
+      if (e.target.closest('[data-yes]')) { confirmResolve(); return; }
+      if (e.target.closest('[data-no]')) { ui.confirming = false; render(ui.snap); return; }
+      if (e.target.closest('[data-unroll]')) { ui.unrolled = true; ui.focusSection = null; render(ui.snap); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (ui.confirming) {
+        if (e.key === 'y' || e.key === 'Enter') { e.preventDefault(); confirmResolve(); return; }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirming = false; render(ui.snap); return; }
+      }
+      if (e.key === ' ') { e.preventDefault(); ui.unrolled = !ui.unrolled; ui.focusSection = null; render(ui.snap); }
+      else if (e.key === 'Escape') { ui.unrolled = false; ui.focusSection = null; ui.selectedNode = null; render(ui.snap); }
+      else if (e.key === 'j' || e.key === 'ArrowDown') { ui.cursor = (ui.cursor + 1) % 4; render(ui.snap); }
+      else if (e.key === 'k' || e.key === 'ArrowUp') { ui.cursor = (ui.cursor + 3) % 4; render(ui.snap); }
+      else if (e.key === 'Enter') {
+        if (ui.snap?.exceptions.length) { ui.confirming = true; render(ui.snap); }
+        else { ui.unrolled = true; ui.focusSection = ['fleet', 'money', 'runway', 'auto'][ui.cursor]; render(ui.snap); }
+      } else if (e.key === 't') {
+        document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? '' : 'dark';
+      }
+    });
+  </script>
+</body>
+</html>

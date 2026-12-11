@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="opal:mood" content="emergent" />
+  <meta name="opal:tagline" content="ATC tarmac & live flight radar projected from fleet signals" />
+  <title>Airport · OPL Tower</title>
+  <style>
+    :root {
+      --bg: #070a0e; --panel: rgba(11, 16, 22, 0.88); --line: rgba(148, 163, 184, 0.14);
+      --line-strong: rgba(148, 163, 184, 0.30); --ink: #e8eef5; --muted: #8b9bb0; --dim: #4c5a6e;
+      --calm: #2dd4a0; --warn: #f5a524; --bad: #f45d5d; --cyan: #38bdf8;
+      --dock-ink: var(--ink); --dock-dim: var(--dim); --dock-line: var(--line); --dock-line-strong: var(--line-strong);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+
+    .hud {
+      position: fixed; top: 18px; left: 20px; z-index: 20; display: flex; flex-direction: column; gap: 6px;
+    }
+    .strip {
+      display: inline-flex; align-items: center; gap: 10px; padding: 7px 12px;
+      border-radius: 5px; background: var(--panel); border: 1px solid var(--line);
+      backdrop-filter: blur(10px); font-size: 12px;
+    }
+    .lamp { width: 7px; height: 7px; border-radius: 50%; background: var(--calm); }
+    [data-state="warn"] .lamp { background: var(--warn); }
+    [data-state="bad"] .lamp { background: var(--bad); }
+    .word { font-weight: 600; letter-spacing: 0.06em; color: var(--calm); }
+    [data-state="warn"] .word { color: var(--warn); }
+    [data-state="bad"] .word { color: var(--bad); }
+    .sub-strip { font-size: 10.5px; color: var(--muted); padding: 3px 10px; background: rgba(9, 13, 18, 0.7); border-radius: 4px; width: fit-content; }
+
+    .atc-alert {
+      position: fixed; top: 18px; right: 20px; z-index: 25; max-width: 390px;
+      background: var(--panel); border: 1px solid var(--line-strong); border-left: 3px solid var(--bad);
+      backdrop-filter: blur(12px); border-radius: 5px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .atc-alert.warn { border-left-color: var(--warn); }
+    .atc-alert:empty { display: none; }
+    .kicker { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bad); }
+    .atc-alert.warn .kicker { color: var(--warn); }
+    .btn { font-size: 11px; padding: 5px 9px; border-radius: 3px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.04); }
+    .btn:hover { background: rgba(255,255,255,0.1); }
+    .btn.solid { background: var(--ink); color: #070a0e; border-color: var(--ink); font-weight: 600; }
+    .btn.danger { background: var(--bad); color: #070a0e; border-color: var(--bad); font-weight: 600; }
+    .btn.warn { background: var(--warn); color: #070a0e; border-color: var(--warn); font-weight: 600; }
+
+    .board {
+      position: fixed; left: 20px; bottom: 48px; z-index: 24; width: 390px; max-width: calc(100vw - 40px);
+      background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(12px);
+      border-radius: 5px; padding: 12px 14px; font-size: 11px;
+    }
+    .board[hidden] { display: none; }
+    .board-head { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; color: var(--dim); font-weight: 400; padding: 3px 4px 6px; border-bottom: 1px solid var(--line); font-size: 10px; }
+    td { padding: 5px 4px; border-bottom: 1px solid var(--line); color: var(--muted); }
+    td.r, th.r { text-align: right; }
+    tr:last-child td { border-bottom: none; }
+
+    .field-drawer {
+      position: fixed; right: 20px; bottom: 48px; z-index: 24; width: 330px; max-width: calc(100vw - 40px);
+      background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(12px);
+      border-radius: 5px; padding: 12px 14px; font-size: 11px;
+    }
+    .field-drawer[hidden] { display: none; }
+    .kv { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--line); }
+    .kv:last-child { border-bottom: none; }
+    .kv span:first-child { color: var(--muted); }
+    .toast { position: fixed; top: 82px; left: 20px; z-index: 26; font-size: 11.5px; color: var(--calm); }
+  </style>
+</head>
+<body data-state="calm">
+  <canvas id="atcCanvas" aria-label="Opal International Airport ATC view"></canvas>
+
+  <div class="hud">
+    <div class="strip">
+      <span class="lamp"></span>
+      <span class="word" id="word">OPL CLEAR</span>
+      <span style="color:var(--dim)">·</span>
+      <strong id="net">+$418.40/hr</strong>
+      <span style="color:var(--dim)">·</span>
+      <span id="fleet">400/400</span>
+      <span style="color:var(--dim)">·</span>
+      <span id="fuel">64.2h fuel</span>
+      <span style="color:var(--dim)">·</span>
+      <span style="color:var(--dim);font-size:11px" id="hash">#00000000</span>
+    </div>
+    <div class="sub-strip" id="runwayStrip">RWY 28L CLEAR · RWY 28R CLEAR · click flight/gate · [b] board · [f] field</div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="atc-alert" id="alertBox"></div>
+  <aside class="board" id="board" hidden></aside>
+  <aside class="field-drawer" id="fieldDrawer" hidden></aside>
+
+  <script type="module">
+    import { createOpal, mountDock } from '/worlds/shared/opal.js';
+    import { extractField, manifestAirport } from '/worlds/shared/field.js';
+
+    const canvas = document.getElementById('atcCanvas');
+    const ctx = canvas.getContext('2d');
+    const alertBox = document.getElementById('alertBox');
+    const board = document.getElementById('board');
+    const fieldDrawer = document.getElementById('fieldDrawer');
+    const toastEl = document.getElementById('toast');
+
+    const ui = {
+      snap: null, field: null, showBoard: false, showField: false,
+      selectedGate: null, confirming: false, paused: false,
+      timeSec: 0, lastFrame: performance.now(), gateRects: [],
+    };
+
+    let toastT = null;
+    function whisper(msg) {
+      toastEl.textContent = msg;
+      clearTimeout(toastT);
+      toastT = setTimeout(() => { toastEl.textContent = ''; }, 2600);
+    }
+
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function updateHud() {
+      const { snap, field } = ui;
+      if (!snap || !field) return;
+      document.body.dataset.state = snap.status;
+      document.getElementById('word').textContent =
+        snap.status === 'calm' ? 'OPL CLEAR' : snap.status === 'warn' ? 'ADVISORY' : 'HOLDING PATTERN';
+      const sign = snap.money.netH >= 0 ? '+' : '−';
+      document.getElementById('net').textContent = `${sign}$${Math.abs(snap.money.netH).toFixed(2)}/hr`;
+      document.getElementById('fleet').textContent = `${snap.fleet.earning}/${snap.fleet.target}`;
+      document.getElementById('fuel').textContent = snap.runway.hoursLeft != null ? `${snap.runway.hoursLeft.toFixed(1)}h fuel` : '—';
+      document.getElementById('hash').textContent = `#${field.hash}`;
+
+      const airport = manifestAirport(field, ui.timeSec);
+      const r0 = airport.runways[0];
+      const r1 = airport.runways[1];
+      document.getElementById('runwayStrip').textContent =
+        `RWY ${r0.id} ${r0.status.toUpperCase()} · RWY ${r1.id} ${r1.status.toUpperCase()} · click gate · [b] board · [f] field`;
+
+      const ex = snap.exceptions[0];
+      if (ex) {
+        alertBox.className = `atc-alert ${ex.severity}`;
+        const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+        alertBox.innerHTML = `
+          <div class="kicker">ATC · ${ex.tag}</div>
+          <div style="font-family:var(--sans);font-size:13px;font-weight:500">${ex.title}</div>
+          <div style="font-size:11px;color:var(--muted)">${ex.fact}</div>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            ${ui.confirming ? `<button class="btn ${ex.severity === 'bad' ? 'danger' : 'warn'}" data-yes>Clear [y]</button><button class="btn" data-no>Hold [n]</button>`
+              : `<button class="btn solid" data-act>${primary.label} [enter]</button>`}
+          </div>
+        `;
+      } else {
+        alertBox.innerHTML = '';
+      }
+
+      if (ui.selectedGate != null) {
+        const g = airport.gates[ui.selectedGate];
+        board.hidden = false;
+        board.innerHTML = `
+          <div class="board-head"><span>Gate ${g.id} · ${g.provider} Concourse</span><button class="btn" data-close-board>esc</button></div>
+          <div class="kv"><span>Parked Flight</span><strong>${g.callsign} (${g.origin})</strong></div>
+          <div class="kv"><span>Status</span><strong style="color:${g.status === 'fault' ? 'var(--bad)' : g.status === 'boarding' ? 'var(--warn)' : 'var(--calm)'}">${g.status}</strong></div>
+          <div class="kv"><span>Instances</span><strong>${g.instances}</strong></div>
+          <div class="kv"><span>Gate net / hr</span><strong>+$${g.netH.toFixed(2)}</strong></div>
+          ${g.sampleNode ? `<div class="kv"><span>Anchor slot</span><strong>${g.sampleNode.id} · ${g.sampleNode.gpu}</strong></div>` : ''}
+        `;
+      } else if (ui.showBoard) {
+        board.hidden = false;
+        board.innerHTML = `
+          <div class="board-head"><span>OPL Flight Strip · Deterministic Movements</span><button class="btn" data-close-board>b</button></div>
+          <table>
+            <thead><tr><th>Flight</th><th>Type</th><th>Route</th><th>Status</th><th class="r">Yield/hr</th></tr></thead>
+            <tbody>${airport.flights.slice(0, 8).map((f) => `
+              <tr>
+                <td style="color:var(--ink)">${f.id}</td><td>${f.kind}</td><td>${f.route}</td>
+                <td style="color:${f.holding ? 'var(--bad)' : 'var(--calm)'}">${f.holding ? 'HOLDING' : f.kind === 'ARR' ? 'ON APPROACH' : 'CLIMBING'}</td>
+                <td class="r">+$${f.yieldH.toFixed(0)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        board.hidden = true;
+      }
+
+      if (ui.showField) {
+        fieldDrawer.hidden = false;
+        fieldDrawer.innerHTML = `
+          <div class="board-head"><span>Field Reveal · OPL Signal Engine</span><button class="btn" data-close-field>f</button></div>
+          <div class="kv"><span>Semantic hash</span><strong>#${field.hash}</strong></div>
+          <div class="kv"><span>Conserved fleet</span><strong>${field.conserved.earning} / ${field.conserved.target}</strong></div>
+          <div class="kv"><span>Fuel reserve</span><strong>${field.signals.runwayH.toFixed(1)}h (${(field.signals.reserve * 100).toFixed(0)}%)</strong></div>
+          <div class="kv"><span>Traffic cadence</span><strong>${(0.045 + field.signals.prosperity * 0.03).toFixed(3)} cyc/s</strong></div>
+          <div class="kv"><span>Projected entities</span><strong>2 runways · 16 gates · 14 flights</strong></div>
+          <div class="kv"><span>Clock t</span><strong>${ui.timeSec.toFixed(1)}s</strong></div>
+        `;
+      } else {
+        fieldDrawer.hidden = true;
+      }
+    }
+
+    function drawPlane(x, y, angle, color, label, holding) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(9, 0);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.font = '10px ui-monospace, SF Mono, monospace';
+      ctx.fillStyle = holding ? '#f45d5d' : 'rgba(232, 238, 245, 0.72)';
+      ctx.fillText(holding ? `${label} HOLD` : label, x + 11, y - 5);
+    }
+
+    function draw(now) {
+      const dt = Math.min(0.1, (now - ui.lastFrame) / 1000);
+      ui.lastFrame = now;
+      if (!ui.paused) ui.timeSec += dt;
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#070a0e';
+      ctx.fillRect(0, 0, W, H);
+
+      const field = ui.field;
+      if (!field) { requestAnimationFrame(draw); return; }
+      const airport = manifestAirport(field, ui.timeSec);
+
+      const cx = W * 0.5;
+      const cy = H * 0.52;
+      const rad = Math.min(W, H) * 0.44;
+
+      // Subtle ATC radar rings + sweeping sector
+      ctx.strokeStyle = 'rgba(45, 212, 160, 0.08)';
+      ctx.lineWidth = 1;
+      for (const frac of [0.35, 0.65, 0.95]) {
+        ctx.beginPath(); ctx.arc(cx, cy, rad * frac, 0, Math.PI * 2); ctx.stroke();
+      }
+      const sweep = (ui.timeSec * 0.42) % (Math.PI * 2);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, rad * 0.95, sweep - 0.35, sweep);
+      ctx.closePath();
+      ctx.fillStyle = field.status === 'bad' ? 'rgba(244, 93, 93, 0.06)' : 'rgba(45, 212, 160, 0.06)';
+      ctx.fill();
+
+      // Dual precision runways (28L & 28R)
+      const rwyW = Math.min(540, W * 0.58);
+      const rwyH = 22;
+      const rwyX = cx - rwyW / 2;
+      const rwyY = [cy - 92, cy + 70];
+
+      airport.runways.forEach((rwy, idx) => {
+        const y = rwyY[idx];
+        ctx.fillStyle = '#111720';
+        ctx.fillRect(rwyX, y, rwyW, rwyH);
+        ctx.strokeStyle = rwy.status === 'closed' ? '#f45d5d' : rwy.status === 'caution' ? '#f5a524' : 'rgba(45, 212, 160, 0.45)';
+        ctx.lineWidth = rwy.status === 'closed' ? 1.8 : 1;
+        ctx.strokeRect(rwyX, y, rwyW, rwyH);
+
+        // Centerline dashes
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath(); ctx.moveTo(rwyX + 32, y + rwyH / 2); ctx.lineTo(rwyX + rwyW - 32, y + rwyH / 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Sequenced approach edge lights
+        const pulseStep = Math.floor(ui.timeSec * 8) % 12;
+        for (let l = 0; l < 12; l++) {
+          const lx = rwyX + 16 + (l / 11) * (rwyW - 32);
+          const bright = l === pulseStep;
+          ctx.fillStyle = rwy.status === 'closed' ? '#f45d5d' : rwy.status === 'caution' ? '#f5a524' : bright ? '#6ee7b7' : 'rgba(45, 212, 160, 0.4)';
+          ctx.fillRect(lx - 1.5, y - 3, 3, 2);
+          ctx.fillRect(lx - 1.5, y + rwyH + 1, 3, 2);
+        }
+
+        ctx.font = '10px ui-monospace, SF Mono, monospace';
+        ctx.fillStyle = rwy.status === 'closed' ? '#f45d5d' : '#8b9bb0';
+        ctx.fillText(rwy.id, rwyX + 6, y + 14);
+        ctx.fillText(rwy.status.toUpperCase(), rwyX + rwyW - 56, y - 7);
+      });
+
+      // Central terminal concourse + 16 deterministic gates
+      const termW = Math.min(440, W * 0.48);
+      const termH = 38;
+      const termX = cx - termW / 2;
+      const termY = cy - termH / 2;
+      ctx.fillStyle = '#121923';
+      ctx.fillRect(termX, termY, termW, termH);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.strokeRect(termX, termY, termW, termH);
+
+      ctx.font = '10px ui-monospace, SF Mono, monospace';
+      ctx.fillStyle = '#6c7c93';
+      ctx.fillText('OPAL TERMINAL · 400 SLOTS · VAST / SALAD / CLORE', termX + 14, termY + 22);
+
+      const gateRects = [];
+      airport.gates.forEach((g, i) => {
+        const topRow = i < 8;
+        const col = i % 8;
+        const gx = termX + 24 + (col / 7) * (termW - 48);
+        const gy = topRow ? termY - 12 : termY + termH + 12;
+        const color = g.status === 'fault' ? '#f45d5d' : g.status === 'boarding' ? '#f5a524' : g.provider === 'Vast' ? '#2dd4a0' : g.provider === 'Salad' ? '#38bdf8' : '#a78bfa';
+
+        // Jetbridge line
+        ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+        ctx.beginPath(); ctx.moveTo(gx, topRow ? termY : termY + termH); ctx.lineTo(gx, gy); ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(gx, gy, ui.selectedGate === i ? 6 : 4, 0, Math.PI * 2);
+        ctx.fill();
+        if (ui.selectedGate === i) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        gateRects.push({ index: i, x: gx, y: gy });
+      });
+      ui.gateRects = gateRects;
+
+      // Holding pattern oval if Runway 28L is closed
+      if (airport.runways[0].status === 'closed') {
+        const hx = rwyX - 65;
+        const hy = rwyY[0] + 11;
+        ctx.strokeStyle = 'rgba(244, 93, 93, 0.5)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.ellipse(hx, hy, 42, 20, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // 14 deterministic aircraft moving along continuous analytical paths
+      airport.flights.forEach((f, i) => {
+        const color = f.holding ? '#f45d5d' : f.provider === 'Vast' ? '#2dd4a0' : f.provider === 'Salad' ? '#38bdf8' : '#a78bfa';
+        if (f.holding) {
+          const hx = rwyX - 65;
+          const hy = rwyY[0] + 11;
+          const a = ui.timeSec * 1.4 + i;
+          const px = hx + Math.cos(a) * 42;
+          const py = hy + Math.sin(a) * 20;
+          const angle = Math.atan2(Math.cos(a) * 20, -Math.sin(a) * 42);
+          drawPlane(px, py, angle, color, f.id, true);
+        } else if (f.kind === 'ARR') {
+          const x = rwyX - 180 + f.phase * (rwyW + 200);
+          const y = rwyY[0] + rwyH / 2 + Math.sin(f.phase * Math.PI) * (f.phase < 0.25 ? -18 : 0);
+          drawPlane(x, y, 0, color, f.id, false);
+        } else {
+          const x = rwyX + 20 + f.phase * (rwyW + 190);
+          const climb = f.phase > 0.65 ? (f.phase - 0.65) * 90 * (i % 4 === 1 ? -1 : 1) : 0;
+          const y = rwyY[1] + rwyH / 2 + climb;
+          const angle = f.phase > 0.65 ? Math.atan2(climb, 100) : 0;
+          drawPlane(x, y, angle, color, f.id, false);
+        }
+      });
+
+      requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      for (const g of ui.gateRects) {
+        if (Math.hypot(x - g.x, y - g.y) <= 12) {
+          ui.selectedGate = ui.selectedGate === g.index ? null : g.index;
+          updateHud();
+          return;
+        }
+      }
+      ui.selectedGate = null;
+      updateHud();
+    });
+
+    const opal = createOpal();
+    opal.subscribe((snap) => {
+      ui.snap = snap;
+      ui.field = extractField(snap);
+      updateHud();
+    });
+    mountDock(opal, { currentId: 'airport', hints: [['click', 'gate'], ['b', 'board'], ['f', 'field'], ['space', 'pause']] });
+
+    function resolveCurrent() {
+      const ex = ui.snap?.exceptions[0];
+      if (!ex) return;
+      const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+      ui.confirming = false;
+      const msg = opal.resolveException(ex.id, primary.id);
+      if (msg) whisper(`✓ ${msg}`);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-board]')) { ui.selectedGate = null; ui.showBoard = false; updateHud(); }
+      else if (e.target.closest('[data-close-field]')) { ui.showField = false; updateHud(); }
+      else if (e.target.closest('[data-act]')) { ui.confirming = true; updateHud(); }
+      else if (e.target.closest('[data-yes]')) resolveCurrent();
+      else if (e.target.closest('[data-no]')) { ui.confirming = false; updateHud(); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (ui.confirming) {
+        if (e.key === 'y' || e.key === 'Enter') { e.preventDefault(); resolveCurrent(); return; }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirming = false; updateHud(); return; }
+      }
+      if (e.key === 'b') { ui.selectedGate = null; ui.showBoard = !ui.showBoard; updateHud(); }
+      else if (e.key === 'f') { ui.showField = !ui.showField; updateHud(); }
+      else if (e.key === ' ') { e.preventDefault(); ui.paused = !ui.paused; updateHud(); }
+      else if (e.key === 'Escape') { ui.selectedGate = null; ui.showBoard = false; ui.showField = false; updateHud(); }
+      else if (e.key === 'Enter' && ui.snap?.exceptions.length) { ui.confirming = true; updateHud(); }
+    });
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>
