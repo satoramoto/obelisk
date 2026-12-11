@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Obelisk · Worlds</title>
+  <style>
+    :root {
+      --bg: #08090c; --surface: #101218; --surface-2: #161a23;
+      --line: #1e232e; --line-strong: #323a4c;
+      --ink: #eef1f6; --muted: #8b94a6; --dim: #545e70;
+      --calm: #34d399; --accent: #38bdf8;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%; background: var(--bg); color: var(--ink);
+      font-family: var(--mono); -webkit-font-smoothing: antialiased;
+    }
+    main {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 44px 24px;
+    }
+    .box { width: 100%; max-width: 680px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 24px;
+      font-size: 12px; color: var(--muted);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 12px; }
+    .brand strong { color: var(--ink); font-weight: 600; letter-spacing: 0.06em; }
+    .back-link {
+      color: var(--muted); text-decoration: none; padding: 3px 8px; border-radius: 4px;
+      border: 1px solid var(--line); font-size: 11px;
+    }
+    .back-link:hover { color: var(--ink); border-color: var(--line-strong); background: var(--surface); }
+    .mode-pill { color: var(--calm); font-size: 11px; }
+
+    .section-label {
+      font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--dim); margin: 22px 0 10px; display: flex; justify-content: space-between;
+    }
+    .section-label:first-of-type { margin-top: 0; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+    a.card {
+      display: flex; flex-direction: column; gap: 6px; padding: 15px 16px;
+      border-radius: 6px; border: 1px solid var(--line); background: var(--surface);
+      text-decoration: none; color: inherit;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+    a.card:hover, a.card:focus-visible {
+      background: var(--surface-2); border-color: var(--line-strong); transform: translateY(-1px); outline: none;
+    }
+    .card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .card-title { font-family: var(--sans); font-size: 15px; font-weight: 550; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .key { font-family: var(--mono); font-size: 10.5px; color: var(--dim); padding: 1px 5px; border: 1px solid var(--line-strong); border-radius: 3px; }
+    .badge { font-size: 10px; color: var(--dim); letter-spacing: 0.05em; }
+    .badge.last { color: var(--calm); }
+    .card-tag { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+    .foot { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); line-height: 1.7; }
+    code { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="box">
+      <header>
+        <div class="brand">
+          <a class="back-link" href="/">← Market Desk</a>
+          <strong>OBELISK · WORLDS</strong>
+        </div>
+        <span class="mode-pill" id="modePill">loading…</span>
+      </header>
+
+      <div id="groups"></div>
+
+      <p class="foot">
+        Press <code>1</code>–<code>9</code> to enter a world, or <code>[</code> / <code>]</code> inside any world to flip moods.<br />
+        Add a new world: drop <code>worlds/&lt;name&gt;/index.html</code> importing <code>/worlds/shared/opal.js</code> (and <code>field.js</code> for deterministic emergent scenes).
+      </p>
+    </div>
+  </main>
+
+  <script type="module">
+    const [worlds, cfg] = await Promise.all([
+      fetch('/worlds/list.json').then((r) => r.json()),
+      fetch('/worlds/config.json').then((r) => r.json()).catch(() => ({ live: false, host: 'sample' })),
+    ]);
+
+    document.getElementById('modePill').textContent = cfg.live ? `live · ${cfg.host}` : 'sample + sim mode';
+    const last = (() => { try { return localStorage.getItem('obelisk:lastWorld'); } catch { return null; } })();
+
+    const emergent = worlds.filter((w) => w.mood === 'emergent');
+    const calm = worlds.filter((w) => w.mood !== 'emergent');
+    const ordered = [...emergent, ...calm];
+
+    function renderGroup(label, sub, items, startIdx) {
+      if (!items.length) return '';
+      return `
+        <div class="section-label"><span>${label}</span><span>${sub}</span></div>
+        <nav class="grid" aria-label="${label}">
+          ${items.map((w, i) => `
+            <a class="card" href="${w.href}">
+              <div class="card-top">
+                <span class="card-title"><span class="key">${startIdx + i + 1}</span>${w.title}</span>
+                <span class="badge ${w.id === last ? 'last' : ''}">${w.id === last ? 'last opened' : `/${w.id}`}</span>
+              </div>
+              <span class="card-tag">${w.tagline}</span>
+            </a>
+          `).join('')}
+        </nav>
+      `;
+    }
+
+    document.getElementById('groups').innerHTML =
+      renderGroup('Emergent Signal Worlds', 'deterministic field projection · ten-billion-lives pattern', emergent, 0) +
+      renderGroup('Calm Minimalist', 'anti-engagement · proof on demand', calm, emergent.length);
+
+    document.addEventListener('keydown', (e) => {
+      const idx = Number(e.key) - 1;
+      if (idx >= 0 && idx < ordered.length) window.location.href = ordered[idx].href;
+      else if (e.key === 'd') window.location.href = '/';
+    });
+  </script>
+</body>
+</html>

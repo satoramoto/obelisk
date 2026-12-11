@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="opal:mood" content="emergent" />
+  <meta name="opal:tagline" content="Live metro lines, deterministic train consists, and block signals" />
+  <title>Subway · Opal Metro</title>
+  <style>
+    :root {
+      --bg: #08090c; --panel: rgba(13, 15, 21, 0.88); --line: rgba(255, 255, 255, 0.10);
+      --line-strong: rgba(255, 255, 255, 0.24); --ink: #eef1f6; --muted: #8d97a9; --dim: #525c6e;
+      --calm: #34d399; --warn: #f5a524; --bad: #f45d5d;
+      --dock-ink: var(--ink); --dock-dim: var(--dim); --dock-line: var(--line); --dock-line-strong: var(--line-strong);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+
+    .hud { position: fixed; top: 18px; left: 20px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+    .bar {
+      display: inline-flex; align-items: center; gap: 10px; padding: 7px 12px;
+      border-radius: 5px; background: var(--panel); border: 1px solid var(--line);
+      backdrop-filter: blur(10px); font-size: 12px;
+    }
+    .bullet { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 10px; font-weight: 700; color: #08090c; }
+    .service { font-weight: 600; letter-spacing: 0.05em; color: var(--calm); }
+    [data-state="warn"] .service { color: var(--warn); }
+    [data-state="bad"] .service { color: var(--bad); }
+
+    .lines-strip { display: inline-flex; gap: 10px; align-items: center; padding: 4px 10px; background: rgba(10, 12, 17, 0.72); border-radius: 4px; font-size: 10.5px; color: var(--muted); width: fit-content; }
+    .lines-strip span { display: inline-flex; align-items: center; gap: 5px; }
+
+    .dispatch-alert {
+      position: fixed; top: 18px; right: 20px; z-index: 25; max-width: 390px;
+      background: var(--panel); border: 1px solid var(--line-strong); border-left: 3px solid var(--bad);
+      backdrop-filter: blur(12px); border-radius: 5px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .dispatch-alert.warn { border-left-color: var(--warn); }
+    .dispatch-alert:empty { display: none; }
+    .kicker { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--bad); }
+    .dispatch-alert.warn .kicker { color: var(--warn); }
+
+    .btn { font-size: 11px; padding: 5px 9px; border-radius: 3px; border: 1px solid var(--line-strong); background: rgba(255,255,255,0.04); }
+    .btn:hover { background: rgba(255,255,255,0.1); }
+    .btn.solid { background: var(--ink); color: #08090c; border-color: var(--ink); font-weight: 600; }
+    .btn.danger { background: var(--bad); color: #08090c; border-color: var(--bad); font-weight: 600; }
+    .btn.warn { background: var(--warn); color: #08090c; border-color: var(--warn); font-weight: 600; }
+
+    .drawer {
+      position: fixed; left: 20px; bottom: 48px; z-index: 24; width: 340px; max-width: calc(100vw - 40px);
+      background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(12px);
+      border-radius: 5px; padding: 12px 14px; font-size: 11px;
+    }
+    .drawer[hidden] { display: none; }
+    .field-drawer {
+      position: fixed; right: 20px; bottom: 48px; z-index: 24; width: 330px; max-width: calc(100vw - 40px);
+      background: var(--panel); border: 1px solid var(--line-strong); backdrop-filter: blur(12px);
+      border-radius: 5px; padding: 12px 14px; font-size: 11px;
+    }
+    .field-drawer[hidden] { display: none; }
+    .d-head { display: flex; justify-content: space-between; margin-bottom: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; }
+    .kv { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid var(--line); }
+    .kv:last-child { border-bottom: none; }
+    .kv span:first-child { color: var(--muted); }
+    .toast { position: fixed; top: 82px; left: 20px; z-index: 26; font-size: 11.5px; color: var(--calm); }
+  </style>
+</head>
+<body data-state="calm">
+  <canvas id="metroCanvas" aria-label="Opal Metro transit map"></canvas>
+
+  <div class="hud">
+    <div class="bar">
+      <span class="service" id="service">GOOD SERVICE</span>
+      <span style="color:var(--dim)">·</span>
+      <strong id="net">+$418.40/hr</strong>
+      <span style="color:var(--dim)">·</span>
+      <span id="fleet">400/400</span>
+      <span style="color:var(--dim)">·</span>
+      <span id="runway">64.2h</span>
+      <span style="color:var(--dim)">·</span>
+      <span style="color:var(--dim);font-size:11px" id="hash">#00000000</span>
+    </div>
+    <div class="lines-strip">
+      <span><i class="bullet" style="background:#34d399"></i>V1 Vast</span>
+      <span><i class="bullet" style="background:#38bdf8"></i>S2 Salad</span>
+      <span><i class="bullet" style="background:#a78bfa"></i>C3 Clore</span>
+      <span style="color:var(--dim)">click train · [f] field · [space] pause</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="dispatch-alert" id="alertBox"></div>
+  <aside class="drawer" id="inspector" hidden></aside>
+  <aside class="field-drawer" id="fieldDrawer" hidden></aside>
+
+  <script type="module">
+    import { createOpal, mountDock } from '/worlds/shared/opal.js';
+    import { extractField, manifestSubway } from '/worlds/shared/field.js';
+
+    const canvas = document.getElementById('metroCanvas');
+    const ctx = canvas.getContext('2d');
+    const alertBox = document.getElementById('alertBox');
+    const inspector = document.getElementById('inspector');
+    const fieldDrawer = document.getElementById('fieldDrawer');
+    const toastEl = document.getElementById('toast');
+
+    const ui = {
+      snap: null, field: null, selectedTrainId: null, showField: false,
+      confirming: false, paused: false, timeSec: 0, lastFrame: performance.now(), trainHits: [],
+    };
+
+    let toastT = null;
+    function whisper(msg) {
+      toastEl.textContent = msg;
+      clearTimeout(toastT);
+      toastT = setTimeout(() => { toastEl.textContent = ''; }, 2600);
+    }
+
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Normalized Vignelli-style track polylines converging into shared trunk (Relay -> HeroMiners -> Treasury)
+    function buildRoutes(W, H) {
+      const padX = Math.max(70, W * 0.11);
+      const spanX = W - padX * 2;
+      const midY = H * 0.54;
+      const spreadY = Math.min(130, H * 0.19);
+      const x = (f) => padX + spanX * f;
+
+      return {
+        vast: [
+          [x(0.0), midY - spreadY],
+          [x(0.2), midY - spreadY],
+          [x(0.42), midY - spreadY],
+          [x(0.56), midY - 12],
+          [x(0.78), midY - 12],
+          [x(1.0), midY - 12],
+        ],
+        salad: [
+          [x(0.0), midY],
+          [x(0.2), midY],
+          [x(0.42), midY],
+          [x(0.56), midY],
+          [x(0.78), midY],
+          [x(1.0), midY],
+        ],
+        clore: [
+          [x(0.0), midY + spreadY],
+          [x(0.2), midY + spreadY],
+          [x(0.42), midY + spreadY],
+          [x(0.56), midY + 12],
+          [x(0.78), midY + 12],
+          [x(1.0), midY + 12],
+        ],
+      };
+    }
+
+    function samplePolyline(pts, t) {
+      const segs = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0];
+        const dy = pts[i + 1][1] - pts[i][1];
+        const len = Math.hypot(dx, dy);
+        segs.push({ a: pts[i], b: pts[i + 1], len, angle: Math.atan2(dy, dx) });
+        total += len;
+      }
+      let target = Math.max(0, Math.min(1, t)) * total;
+      for (const s of segs) {
+        if (target <= s.len || s === segs[segs.length - 1]) {
+          const u = s.len ? target / s.len : 0;
+          return { x: s.a[0] + (s.b[0] - s.a[0]) * u, y: s.a[1] + (s.b[1] - s.a[1]) * u, angle: s.angle };
+        }
+        target -= s.len;
+      }
+      return { x: pts[0][0], y: pts[0][1], angle: 0 };
+    }
+
+    function updateHud() {
+      const { snap, field } = ui;
+      if (!snap || !field) return;
+      document.body.dataset.state = snap.status;
+      document.getElementById('service').textContent =
+        snap.status === 'calm' ? 'GOOD SERVICE' : snap.status === 'warn' ? 'REDUCED SPEED' : 'SIGNAL HOLD';
+      const sign = snap.money.netH >= 0 ? '+' : '−';
+      document.getElementById('net').textContent = `${sign}$${Math.abs(snap.money.netH).toFixed(2)}/hr`;
+      document.getElementById('fleet').textContent = `${snap.fleet.earning}/${snap.fleet.target}`;
+      document.getElementById('runway').textContent = snap.runway.hoursLeft != null ? `${snap.runway.hoursLeft.toFixed(1)}h` : '—';
+      document.getElementById('hash').textContent = `#${field.hash}`;
+
+      const ex = snap.exceptions[0];
+      if (ex) {
+        alertBox.className = `dispatch-alert ${ex.severity}`;
+        const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+        alertBox.innerHTML = `
+          <div class="kicker">SIGNAL BOX · ${ex.tag}</div>
+          <div style="font-family:var(--sans);font-size:13px;font-weight:500">${ex.title}</div>
+          <div style="font-size:11px;color:var(--muted)">${ex.fact}</div>
+          <div style="display:flex;gap:6px;margin-top:4px">
+            ${ui.confirming ? `<button class="btn ${ex.severity === 'bad' ? 'danger' : 'warn'}" data-yes>Clear block [y]</button><button class="btn" data-no>Hold [n]</button>`
+              : `<button class="btn solid" data-act>${primary.label} [enter]</button>`}
+          </div>
+        `;
+      } else {
+        alertBox.innerHTML = '';
+      }
+
+      const metro = manifestSubway(field, ui.timeSec);
+      const selTrain = ui.selectedTrainId ? metro.trains.find((tr) => tr.id === ui.selectedTrainId) : null;
+      if (selTrain) {
+        inspector.hidden = false;
+        inspector.innerHTML = `
+          <div class="d-head"><span>Train ${selTrain.id} · ${selTrain.lineName}</span><button class="btn" data-close-insp>esc</button></div>
+          <div class="kv"><span>Signal block</span><strong style="color:${selTrain.signal === 'red' ? 'var(--bad)' : selTrain.signal === 'amber' ? 'var(--warn)' : 'var(--calm)'}">${selTrain.held ? 'HELD AT RED' : selTrain.signal.toUpperCase()}</strong></div>
+          <div class="kv"><span>Consist length</span><strong>${selTrain.cars} cars</strong></div>
+          <div class="kv"><span>Next station</span><strong>${selTrain.nextStation}</strong></div>
+          <div class="kv"><span>Carrying yield</span><strong>+$${selTrain.cargoUsdH.toFixed(2)}/hr</strong></div>
+        `;
+      } else {
+        inspector.hidden = true;
+      }
+
+      if (ui.showField) {
+        fieldDrawer.hidden = false;
+        fieldDrawer.innerHTML = `
+          <div class="d-head"><span>Field Reveal · Opal Metro Engine</span><button class="btn" data-close-field>f</button></div>
+          <div class="kv"><span>Semantic hash</span><strong>#${field.hash}</strong></div>
+          <div class="kv"><span>Line shares</span><strong>${metro.lines.map((l) => `${l.code}:${l.share}`).join(' · ')}</strong></div>
+          <div class="kv"><span>Prosperity velocity</span><strong>${(0.055 + field.signals.prosperity * 0.04).toFixed(3)} /s</strong></div>
+          <div class="kv"><span>Projected consists</span><strong>${metro.trains.length} trains · 0 stored physics state</strong></div>
+          <div class="kv"><span>Clock t</span><strong>${ui.timeSec.toFixed(1)}s</strong></div>
+        `;
+      } else {
+        fieldDrawer.hidden = true;
+      }
+    }
+
+    function draw(now) {
+      const dt = Math.min(0.1, (now - ui.lastFrame) / 1000);
+      ui.lastFrame = now;
+      if (!ui.paused) ui.timeSec += dt;
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#08090c';
+      ctx.fillRect(0, 0, W, H);
+
+      const field = ui.field;
+      if (!field) { requestAnimationFrame(draw); return; }
+      const metro = manifestSubway(field, ui.timeSec);
+      const routes = buildRoutes(W, H);
+
+      // Faint engineering grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+      ctx.lineWidth = 1;
+      for (let gx = 40; gx < W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+      for (let gy = 40; gy < H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+      // Draw each metro line track
+      for (const line of metro.lines) {
+        const pts = routes[line.id];
+        ctx.beginPath();
+        pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])));
+        ctx.strokeStyle = line.color;
+        ctx.globalAlpha = line.signal === 'red' ? 0.35 : 0.65;
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Draw stations along this branch (first 3 unique, last 3 shared transfer hubs)
+        pts.forEach((p, idx) => {
+          const isTransfer = idx >= 3;
+          if (isTransfer && line.id !== 'salad') return; // draw transfer hubs once cleanly
+
+          ctx.fillStyle = '#08090c';
+          ctx.strokeStyle = isTransfer ? '#eef1f6' : line.color;
+          ctx.lineWidth = isTransfer ? 2.5 : 2;
+          if (isTransfer) {
+            ctx.beginPath();
+            ctx.roundRect(p[0] - 8, p[1] - 18, 16, 36, 8);
+            ctx.fill(); ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p[0], p[1], 5.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          }
+
+          // Station label
+          ctx.font = isTransfer ? '600 11px ui-monospace, SF Mono, monospace' : '10.5px ui-monospace, SF Mono, monospace';
+          ctx.fillStyle = isTransfer ? '#eef1f6' : '#8d97a9';
+          ctx.textAlign = 'center';
+          const labelY = isTransfer ? p[1] + 34 : line.id === 'vast' ? p[1] - 15 : p[1] + 22;
+          ctx.fillText(line.stations[idx], p[0], labelY);
+        });
+
+        // Block signal lamp at station 2 (provider yard junction)
+        const sigPt = pts[2];
+        const sigColor = line.signal === 'red' ? '#f45d5d' : line.signal === 'amber' ? '#f5a524' : '#34d399';
+        const pulse = line.signal === 'red' ? 0.5 + 0.5 * Math.sin(ui.timeSec * 6) : 0;
+        ctx.beginPath();
+        ctx.arc(sigPt[0] + 18, sigPt[1] - 14, 4 + pulse * 3, 0, Math.PI * 2);
+        ctx.fillStyle = sigColor;
+        ctx.globalAlpha = line.signal === 'red' ? 0.4 + pulse * 0.6 : 0.85;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw deterministic multi-car train consists
+      const trainHits = [];
+      ctx.textAlign = 'left';
+      for (const tr of metro.trains) {
+        const pts = routes[tr.lineId];
+        const isSel = ui.selectedTrainId === tr.id;
+        let head = null;
+        for (let c = 0; c < tr.cars; c++) {
+          const carPos = (tr.pos - c * 0.016 + 1) % 1;
+          const s = samplePolyline(pts, carPos);
+          if (c === 0) head = s;
+          ctx.save();
+          ctx.translate(s.x, s.y);
+          ctx.rotate(s.angle);
+          ctx.fillStyle = tr.held ? '#f45d5d' : c === 0 ? '#ffffff' : tr.color;
+          ctx.beginPath();
+          ctx.roundRect(-6, -3.5, 12, 7, 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (head) {
+          if (tr.held || isSel) {
+            ctx.beginPath();
+            ctx.arc(head.x, head.y, 13, 0, Math.PI * 2);
+            ctx.strokeStyle = tr.held ? '#f45d5d' : '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+          ctx.font = '10px ui-monospace, SF Mono, monospace';
+          ctx.fillStyle = tr.held ? '#f45d5d' : 'rgba(238,241,246,0.75)';
+          ctx.fillText(tr.held ? `${tr.id} HOLD` : tr.id, head.x + 10, head.y - 8);
+          trainHits.push({ id: tr.id, x: head.x, y: head.y });
+        }
+      }
+      ui.trainHits = trainHits;
+
+      requestAnimationFrame(draw);
+    }
+
+    canvas.addEventListener('click', (e) => {
+      const r = canvas.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      for (const h of ui.trainHits) {
+        if (Math.hypot(x - h.x, y - h.y) <= 18) {
+          ui.selectedTrainId = ui.selectedTrainId === h.id ? null : h.id;
+          updateHud();
+          return;
+        }
+      }
+      ui.selectedTrainId = null;
+      updateHud();
+    });
+
+    const opal = createOpal();
+    opal.subscribe((snap) => {
+      ui.snap = snap;
+      ui.field = extractField(snap);
+      updateHud();
+    });
+    mountDock(opal, { currentId: 'subway', hints: [['click', 'train'], ['f', 'field'], ['space', 'pause'], ['esc', 'clear']] });
+
+    function resolveCurrent() {
+      const ex = ui.snap?.exceptions[0];
+      if (!ex) return;
+      const primary = ex.actions.find((a) => a.primary) || ex.actions[0];
+      ui.confirming = false;
+      const msg = opal.resolveException(ex.id, primary.id);
+      if (msg) whisper(`✓ ${msg}`);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-insp]')) { ui.selectedTrainId = null; updateHud(); }
+      else if (e.target.closest('[data-close-field]')) { ui.showField = false; updateHud(); }
+      else if (e.target.closest('[data-act]')) { ui.confirming = true; updateHud(); }
+      else if (e.target.closest('[data-yes]')) resolveCurrent();
+      else if (e.target.closest('[data-no]')) { ui.confirming = false; updateHud(); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (ui.confirming) {
+        if (e.key === 'y' || e.key === 'Enter') { e.preventDefault(); resolveCurrent(); return; }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirming = false; updateHud(); return; }
+      }
+      if (e.key === 'f') { ui.showField = !ui.showField; updateHud(); }
+      else if (e.key === ' ') { e.preventDefault(); ui.paused = !ui.paused; updateHud(); }
+      else if (e.key === 'Escape') { ui.selectedTrainId = null; ui.showField = false; updateHud(); }
+      else if (e.key === 'Enter' && ui.snap?.exceptions.length) { ui.confirming = true; updateHud(); }
+    });
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

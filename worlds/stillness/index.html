@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="opal:tagline" content="The empty room — breathing smiley, click any figure for receipts" />
+  <title>Stillness</title>
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --surface: #101216;
+      --surface-2: #15181e;
+      --hairline: #1f232c;
+      --hairline-strong: #2d3340;
+      --ink: #eceff4;
+      --ink-muted: #8b93a3;
+      --ink-dim: #525a69;
+      --calm: #34d399;
+      --calm-soft: rgba(52, 211, 153, 0.12);
+      --warn: #f59e0b;
+      --bad: #f87171;
+      --dock-ink: var(--ink);
+      --dock-dim: var(--ink-dim);
+      --dock-line: var(--hairline);
+      --dock-line-strong: var(--hairline-strong);
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+    }
+
+    [data-theme="light"] {
+      --bg: #fafaf8;
+      --surface: #f2f1ec;
+      --surface-2: #eae8e1;
+      --hairline: #e2dfd7;
+      --hairline-strong: #cbc7bc;
+      --ink: #141517;
+      --ink-muted: #5d626e;
+      --ink-dim: #9296a0;
+      --calm: #0f8a5f;
+      --calm-soft: rgba(15, 138, 95, 0.10);
+      --warn: #b45309;
+      --bad: #c81e1e;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--sans); -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+      transition: background 240ms ease, color 240ms ease;
+    }
+    button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+    :where(button, input, [tabindex]):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 3px; }
+
+    .viewport {
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 48px 24px 88px; transition: padding 260ms ease;
+    }
+    .viewport.expanded { justify-content: flex-start; padding-top: 72px; }
+
+    .core { width: 100%; max-width: 680px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+    .face-btn {
+      width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+      margin-bottom: 22px; transition: transform 180ms ease, background 200ms ease;
+    }
+    .face-btn:hover { background: var(--surface); }
+    .face-btn:active { transform: scale(0.95); }
+    .face-svg { width: 44px; height: 44px; overflow: visible; }
+    .face-ring { fill: none; stroke: var(--calm); stroke-width: 1.5; transition: stroke 260ms ease; }
+    .face-eye { fill: var(--calm); transition: fill 260ms ease; }
+    .face-mouth { fill: none; stroke: var(--calm); stroke-width: 1.5; stroke-linecap: round; transition: stroke 260ms ease; }
+    [data-state="warn"] .face-ring, [data-state="warn"] .face-mouth { stroke: var(--warn); }
+    [data-state="warn"] .face-eye { fill: var(--warn); }
+    [data-state="bad"] .face-ring, [data-state="bad"] .face-mouth { stroke: var(--bad); }
+    [data-state="bad"] .face-eye { fill: var(--bad); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      [data-state="calm"] .face-ring { animation: breathe 6s ease-in-out infinite; transform-origin: center; }
+      @keyframes breathe { 0%, 100% { opacity: 0.72; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+    }
+
+    .headline { margin: 0 0 12px; font-size: 24px; font-weight: 450; letter-spacing: -0.02em; }
+
+    .readout {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px;
+      font-family: var(--mono); font-size: 13.5px; color: var(--ink-muted); line-height: 1.6;
+    }
+    .sep { color: var(--ink-dim); user-select: none; }
+
+    .metric-trigger {
+      padding: 2px 5px; border-radius: 4px; border-bottom: 1px solid transparent;
+      display: inline-flex; align-items: baseline; gap: 5px;
+      transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .metric-trigger:hover { color: var(--ink); background: var(--surface); }
+    .metric-trigger[aria-expanded="true"] { color: var(--ink); background: var(--surface-2); border-bottom-color: var(--hairline-strong); }
+    .metric-trigger.lead { color: var(--ink); font-weight: 500; }
+    .metric-trigger.tone-good .val { color: var(--calm); }
+    .metric-trigger.tone-warn .val { color: var(--warn); }
+    .metric-trigger.tone-bad .val { color: var(--bad); }
+
+    .freshness {
+      margin-top: 14px; display: inline-flex; align-items: center; gap: 7px;
+      font-family: var(--mono); font-size: 11px; color: var(--ink-dim);
+    }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--calm); opacity: 0.85; }
+    [data-state="warn"] .live-dot { background: var(--warn); }
+    [data-state="bad"] .live-dot { background: var(--bad); }
+
+    .whisper-toast {
+      margin-top: 16px; font-family: var(--mono); font-size: 12px; color: var(--calm);
+      min-height: 18px; opacity: 0; transition: opacity 220ms ease;
+    }
+    .whisper-toast.show { opacity: 1; }
+
+    .exceptions { width: 100%; max-width: 640px; margin-top: 28px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+    .exceptions:empty { display: none; }
+    .exception-item {
+      background: var(--surface); border: 1px solid var(--hairline); border-left: 2px solid var(--bad);
+      border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+      animation: fadeUp 180ms ease-out;
+    }
+    .exception-item.warn { border-left-color: var(--warn); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .exc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .exc-tag { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--bad); }
+    .exception-item.warn .exc-tag { color: var(--warn); }
+    .exc-time { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); }
+    .exc-title { font-size: 14.5px; font-weight: 500; margin: 0; }
+    .exc-fact { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); line-height: 1.55; margin: 0; }
+    .exc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+
+    .btn {
+      font-family: var(--mono); font-size: 12px; padding: 6px 11px; border-radius: 4px;
+      border: 1px solid var(--hairline-strong); color: var(--ink);
+      display: inline-flex; align-items: center; gap: 6px; transition: background 140ms ease;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--ink-dim); }
+    .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn.primary:hover { opacity: 0.9; background: var(--ink); }
+    .btn.confirm-danger { background: var(--bad); color: #0a0b0d; border-color: var(--bad); font-weight: 500; }
+    .btn.confirm-warn { background: var(--warn); color: #0a0b0d; border-color: var(--warn); font-weight: 500; }
+    .kbd { font-family: var(--mono); font-size: 10px; padding: 1px 4px; border-radius: 3px; border: 1px solid var(--hairline-strong); color: var(--ink-dim); }
+
+    .proof { width: 100%; max-width: 680px; margin-top: 32px; border-top: 1px solid var(--hairline); padding-top: 24px; text-align: left; animation: fadeUp 180ms ease-out; }
+    .proof[hidden] { display: none; }
+    .proof-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .proof-title { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-muted); }
+    .proof-close { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); padding: 3px 6px; border-radius: 4px; }
+    .proof-close:hover { color: var(--ink); background: var(--surface); }
+
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 16px 24px; margin-bottom: 20px; }
+    .kv { display: flex; flex-direction: column; gap: 4px; }
+    .kv-label { font-family: var(--mono); font-size: 11px; color: var(--ink-dim); }
+    .kv-val { font-family: var(--mono); font-size: 16px; }
+    .kv-val.good { color: var(--calm); }
+    .kv-val.warn { color: var(--warn); }
+    .kv-val.bad { color: var(--bad); }
+    .kv-sub { font-family: var(--mono); font-size: 11px; color: var(--ink-muted); }
+
+    .spark-meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--ink-dim); margin-bottom: 6px; }
+    .spark-svg { width: 100%; height: 84px; display: block; cursor: crosshair; }
+
+    .fleet-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .filter-row { display: flex; gap: 4px; font-family: var(--mono); font-size: 11.5px; }
+    .filter-btn { padding: 3px 8px; border-radius: 4px; color: var(--ink-muted); }
+    .filter-btn:hover { color: var(--ink); background: var(--surface); }
+    .filter-btn[aria-pressed="true"] { color: var(--ink); background: var(--surface-2); }
+    .search-input {
+      font-family: var(--mono); font-size: 11.5px; background: var(--surface);
+      border: 1px solid var(--hairline); color: var(--ink); padding: 4px 8px; border-radius: 4px; width: 170px;
+    }
+
+    .square-grid { display: grid; grid-template-columns: repeat(25, 1fr); gap: 4px; margin-bottom: 14px; }
+    @media (max-width: 560px) { .square-grid { grid-template-columns: repeat(20, 1fr); } }
+    .sq { aspect-ratio: 1; border-radius: 2px; background: var(--calm); opacity: 0.78; transition: transform 100ms ease, opacity 100ms ease; }
+    .sq:hover, .sq.selected { opacity: 1; transform: scale(1.28); z-index: 2; box-shadow: 0 0 0 1.5px var(--ink); }
+    .sq.dim { opacity: 0.12; }
+    .sq.warming { background: var(--warn); opacity: 0.9; }
+    .sq.exit { background: var(--bad); opacity: 1; }
+
+    .inspector {
+      min-height: 44px; padding: 10px 12px; border-radius: 5px; background: var(--surface);
+      border: 1px solid var(--hairline); font-family: var(--mono); font-size: 12px; color: var(--ink-muted);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    .table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    .table th { text-align: left; font-weight: 400; color: var(--ink-dim); padding: 6px 8px 8px 0; border-bottom: 1px solid var(--hairline); font-size: 11px; }
+    .table td { padding: 9px 8px 9px 0; border-bottom: 1px solid var(--hairline); color: var(--ink-muted); }
+    .table td.num, .table th.num { text-align: right; padding-right: 0; }
+    .table td.strong { color: var(--ink); }
+    .table tr:last-child td { border-bottom: none; }
+
+    .runway-bar { height: 4px; background: var(--surface-2); border-radius: 2px; overflow: hidden; margin: 14px 0 18px; }
+    .runway-fill { height: 100%; background: var(--calm); transition: width 300ms ease; }
+  </style>
+</head>
+<body>
+  <main class="viewport" id="viewport" data-state="calm">
+    <section class="core" aria-label="Fleet status">
+      <button class="face-btn" id="faceBtn" title="Click or press P to unfold proof">
+        <svg class="face-svg" viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="face-ring" cx="22" cy="22" r="19" />
+          <circle class="face-eye" cx="15.5" cy="18.5" r="1.6" />
+          <circle class="face-eye" cx="28.5" cy="18.5" r="1.6" />
+          <path class="face-mouth" id="faceMouth" d="M 15.5 26.5 Q 22 31.5 28.5 26.5" />
+        </svg>
+      </button>
+
+      <h1 class="headline" id="headline">All quiet.</h1>
+
+      <div class="readout" role="group" aria-label="Core telemetry">
+        <button class="metric-trigger lead tone-good" data-proof="money" aria-expanded="false">
+          <span class="val" id="valNet">+$0.00/hr</span><span>net</span>
+        </button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button class="metric-trigger" data-proof="fleet" aria-expanded="false">
+          <span class="val" id="valFleet">0 / 400</span><span>earning</span>
+        </button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button class="metric-trigger" data-proof="runway" aria-expanded="false">
+          <span class="val" id="valRunway">—</span><span>runway</span>
+        </button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button class="metric-trigger" data-proof="exits" aria-expanded="false">
+          <span class="val" id="valExits">0</span><span>unexplained exits</span>
+        </button>
+      </div>
+
+      <div class="freshness">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="freshnessText">connecting…</span>
+      </div>
+
+      <div class="whisper-toast" id="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="exceptions" id="exceptions" aria-label="Requires attention"></section>
+    <section class="proof" id="proof" hidden aria-label="Verification receipts"></section>
+  </main>
+
+  <script type="module">
+    import { createOpal, mountDock } from '/worlds/shared/opal.js';
+
+    const ui = {
+      openProof: null,
+      providerFilter: 'All',
+      search: '',
+      selectedIdx: null,
+      confirmingAction: null,
+      snap: null,
+    };
+
+    const viewport = document.getElementById('viewport');
+    const faceMouth = document.getElementById('faceMouth');
+    const headline = document.getElementById('headline');
+    const valNet = document.getElementById('valNet');
+    const valFleet = document.getElementById('valFleet');
+    const valRunway = document.getElementById('valRunway');
+    const valExits = document.getElementById('valExits');
+    const freshnessText = document.getElementById('freshnessText');
+    const exceptionsEl = document.getElementById('exceptions');
+    const proofEl = document.getElementById('proof');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+    function whisper(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+
+    function setTone(key, cls) {
+      const el = document.querySelector(`.metric-trigger[data-proof="${key}"]`);
+      if (!el) return;
+      el.classList.remove('tone-good', 'tone-warn', 'tone-bad');
+      if (cls) el.classList.add(cls);
+    }
+
+    function render(snap) {
+      ui.snap = snap;
+      viewport.dataset.state = snap.status;
+      viewport.classList.toggle('expanded', Boolean(ui.openProof || snap.exceptions.length));
+
+      faceMouth.setAttribute('d',
+        snap.status === 'calm' ? 'M 15.5 26.5 Q 22 31.5 28.5 26.5'
+          : snap.status === 'warn' ? 'M 16 28 L 28 28'
+            : 'M 16 29.5 Q 22 25.5 28 29.5'
+      );
+      headline.textContent = snap.headline;
+
+      const sign = snap.money.netH >= 0 ? '+' : '−';
+      valNet.textContent = `${sign}$${Math.abs(snap.money.netH).toFixed(2)}/hr`;
+      valFleet.textContent = `${snap.fleet.earning} / ${snap.fleet.target}`;
+      valRunway.textContent = snap.runway.hoursLeft != null ? `${snap.runway.hoursLeft.toFixed(1)}h` : '—';
+      valExits.textContent = String(snap.exits.unexplained);
+
+      setTone('money', snap.money.netH >= 0 ? 'tone-good' : 'tone-bad');
+      setTone('fleet', snap.exits.unexplained ? 'tone-bad' : snap.fleet.earning < snap.fleet.target ? 'tone-warn' : '');
+      setTone('runway', snap.runway.hoursLeft != null && snap.runway.hoursLeft < 8 ? 'tone-warn' : '');
+      setTone('exits', snap.exits.unexplained > 0 ? 'tone-bad' : '');
+
+      freshnessText.textContent = `verified ${snap.secondsAgo}s ago · ${snap.host}${snap.mode !== 'live' ? ` (${snap.mode})` : ''}`;
+
+      document.querySelectorAll('.metric-trigger').forEach((b) =>
+        b.setAttribute('aria-expanded', String(b.dataset.proof === ui.openProof))
+      );
+
+      renderExceptions(snap);
+      renderProof(snap);
+    }
+
+    function renderExceptions(snap) {
+      exceptionsEl.innerHTML = '';
+      for (const exc of snap.exceptions) {
+        const card = document.createElement('article');
+        card.className = `exception-item ${exc.severity}`;
+        const actionsHtml = exc.actions.map((act) => {
+          if (ui.confirmingAction === `${exc.id}:${act.id}`) {
+            const cls = act.danger === 'warn' ? 'confirm-warn' : 'confirm-danger';
+            return `<button class="btn ${cls}" data-confirm-yes="${exc.id}:${act.id}">Confirm <kbd class="kbd">y</kbd></button>
+                    <button class="btn" data-confirm-no>Cancel <kbd class="kbd">n</kbd></button>`;
+          }
+          return `<button class="btn ${act.primary ? 'primary' : ''}" data-exc="${exc.id}" data-act="${act.id}">${act.label}</button>`;
+        }).join('');
+        card.innerHTML = `
+          <div class="exc-top"><span class="exc-tag">${exc.tag}</span><span class="exc-time">${exc.time}</span></div>
+          <p class="exc-title">${exc.title}</p>
+          <p class="exc-fact">${exc.fact}</p>
+          <div class="exc-actions">${actionsHtml}</div>
+        `;
+        exceptionsEl.appendChild(card);
+      }
+    }
+
+    function renderProof(snap) {
+      if (!ui.openProof) { proofEl.hidden = true; proofEl.innerHTML = ''; return; }
+      proofEl.hidden = false;
+
+      if (ui.openProof === 'money') {
+        const hist = snap.money.history.length ? snap.money.history : [{ at: snap.readAt, netH: snap.money.netH }];
+        const vals = hist.map((h) => h.netH);
+        const min = Math.min(...vals) - 10;
+        const max = Math.max(...vals) + 10;
+        const pts = vals.map((v, i) => `${((i / Math.max(1, vals.length - 1)) * 640).toFixed(1)},${(76 - ((v - min) / Math.max(1, max - min)) * 66).toFixed(1)}`).join(' ');
+        proofEl.innerHTML = `
+          <div class="proof-head">
+            <span class="proof-title">Receipt · Income &amp; Ledger vs Pool (24h)</span>
+            <button class="proof-close" data-close-proof>fold <kbd class="kbd">esc</kbd></button>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><span class="kv-label">Ledger net / hr</span><span class="kv-val good">+$${snap.money.netH.toFixed(2)}</span><span class="kv-sub">~$${snap.money.dailyUsd.toLocaleString()}/day</span></div>
+            <div class="kv"><span class="kv-label">Earned / Billed</span><span class="kv-val">$${snap.money.earnedH.toFixed(2)} / $${snap.money.billedH.toFixed(2)}</span><span class="kv-sub">dashboard.money</span></div>
+            <div class="kv"><span class="kv-label">Pool cash paid</span><span class="kv-val ${snap.money.poolPaidH && snap.money.poolPaidH / Math.max(1, snap.money.netH) > 1.5 ? 'warn' : ''}">${snap.money.poolPaidH != null ? `$${snap.money.poolPaidH.toFixed(2)}/hr` : 'Datadog'}</span><span class="kv-sub">HeroMiners PRL + XMR</span></div>
+          </div>
+          <div class="spark-meta"><span>Net $/hr · 24h</span><span id="sparkReadout">Now: +$${snap.money.netH.toFixed(2)}/hr</span></div>
+          <svg class="spark-svg" id="sparkSvg" viewBox="0 0 640 84" preserveAspectRatio="none">
+            <polygon points="0,80 ${pts} 640,80" fill="var(--calm-soft)" />
+            <polyline points="${pts}" fill="none" stroke="var(--calm)" stroke-width="1.6" />
+            <line id="sparkCursor" x1="640" y1="4" x2="640" y2="80" stroke="var(--ink-dim)" stroke-dasharray="2 3" opacity="0" />
+          </svg>
+        `;
+        const svg = document.getElementById('sparkSvg');
+        const cursor = document.getElementById('sparkCursor');
+        const readout = document.getElementById('sparkReadout');
+        svg.addEventListener('mousemove', (e) => {
+          const r = svg.getBoundingClientRect();
+          const idx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (vals.length - 1));
+          const x = (idx / Math.max(1, vals.length - 1)) * 640;
+          cursor.setAttribute('x1', x); cursor.setAttribute('x2', x); cursor.setAttribute('opacity', '0.8');
+          const hrsAgo = vals.length - 1 - idx;
+          readout.textContent = `${hrsAgo === 0 ? 'Now' : `${hrsAgo}h ago`}: +$${vals[idx].toFixed(2)}/hr`;
+        });
+        svg.addEventListener('mouseleave', () => { cursor.setAttribute('opacity', '0'); readout.textContent = `Now: +$${snap.money.netH.toFixed(2)}/hr`; });
+      } else if (ui.openProof === 'fleet') {
+        const q = ui.search.trim().toLowerCase();
+        const nodes = snap.fleet.nodes;
+        const provNames = ['All', ...new Set(nodes.map((n) => n.provider))];
+        const sel = ui.selectedIdx != null ? nodes[ui.selectedIdx] : null;
+        proofEl.innerHTML = `
+          <div class="proof-head">
+            <span class="proof-title">Receipt · Fleet Hold Map (${nodes.length} nodes)</span>
+            <button class="proof-close" data-close-proof>fold <kbd class="kbd">esc</kbd></button>
+          </div>
+          <div class="fleet-controls">
+            <div class="filter-row">
+              ${provNames.map((p) => `<button class="filter-btn" data-provider="${p}" aria-pressed="${ui.providerFilter === p}">${p} (${p === 'All' ? nodes.length : nodes.filter((n) => n.provider === p).length})</button>`).join('')}
+            </div>
+            <input class="search-input" id="fleetSearch" type="search" placeholder="/ filter id or GPU…" value="${ui.search}" />
+          </div>
+          <div class="square-grid">
+            ${nodes.map((m, idx) => {
+              const match = (ui.providerFilter === 'All' || m.provider === ui.providerFilter) && (!q || m.id.toLowerCase().includes(q) || m.gpu.toLowerCase().includes(q));
+              return `<button class="sq ${m.status === 'earning' ? '' : m.status} ${match ? '' : 'dim'} ${ui.selectedIdx === idx ? 'selected' : ''}" data-sq="${idx}" title="${m.id} · ${m.gpu} · ${m.provider} · +$${m.netH.toFixed(2)}/hr"></button>`;
+            }).join('')}
+          </div>
+          <div class="inspector">
+            ${sel ? `<span><strong style="color:var(--ink)">${sel.id}</strong> · ${sel.gpu} · ${sel.provider} · +$${sel.netH.toFixed(2)}/hr · ${sel.uptimeH}h · ${sel.status}</span>
+                     <span style="display:flex;gap:6px">${sel.status !== 'earning' ? `<button class="btn primary" data-heal="${ui.selectedIdx}">Mark recovered</button>` : ''}<button class="btn" data-ping="${ui.selectedIdx}">Verify heartbeat</button></span>`
+              : `<span>Click any square to inspect. Opal never ends an instance on profit.</span>`}
+          </div>
+        `;
+        const input = document.getElementById('fleetSearch');
+        input.addEventListener('input', (e) => {
+          ui.search = e.target.value;
+          const pos = e.target.selectionStart;
+          renderProof(ui.snap);
+          const next = document.getElementById('fleetSearch');
+          if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+        });
+      } else if (ui.openProof === 'runway') {
+        const h = snap.runway.hoursLeft ?? 0;
+        const pct = Math.min(100, (h / 72) * 100);
+        proofEl.innerHTML = `
+          <div class="proof-head">
+            <span class="proof-title">Receipt · Account Runway &amp; Burn</span>
+            <button class="proof-close" data-close-proof>fold <kbd class="kbd">esc</kbd></button>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><span class="kv-label">Hours left</span><span class="kv-val ${h < 8 ? 'warn' : 'good'}">${snap.runway.hoursLeft != null ? `${h.toFixed(1)} h` : '—'}</span><span class="kv-sub">credit ÷ burn</span></div>
+            <div class="kv"><span class="kv-label">Credit</span><span class="kv-val">${snap.runway.creditUsd != null ? `$${Math.round(snap.runway.creditUsd).toLocaleString()}` : '—'}</span><span class="kv-sub">account balance</span></div>
+            <div class="kv"><span class="kv-label">Burn / hr</span><span class="kv-val">$${snap.runway.burnH.toFixed(2)}</span><span class="kv-sub">active spend</span></div>
+          </div>
+          <div class="runway-bar"><div class="runway-fill" style="width:${pct}%;background:${h < 8 ? 'var(--warn)' : 'var(--calm)'}"></div></div>
+          <table class="table">
+            <thead><tr><th>Provider</th><th class="num">Running</th><th class="num">Burn / hr</th></tr></thead>
+            <tbody>${snap.fleet.providers.map((p) => `<tr><td class="strong">${p.name}</td><td class="num">${p.count}</td><td class="num">$${p.spendH.toFixed(2)}</td></tr>`).join('')}</tbody>
+          </table>
+        `;
+      } else if (ui.openProof === 'exits') {
+        proofEl.innerHTML = `
+          <div class="proof-head">
+            <span class="proof-title">Receipt · Exits &amp; Accountability (24h)</span>
+            <button class="proof-close" data-close-proof>fold <kbd class="kbd">esc</kbd></button>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><span class="kv-label">Ended by us</span><span class="kv-val good">${snap.exits.endedByUs}</span><span class="kv-sub">always 0</span></div>
+            <div class="kv"><span class="kv-label">Exits with no cause</span><span class="kv-val ${snap.exits.unexplained ? 'bad' : 'good'}">${snap.exits.unexplained}</span><span class="kv-sub">every exit explained</span></div>
+          </div>
+          <table class="table">
+            <thead><tr><th>Time</th><th>Instance</th><th>Provider</th><th>Cause</th></tr></thead>
+            <tbody>${snap.exits.recent.map((e) => `<tr><td style="${e.unexplained ? 'color:var(--bad)' : ''}">${e.time}</td><td class="strong">${e.id}</td><td>${e.provider}</td><td style="${e.unexplained ? 'color:var(--bad)' : ''}">${e.cause}</td></tr>`).join('')}</tbody>
+          </table>
+        `;
+      }
+    }
+
+    const opal = createOpal();
+    opal.subscribe(render);
+    mountDock(opal, { currentId: 'stillness', hints: [['p', 'proof'], ['m/f/r/e', 'panel'], ['t', 'theme'], ['esc', 'quiet']] });
+
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('.metric-trigger');
+      if (trigger) { ui.openProof = ui.openProof === trigger.dataset.proof ? null : trigger.dataset.proof; render(ui.snap); return; }
+      if (e.target.closest('#faceBtn')) { ui.openProof = ui.openProof ? null : 'money'; render(ui.snap); return; }
+      if (e.target.closest('[data-close-proof]')) { ui.openProof = null; render(ui.snap); return; }
+      const prov = e.target.closest('[data-provider]');
+      if (prov) { ui.providerFilter = prov.dataset.provider; renderProof(ui.snap); return; }
+      const sq = e.target.closest('[data-sq]');
+      if (sq) { ui.selectedIdx = Number(sq.dataset.sq); renderProof(ui.snap); return; }
+      const heal = e.target.closest('[data-heal]');
+      if (heal) { opal.healNode(Number(heal.dataset.heal)); whisper('Machine healthy · back to quiet'); return; }
+      const ping = e.target.closest('[data-ping]');
+      if (ping) { const m = ui.snap.fleet.nodes[Number(ping.dataset.ping)]; whisper(`${m.id} responded · +$${m.netH.toFixed(2)}/hr`); return; }
+
+      const actBtn = e.target.closest('[data-exc]');
+      if (actBtn) {
+        const exc = ui.snap.exceptions.find((x) => x.id === actBtn.dataset.exc);
+        const act = exc?.actions.find((a) => a.id === actBtn.dataset.act);
+        if (!act) return;
+        if (act.inspectProof) {
+          if (act.inspectNodeIdx != null) ui.selectedIdx = act.inspectNodeIdx;
+          ui.openProof = act.inspectProof;
+          render(ui.snap);
+          return;
+        }
+        ui.confirmingAction = `${exc.id}:${act.id}`;
+        renderExceptions(ui.snap);
+        return;
+      }
+      const yes = e.target.closest('[data-confirm-yes]');
+      if (yes) {
+        const [excId, actId] = yes.dataset.confirmYes.split(':');
+        ui.confirmingAction = null;
+        const msg = opal.resolveException(excId, actId);
+        if (msg) whisper(msg);
+        return;
+      }
+      if (e.target.closest('[data-confirm-no]')) { ui.confirmingAction = null; renderExceptions(ui.snap); }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') {
+        if (e.key === 'Escape') { e.target.blur(); ui.search = ''; renderProof(ui.snap); }
+        return;
+      }
+      if (ui.confirmingAction) {
+        if (e.key === 'y' || e.key === 'Enter') {
+          e.preventDefault();
+          const [excId, actId] = ui.confirmingAction.split(':');
+          ui.confirmingAction = null;
+          const msg = opal.resolveException(excId, actId);
+          if (msg) whisper(msg);
+          return;
+        }
+        if (e.key === 'n' || e.key === 'Escape') { e.preventDefault(); ui.confirmingAction = null; renderExceptions(ui.snap); return; }
+      }
+      if (e.key === 'Escape') { ui.openProof = null; ui.selectedIdx = null; render(ui.snap); }
+      else if (e.key === 'p') { ui.openProof = ui.openProof ? null : 'money'; render(ui.snap); }
+      else if (e.key === 'm') { ui.openProof = ui.openProof === 'money' ? null : 'money'; render(ui.snap); }
+      else if (e.key === 'f') { ui.openProof = ui.openProof === 'fleet' ? null : 'fleet'; render(ui.snap); }
+      else if (e.key === 'r') { ui.openProof = ui.openProof === 'runway' ? null : 'runway'; render(ui.snap); }
+      else if (e.key === 'e') { ui.openProof = ui.openProof === 'exits' ? null : 'exits'; render(ui.snap); }
+      else if (e.key === '/' && ui.openProof === 'fleet') { e.preventDefault(); document.getElementById('fleetSearch')?.focus(); }
+      else if (e.key === 't') { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'light' ? '' : 'light'; }
+      else if (e.key === 'Enter' && ui.snap?.exceptions.length && !ui.confirmingAction) {
+        const exc = ui.snap.exceptions[0];
+        const primary = exc.actions.find((a) => a.primary);
+        if (primary) { ui.confirmingAction = `${exc.id}:${primary.id}`; renderExceptions(ui.snap); }
+      }
+    });
+  </script>
+</body>
+</html>
