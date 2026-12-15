@@ -9,7 +9,7 @@ gem "sqlite3", ">= 2.1"
 # PostgreSQL with TimescaleDB, the long-term store (docs/adr/0001-database.md), when OBELISK_DATABASE=postgres.
 # Optional, so a laptop without libpq still bundles: `bundle config set --local with postgres` adds it.
 group :postgres, optional: true do
-  gem "pg", "~> 1.6"
+  gem "pg", "~> 1.7"
 end
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
